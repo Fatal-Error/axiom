@@ -28,3 +28,12 @@ Review: ohm-subagent (block, AXI-004+006) APPROVED; bohr-subagent (deep, AXI-005
 Decisions/compat: D007 direttiva chiusura review; R7/R17 (strict schema, legacy DONE), R9/R12/R16 (ready FAST, mentions, section edge), R13 (recovery+backup), R1/R15 Windows NON VERIFICATI nativo
 Uncommitted state: none (administrative commits su main)
 Next: AXI-007 bloccato — dipendenza AXI-006 non DONE; gate M1 (AXI-009) bloccato fino a prova Windows nativa di AXI-005
+
+### 2026-11-29 M1-CORE — pacchetto validazione Windows AXI-005 AC02 preparato (in attesa di evidenza)
+Tasks: AXI-005/AXI-006 in REVIEW; AC02 OPEN (prova Windows nativa mancante). Nessuna modifica al codice approvato.
+Branch: main e4b033e (pulito)
+Checks: binario test Go cross-compilato da commit sorgente d0329b0 (tree 3a6e2213) — GOOS=windows/amd64, SHA-256 cea9d293...; manifest + script PowerShell + README in .build/windows-validation/; archivio ZIP axiom-ac02-windows-validation.zip (SHA-256 8d13c06f...)
+Review: nessuno — codice già approvato non ri-revisionato (D007)
+Decisions/compat: D007 mantenuta; nessuna PASS dichiarata prima dell'esecuzione reale su Windows
+Uncommitted state: docs/PROGRESS.md + docs/HANDOFF.md modificati (note di sessione)
+Next: product owner esegue il pacchetto sulla macchina Windows; report restituito → coordinator verifica e registra AC02, poi AXI-006 done, AXI-007/008, gate AXI-009
