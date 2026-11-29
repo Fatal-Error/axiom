@@ -1,0 +1,1 @@
+Supplied Memento reference snapshots for audit only; not runnable as a standalone checkout. Original paths and assumptions preserved. No live task state or project evidence copied. Memento license context is not a license grant for Axiom; review provenance before distribution.
