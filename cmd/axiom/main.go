@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -135,7 +136,10 @@ func cmdBrief(argv []string) int {
 	data, err := domain.Brief(t, rootAbs, fs.Arg(0))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
-		return exitBadInput
+		if errors.Is(err, domain.ErrUnknownKey) {
+			return exitBadInput
+		}
+		return exitError
 	}
 	printJSON(envelope{SchemaVersion: 1, Command: "brief", Revision: t.Revision, Data: data})
 	return exitOK

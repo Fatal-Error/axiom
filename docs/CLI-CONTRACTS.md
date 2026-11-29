@@ -55,6 +55,12 @@ Non scelta: resta al proprietario (D004 aperto in DECISIONS.md). Nessuna licenza
 
 Envelope comune: `{schema_version: 1, command: string, revision: int, data: object}`. Su successo stdout = envelope; su errore stdout resta vuoto e stderr porta testo + exit code (vedi Exit codes).
 
+### `validate` — `data` (success)
+```json
+{"valid": true, "errors": []}
+```
+Su fallimento: stdout resta vuoto, errori su stderr come testo `ERROR [code] message`, exit 1.
+
 ### `status` — `data`
 ```json
 {"revision": 0, "counts": {"TODO": 0, "IN_PROGRESS": 0, "REVIEW": 0, "BLOCKED": 0, "DONE": 0},
