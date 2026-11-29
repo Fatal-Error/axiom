@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 14,
+  "revision": 56,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "c4011544210f7e450a3582cc72c44d1fbd6f729361507035dc7a2ff20650af9a",
   "state_owner": "coordinator",
@@ -275,19 +275,40 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M1-CORE",
-      "status": "TODO",
-      "attempt": 0,
-      "evidence": [],
-      "owner": null,
-      "claim_id": null,
-      "branch": null,
+      "status": "REVIEW",
+      "attempt": 1,
+      "evidence": [
+        {
+          "acceptance_id": "AXI-004-AC01",
+          "artifact": "docs/evidence/AXI-004/validation-evidence.md",
+          "result": "PASS",
+          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+        },
+        {
+          "acceptance_id": "AXI-004-AC02",
+          "artifact": "docs/evidence/AXI-004/validation-evidence.md",
+          "result": "PASS",
+          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+        }
+      ],
+      "owner": "coordinator",
+      "claim_id": "c468ace4-922e-4b27-bbfb-9f80150089ab",
+      "branch": "axiom/m1-core",
       "worktree": null,
-      "base_sha": null,
-      "head_sha": null,
+      "base_sha": "9e4f2ce5de04f20f74a1af940b7e06858847c7f0",
+      "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
       "integrated_sha": null,
-      "claimed_at": null,
-      "updated_at": null,
-      "review": null,
+      "claimed_at": "2026-11-29T15:13:11Z",
+      "updated_at": "2026-11-29T18:17:47Z",
+      "review": {
+        "type": "block",
+        "block": "M1-CORE",
+        "reviewer": "ohm-subagent",
+        "result": "APPROVED",
+        "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
+        "summary": "Block review M1-CORE (Ohm): codice approvato; nil mode, priority check, symlink confinement, JSON shapes, evidence sync — tutti verificati; P3 nits registrati come follow-up",
+        "reviewed_at": "2026-11-29T18:17:47Z"
+      },
       "blocker": null
     },
     {
@@ -313,19 +334,40 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M1-CORE",
-      "status": "TODO",
-      "attempt": 0,
-      "evidence": [],
-      "owner": null,
-      "claim_id": null,
-      "branch": null,
+      "status": "REVIEW",
+      "attempt": 1,
+      "evidence": [
+        {
+          "acceptance_id": "AXI-005-AC01",
+          "artifact": "docs/evidence/AXI-005/persistence-evidence.md",
+          "result": "PASS",
+          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+        },
+        {
+          "acceptance_id": "AXI-005-AC02",
+          "artifact": "docs/evidence/AXI-005/persistence-evidence.md",
+          "result": "FAIL",
+          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+        }
+      ],
+      "owner": "coordinator",
+      "claim_id": "5aad917d-c57e-46ba-94b5-158e072eb4b4",
+      "branch": "axiom/m1-core",
       "worktree": null,
-      "base_sha": null,
-      "head_sha": null,
+      "base_sha": "0bdf289e522c868d29b461e50ce3e1ed9677c1bd",
+      "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
       "integrated_sha": null,
-      "claimed_at": null,
-      "updated_at": null,
-      "review": null,
+      "claimed_at": "2026-11-29T15:17:41Z",
+      "updated_at": "2026-11-29T18:17:47Z",
+      "review": {
+        "type": "deep",
+        "block": "M1-CORE",
+        "reviewer": "bohr-subagent",
+        "result": "APPROVED",
+        "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
+        "summary": "DEEP review (Bohr): AC01 APPROVATO (multiprocesso, CAS, crash, env leak — verificati); AC02 OPEN — Windows native proof mancante in questo ambiente (R1/R15), non approvato; P3 nits registrati come follow-up",
+        "reviewed_at": "2026-11-29T18:17:47Z"
+      },
       "blocker": null
     },
     {
@@ -351,19 +393,40 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M1-CORE",
-      "status": "TODO",
-      "attempt": 0,
-      "evidence": [],
-      "owner": null,
-      "claim_id": null,
-      "branch": null,
+      "status": "REVIEW",
+      "attempt": 1,
+      "evidence": [
+        {
+          "acceptance_id": "AXI-006-AC01",
+          "artifact": "docs/evidence/AXI-006/readiness-evidence.md",
+          "result": "PASS",
+          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+        },
+        {
+          "acceptance_id": "AXI-006-AC02",
+          "artifact": "docs/evidence/AXI-006/readiness-evidence.md",
+          "result": "PASS",
+          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+        }
+      ],
+      "owner": "coordinator",
+      "claim_id": "cb69fa82-960d-4059-9e21-71c9589e55d1",
+      "branch": "axiom/m1-core",
       "worktree": null,
-      "base_sha": null,
-      "head_sha": null,
+      "base_sha": "d9f7cb1fe569f3ab8b5c7425310c7887e79d601f",
+      "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
       "integrated_sha": null,
-      "claimed_at": null,
-      "updated_at": null,
-      "review": null,
+      "claimed_at": "2026-11-29T15:21:40Z",
+      "updated_at": "2026-11-29T18:17:47Z",
+      "review": {
+        "type": "block",
+        "block": "M1-CORE",
+        "reviewer": "ohm-subagent",
+        "result": "APPROVED",
+        "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
+        "summary": "Block review M1-CORE (Ohm): codice approvato; parità FAST/STANDARD/DEEP + provisional deps verificata; P3 nits registrati come follow-up",
+        "reviewed_at": "2026-11-29T18:17:47Z"
+      },
       "blocker": null
     },
     {
