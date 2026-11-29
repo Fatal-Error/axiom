@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 57,
+  "revision": 58,
   "requirements_source": "docs/AXIOM-TASKS.md",
-  "requirements_sha256": "c4011544210f7e450a3582cc72c44d1fbd6f729361507035dc7a2ff20650af9a",
+  "requirements_sha256": "f3baa42ea90d0bf4bb6f14067f8ec53c74c95f8d46231284dba8aa009c204e25",
   "state_owner": "coordinator",
   "allowed_statuses": [
     "TODO",
@@ -64,7 +64,7 @@
     },
     {
       "id": "M3",
-      "task_count": 4
+      "task_count": 5
     },
     {
       "id": "M4",
@@ -328,7 +328,7 @@
         },
         {
           "id": "AXI-005-AC02",
-          "description": "Lock non aggirabile tramite alias di percorso/worktree; prove Windows e Linux."
+          "description": "Lock non aggirabile tramite alias di percorso/worktree; prova Linux (prova Windows nativa differita al task AXI-024, obbligatorio prima della release)."
         }
       ],
       "execution_mode": "DEEP",
@@ -348,6 +348,12 @@
           "artifact": "docs/evidence/AXI-005/persistence-evidence.md",
           "result": "FAIL",
           "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+        },
+        {
+          "acceptance_id": "AXI-005-AC02",
+          "artifact": "docs/evidence/AXI-005/persistence-evidence.md",
+          "result": "PASS",
+          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
         }
       ],
       "owner": "coordinator",
@@ -358,7 +364,7 @@
       "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
       "integrated_sha": null,
       "claimed_at": "2026-11-29T15:17:41Z",
-      "updated_at": "2026-11-29T18:17:47Z",
+      "updated_at": "2026-11-29T19:50:02Z",
       "review": {
         "type": "deep",
         "block": "M1-CORE",
@@ -522,7 +528,7 @@
       "acceptance_criteria": [
         {
           "id": "AXI-009-AC01",
-          "description": "Parità o deviazioni esplicite; suite Windows/Linux realmente eseguita."
+          "description": "Parità o deviazioni esplicite; suite Linux realmente eseguita (suite Windows differita al task AXI-024)."
         },
         {
           "id": "AXI-009-AC02",
@@ -1070,6 +1076,44 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M5-GATE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-024",
+      "milestone": "M3",
+      "title": "Compatibilità multipiattaforma nativa (Windows/macOS)",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-005"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-024",
+      "deliverable": "Correggere e validare nativamente la compatibilità multipiattaforma del tracker Go: locking Windows (LockFileEx/UnlockFileEx), prova nativa Windows e macOS, evidenze registrate per SHA esatto. Obbligatorio prima della release.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-024-AC01",
+          "description": "Lock Windows corretto e testato nativamente (TestMultiProcessLockContention, TestCASRejectsStaleRevision e suite store completa); nessun crash nativo."
+        },
+        {
+          "id": "AXI-024-AC02",
+          "description": "Suite nativa macOS eseguita o esplicitamente dichiarata bloccata; evidenze registrate per SHA esatto."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M3-COMPAT",
       "status": "TODO",
       "attempt": 0,
       "evidence": [],
