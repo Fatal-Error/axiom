@@ -291,7 +291,7 @@ func TestCrashMidSaveLeavesStateIntact(t *testing.T) {
 		TestCrashAfterTempWrite = true
 		if err := saveAtomic(root, t); err != nil {
 			fmt.Fprintln(os.Stderr, "save:", err)
-			os.Exit(3)
+			os.Exit(4) // save-error path (distinct from the crash hook's exit 3)
 		}
 		os.Exit(0)
 	}

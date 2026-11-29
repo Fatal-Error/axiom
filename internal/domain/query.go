@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -266,6 +267,10 @@ func Mentions(path, tid string) []string {
 	return out
 }
 
+// ErrUnknownKey marks an unknown brief key (task or review block): callers map
+// it to exit code 2 (bad input); any other error is a runtime error (exit 1).
+var ErrUnknownKey = errors.New("unknown task or review block")
+
 // BriefData is the structured brief payload for a task.
 type BriefData struct {
 	Kind          string        `json:"kind"` // "task" or "block"
@@ -358,7 +363,7 @@ func Brief(t *Tracker, root, key string) (BriefData, error) {
 		}
 	}
 	if len(members) == 0 {
-		return BriefData{}, fmt.Errorf("%s is neither a task nor a review block", key)
+		return BriefData{}, fmt.Errorf("%w: %s", ErrUnknownKey, key)
 	}
 	bases := []string{}
 	heads := []string{}

@@ -10,7 +10,7 @@ Data: 2026-11-29 · Branch: axiom/m1-core · Base: d9f7cb1 (AXI-004+005)
 | `go test -race ./...` | PASS (domain + store) |
 | `go run ./cmd/axiom status --root .` | exit 0, envelope JSON schema_version=1 — conteggi identici a `python3 scripts/tasks.py status` (rev al momento del submit; vedi tracker per il valore live) |
 | `go run ./cmd/axiom ready --root .` | exit 0; lista identica a `python3 scripts/tasks.py ready` (parità funzionale) |
-| `go run ./cmd/axiom brief --root . AXI-004` | exit 0; spec section + mentions identici a Python (same content, JSON envelope) |
+| `go run ./cmd/axiom brief --root . AXI-004` | exit 0; spec section identica a Python; mentions: Go matcha righe non-tabella (R12 fix) — extra compat mention vs Python, deviazione deliberata documentata |
 | `go run ./cmd/axiom brief --root . M1-CORE` | exit 0; members + range 9e4f2ce..<head al momento del submit> (vedi tracker per il valore live) — parità con Python block brief |
 
 ## Test (internal/domain/query_test.go)
