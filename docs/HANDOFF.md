@@ -1,4 +1,41 @@
-M0 completa su main (AXI-001/002/003 DONE, integrated be9e551). M1 non avviata — fuori perimetro della sessione.
-Stato: tracker rev 14, M0 3/3, verify.py 2/2 PASS, go build/vet OK (Linux x86_64 solo).
-Prossimo passo M1: AXI-004 (Modello dati e validazione) — richiede claim su branch axiom/m1-core da main.
-Note: bootstrap Python transitorio non è boundary di sicurezza; R1–R17 in docs/evidence/AXI-001/regression-list.md. Licenza NON scelta (D004 aperto, proprietario). Windows/macOS nativi non testati. Review indipendenti: nietzsche-subagent (M0-AUDIT), erdos-subagent (gate).
+# Handoff — Axiom M1-CORE (2026-11-29)
+
+## Stato
+
+- main: b92ab90 (fast-forward da axiom/m1-core; AXI-004 DONE a b071689)
+- Tracker: rev 57; M0 3/3, M1 1/6 (AXI-004 DONE)
+- Branch: main (integrato). Feature branch axiom/m1-core mantenuto per riferimento.
+
+## Completato in questa sessione
+
+- AXI-004 (Modello dati e validazione) — DONE. Schema strict (DisallowUnknownFields), errori strutturati, baseline SHA-256 confinata al root (symlink escape respinto), legacy DONE rifiutati (R17), DAG/milestone/anchor/gate validati, output deterministico. 25 test domain + parità Python verificata.
+- AXI-005 (Persistenza atomica e lock) — codice approvato, AC01 APPROVATO (bohr-subagent deep): lock interprocesso POSIX (flock non-bloccante), CAS sotto lock, save atomico temp+fsync+rename, backup atomico tasks.json.bak, recovery documentata, crash test reale, multiprocesso, worktree/symlink alias refusal, env leak sanitizzato. AC02 OPEN — prova Windows nativa mancante (R1/R15); non DONE per regole tracker.
+- AXI-006 (Readiness e brief) — codice approvato (ohm-subagent block): status/ready/brief Go con ranking, provisional same-block solo (FAST mai), JSON envelope stabile, brief task/block, parità Python verificata. Non DONE — dipendenza AXI-005 non DONE.
+
+## Blocchi aperti
+
+- AXI-005 AC02: prova Windows nativa assente in questo ambiente (Linux x86_64 solo). R1/R15 restano aperti. Richiede una macchina Windows per la verifica reale, oppure dichiarazione esplicita del gap al product owner.
+- AXI-006: bloccato da AXI-005 (dipendenza).
+- AXI-007/008/009: non ready (dipendenze non DONE) — non iniziare finché AXI-005 non chiude.
+- Gate M1 (AXI-009): non eseguibile finché AXI-005 non è DONE.
+
+## Decisioni
+
+- D007 (product owner 2026-11-29): classificazione finding P0/P1 obbligatorio, P2 se compromette requisiti/criteri/sicurezza/correttezza/invarianti altrimenti debito documentato, P3 non bloccante = follow-up. Ciclo review concluso a APPROVED con soli finding non bloccanti; nessun refactor di codice approvato.
+- D006: toolchain Go locale (1.27.4), zero dipendenze esterne nel bootstrap M0/M1; Cobra/TUI da pinare in fasi successive.
+- Licenza D004: aperta (proprietario) — non blocca sviluppo interno, impedisce pubblicazione.
+
+## Follow-up P3
+
+docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP fixture test, crash worker exit codes, exported var, sanitizedEnv broadness, Windows syncDir, nativa policy di chiusura review).
+
+## Verifica
+
+- verify.py: 2/2 PASS; go build/vet OK; go test -race -count=2 ./... PASS; python3 scripts/tasks.py validate OK rev 57; Go validate envelope valid=true.
+- Windows/macOS nativi NON verificati (cross-compilation solo).
+
+## Prossimo passo
+
+1. Prova Windows nativa di AXI-005 AC02 (macchina Windows o dichiarazione esplicita del gap al product owner).
+2. Una volta chiuso AXI-005: done AXI-006, poi AXI-007/008 (M1-LIFECYCLE) e gate AXI-009 con review DEEP indipendente.
+3. Non iniziare M2 prima del gate M1.
