@@ -1,0 +1,371 @@
+package domain
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+var priorityRank = map[string]int{"P0": 0, "P1": 1, "P2": 2}
+
+func number(taskID string) int {
+	parts := strings.Split(taskID, "-")
+	if len(parts) != 2 {
+		return 0
+	}
+	n, _ := strconv.Atoi(parts[1])
+	return n
+}
+
+func modeOf(t *Task) string {
+	if t.ExecutionMode == nil {
+		return ""
+	}
+	return *t.ExecutionMode
+}
+
+func blockOf(t *Task) string {
+	if t.ReviewBlock == nil {
+		return ""
+	}
+	return *t.ReviewBlock
+}
+
+// ReadyItem is one entry in the ready list.
+type ReadyItem struct {
+	Kind          string `json:"kind"` // "ready" or "provisional"
+	ID            string `json:"id"`
+	Milestone     string `json:"milestone"`
+	Priority      string `json:"priority"`
+	ExecutionMode string `json:"execution_mode"`
+	ReviewBlock   string `json:"review_block"`
+	Title         string `json:"title"`
+}
+
+// Ready lists tasks that may be claimed now. A task is "provisional" when its
+// non-DONE dependencies are all in REVIEW in the same review block (protocol:
+// provisional start, same block only). FAST tasks never start provisionally
+// (R9). Open blocks are capped by max_open_blocks.
+func Ready(t *Tracker) []ReadyItem {
+	authorized := map[string]bool{}
+	for _, m := range t.AuthorizedMilestones {
+		authorized[m] = true
+	}
+	openBlocks := map[string]bool{}
+	for _, task := range t.Tasks {
+		if isActive(task.Status) && blockOf(task) != "" {
+			openBlocks[blockOf(task)] = true
+		}
+	}
+	out := []ReadyItem{}
+	byID := t.TaskByID()
+	for _, task := range t.Tasks {
+		if task.Status != "TODO" || !authorized[task.Milestone] {
+			continue
+		}
+		waiting := []*Task{}
+		for _, dep := range task.Dependencies {
+			other := byID[dep]
+			if other == nil || other.Status != "DONE" {
+				if other != nil {
+					waiting = append(waiting, other)
+				}
+			}
+		}
+		block := blockOf(task)
+		if len(waiting) > 0 {
+			// Provisional start: same review block, all waiting deps in REVIEW.
+			provisionalOK := block != "" && modeOf(task) != "FAST" && len(waiting) > 0
+			if provisionalOK {
+				for _, w := range waiting {
+					if w.Status != "REVIEW" || blockOf(w) != block {
+						provisionalOK = false
+						break
+					}
+				}
+			}
+			if !provisionalOK {
+				continue
+			}
+		}
+		if block != "" && !openBlocks[block] && len(openBlocks) >= t.ExecutionPolicy.MaxOpenBlocks {
+			continue
+		}
+		kind := "ready"
+		if len(waiting) > 0 {
+			kind = "provisional"
+		}
+		out = append(out, ReadyItem{
+			Kind: kind, ID: task.ID, Milestone: task.Milestone, Priority: task.Priority,
+			ExecutionMode: modeOf(task), ReviewBlock: block, Title: task.Title,
+		})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if priorityRank[a.Priority] != priorityRank[b.Priority] {
+			return priorityRank[a.Priority] < priorityRank[b.Priority]
+		}
+		if a.Milestone != b.Milestone {
+			return a.Milestone < b.Milestone
+		}
+		return number(a.ID) < number(b.ID)
+	})
+	return out
+}
+
+// StatusData is the structured status payload.
+type StatusData struct {
+	Revision   int                 `json:"revision"`
+	Counts     map[string]int      `json:"counts"`
+	Milestones []MilestoneProgress `json:"milestones"`
+	Active     []ActiveTask        `json:"active"`
+	Ready      []ReadyItem         `json:"ready"`
+}
+
+type MilestoneProgress struct {
+	ID    string `json:"id"`
+	Done  int    `json:"done"`
+	Total int    `json:"total"`
+}
+
+type ActiveTask struct {
+	ID      string `json:"id"`
+	Status  string `json:"status"`
+	Mode    string `json:"execution_mode"`
+	Block   string `json:"review_block"`
+	Owner   string `json:"owner"`
+	Blocker string `json:"blocker,omitempty"`
+}
+
+func Status(t *Tracker) StatusData {
+	counts := map[string]int{}
+	for _, s := range t.AllowedStatuses {
+		counts[s] = 0
+	}
+	for _, task := range t.Tasks {
+		counts[task.Status]++
+	}
+	milestones := []MilestoneProgress{}
+	for _, m := range t.Milestones {
+		done := 0
+		for _, task := range t.Tasks {
+			if task.Milestone == m.ID && task.Status == "DONE" {
+				done++
+			}
+		}
+		milestones = append(milestones, MilestoneProgress{ID: m.ID, Done: done, Total: m.TaskCount})
+	}
+	active := []ActiveTask{}
+	for _, task := range t.Tasks {
+		if isActive(task.Status) || task.Status == "BLOCKED" {
+			at := ActiveTask{ID: task.ID, Status: task.Status, Mode: modeOf(task), Block: blockOf(task)}
+			if task.Owner != nil {
+				at.Owner = *task.Owner
+			}
+			if task.Blocker != nil {
+				at.Blocker = task.Blocker.Reason
+			}
+			active = append(active, at)
+		}
+	}
+	ready := Ready(t)
+	if len(ready) > 5 {
+		ready = ready[:5]
+	}
+	return StatusData{Revision: t.Revision, Counts: counts, Milestones: milestones, Active: active, Ready: ready}
+}
+
+// SpecSection extracts the spec section for a task anchor from the requirements source.
+// Tolerates a missing trailing newline (R16) and returns "" when the anchor is absent.
+func SpecSection(specText, anchor string) string {
+	start := strings.Index(specText, fmt.Sprintf(`<a id="%s"></a>`, anchor))
+	if start < 0 {
+		return ""
+	}
+	rest := specText[start+1:]
+	i := strings.Index(rest, `<a id="`)
+	end := len(specText)
+	if i >= 0 {
+		end = start + 1 + i
+	}
+	body := specText[start:end]
+	// Drop the anchor line itself.
+	parts := strings.SplitN(body, "\n", 2)
+	if len(parts) < 2 {
+		return ""
+	}
+	return strings.TrimSpace(parts[1])
+}
+
+var taskRefRe = regexp.MustCompile(`AXI-(\d{3})((?:\s*[/–]\s*\d{3})*)`)
+
+// TaskRefs parses a line and returns the set of AXI numbers it mentions,
+// including ranges ("AXI-001–003" → 1,2,3; "AXI-001/002" → 1,2). More robust
+// than the bootstrap regex: tolerates en-dashes, slashes and mixed separators.
+func TaskRefs(line string) map[int]bool {
+	refs := map[int]bool{}
+	for _, m := range taskRefRe.FindAllStringSubmatch(line, -1) {
+		prev, _ := strconv.Atoi(m[1])
+		refs[prev] = true
+		rest := m[2]
+		for _, sepMatch := range regexp.MustCompile(`([/–])\s*(\d{3})`).FindAllStringSubmatch(rest, -1) {
+			n, _ := strconv.Atoi(sepMatch[2])
+			if sepMatch[1] == "–" {
+				for i := prev + 1; i <= n; i++ {
+					refs[i] = true
+				}
+			} else {
+				refs[n] = true
+			}
+			prev = n
+		}
+	}
+	return refs
+}
+
+// Mentions scans a markdown file for lines mentioning the given task. Table
+// lines and plain prose are both matched (R12); output is capped per line.
+func Mentions(path, tid string) []string {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return []string{}
+	}
+	n := number(tid)
+	out := []string{}
+	for _, line := range strings.Split(string(raw), "\n") {
+		if refs := TaskRefs(line); refs[n] {
+			trimmed := strings.TrimSpace(line)
+			if len(trimmed) > 200 {
+				trimmed = trimmed[:200]
+			}
+			out = append(out, trimmed)
+		}
+	}
+	return out
+}
+
+// BriefData is the structured brief payload for a task.
+type BriefData struct {
+	Kind          string        `json:"kind"` // "task" or "block"
+	ID            string        `json:"id"`
+	Milestone     string        `json:"milestone,omitempty"`
+	Priority      string        `json:"priority,omitempty"`
+	Title         string        `json:"title,omitempty"`
+	Status        string        `json:"status,omitempty"`
+	ExecutionMode string        `json:"execution_mode,omitempty"`
+	ReviewBlock   string        `json:"review_block,omitempty"`
+	ModeRationale string        `json:"mode_rationale,omitempty"`
+	Dependencies  []DepStatus   `json:"dependencies,omitempty"`
+	Spec          string        `json:"spec,omitempty"`
+	Mentions      []Mention     `json:"mentions,omitempty"`
+	Members       []BlockMember `json:"members,omitempty"`
+	Range         string        `json:"range,omitempty"`
+}
+
+type DepStatus struct {
+	ID     string `json:"id"`
+	Status string `json:"status"`
+}
+
+type Mention struct {
+	Label string `json:"label"`
+	Line  string `json:"line"`
+}
+
+type BlockMember struct {
+	ID                 string                `json:"id"`
+	Title              string                `json:"title"`
+	Status             string                `json:"status"`
+	Mode               string                `json:"execution_mode"`
+	HeadSHA            string                `json:"head_sha,omitempty"`
+	Owner              string                `json:"owner,omitempty"`
+	AcceptanceCriteria []AcceptanceCriterion `json:"acceptance_criteria"`
+	Evidence           []Evidence            `json:"evidence"`
+}
+
+// Brief builds the brief payload for a task ID or review block. Returns an error
+// when the key is neither (caller maps it to exit code 2).
+func Brief(t *Tracker, root, key string) (BriefData, error) {
+	byID := t.TaskByID()
+	if task, ok := byID[key]; ok {
+		specPath := filepath.Join(root, t.RequirementsSource)
+		raw, err := os.ReadFile(specPath)
+		if err != nil {
+			return BriefData{}, fmt.Errorf("read requirements source: %w", err)
+		}
+		spec := SpecSection(string(raw), strings.ToLower(key))
+		deps := []DepStatus{}
+		for _, dep := range task.Dependencies {
+			d := DepStatus{ID: dep}
+			if other := byID[dep]; other != nil {
+				d.Status = other.Status
+			} else {
+				d.Status = "UNKNOWN"
+			}
+			deps = append(deps, d)
+		}
+		mentions := []Mention{}
+		for _, rel := range []struct{ label, path string }{
+			{"decision", "docs/DECISIONS.md"},
+			{"compat", "docs/COMPATIBILITY-MATRIX.md"},
+		} {
+			for _, line := range Mentions(filepath.Join(root, rel.path), key) {
+				mentions = append(mentions, Mention{Label: rel.label, Line: line})
+			}
+		}
+		mode := modeOf(task)
+		block := blockOf(task)
+		data := BriefData{
+			Kind: "task", ID: task.ID, Milestone: task.Milestone, Priority: task.Priority,
+			Title: task.Title, Status: task.Status, ExecutionMode: mode, ReviewBlock: block,
+			Dependencies: deps, Spec: spec, Mentions: mentions,
+		}
+		if task.ModeRationale != nil {
+			data.ModeRationale = *task.ModeRationale
+		}
+		return data, nil
+	}
+	// Review block.
+	members := []*Task{}
+	for _, task := range t.Tasks {
+		if blockOf(task) == key {
+			members = append(members, task)
+		}
+	}
+	if len(members) == 0 {
+		return BriefData{}, fmt.Errorf("%s is neither a task nor a review block", key)
+	}
+	bases := []string{}
+	heads := []string{}
+	for _, m := range members {
+		if m.BaseSHA != nil && *m.BaseSHA != "" {
+			bases = append(bases, *m.BaseSHA)
+		}
+		if m.HeadSHA != nil && *m.HeadSHA != "" {
+			heads = append(heads, *m.HeadSHA)
+		}
+	}
+	rangeStr := ""
+	if len(bases) > 0 && len(heads) > 0 {
+		rangeStr = bases[0] + ".." + heads[len(heads)-1]
+	}
+	memberData := []BlockMember{}
+	for _, m := range members {
+		bm := BlockMember{
+			ID: m.ID, Title: m.Title, Status: m.Status, Mode: modeOf(m),
+			AcceptanceCriteria: m.AcceptanceCriteria, Evidence: m.Evidence,
+		}
+		if m.HeadSHA != nil {
+			bm.HeadSHA = *m.HeadSHA
+		}
+		if m.Owner != nil {
+			bm.Owner = *m.Owner
+		}
+		memberData = append(memberData, bm)
+	}
+	return BriefData{Kind: "block", ID: key, Range: rangeStr, Members: memberData}, nil
+}

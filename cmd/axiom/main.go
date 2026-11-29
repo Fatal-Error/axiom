@@ -38,7 +38,7 @@ func main() {
 func run(argv []string) int {
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: validate")
+		fmt.Fprintln(os.Stderr, "commands: validate status ready brief")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -46,6 +46,12 @@ func run(argv []string) int {
 	switch cmd {
 	case "validate":
 		return cmdValidate(rest)
+	case "status":
+		return cmdStatus(rest)
+	case "ready":
+		return cmdReady(rest)
+	case "brief":
+		return cmdBrief(rest)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command %q\n", cmd)
 		return exitBadInput
@@ -81,5 +87,62 @@ func cmdValidate(argv []string) int {
 	if len(errs) > 0 {
 		return exitError
 	}
+	return exitOK
+}
+
+func loadRoot(fs *flag.FlagSet, argv []string) (*domain.Tracker, string, int) {
+	root := fs.String("root", ".", "repository root containing tasks.json")
+	if err := fs.Parse(argv); err != nil {
+		return nil, "", exitBadInput
+	}
+	rootAbs, err := filepath.Abs(*root)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return nil, "", exitError
+	}
+	t, err := domain.Load(filepath.Join(rootAbs, "tasks.json"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return nil, "", exitError
+	}
+	return t, rootAbs, 0
+}
+
+func cmdStatus(argv []string) int {
+	fs := flag.NewFlagSet("status", flag.ContinueOnError)
+	t, _, code := loadRoot(fs, argv)
+	if code != 0 {
+		return code
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "status", Revision: t.Revision, Data: domain.Status(t)})
+	return exitOK
+}
+
+func cmdReady(argv []string) int {
+	fs := flag.NewFlagSet("ready", flag.ContinueOnError)
+	t, _, code := loadRoot(fs, argv)
+	if code != 0 {
+		return code
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "ready", Revision: t.Revision, Data: map[string]interface{}{"items": domain.Ready(t)}})
+	return exitOK
+}
+
+func cmdBrief(argv []string) int {
+	fs := flag.NewFlagSet("brief", flag.ContinueOnError)
+	t, rootAbs, code := loadRoot(fs, argv)
+	if code != 0 {
+		return code
+	}
+	if fs.NArg() != 1 {
+		fmt.Fprintln(os.Stderr, "usage: axiom brief [--root DIR] <task-id|review-block>")
+		return exitBadInput
+	}
+	data, err := domain.Brief(t, rootAbs, fs.Arg(0))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitBadInput
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "brief", Revision: t.Revision, Data: data})
 	return exitOK
 }
