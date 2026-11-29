@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 13,
+  "revision": 14,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "c4011544210f7e450a3582cc72c44d1fbd6f729361507035dc7a2ff20650af9a",
   "state_owner": "coordinator",
@@ -216,7 +216,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M0-GATE",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 1,
       "evidence": [
         {
@@ -238,9 +238,9 @@
       "worktree": null,
       "base_sha": "3203beb69c1b25dfe8cd2598ef6573a640b25984",
       "head_sha": "30340b38cf6b487a3591c40591c3471d9bc3a158",
-      "integrated_sha": null,
+      "integrated_sha": "c0152a4f1a40750cde4ac327e7070528815b114e",
       "claimed_at": "2026-11-29T14:50:22Z",
-      "updated_at": "2026-11-29T15:04:11Z",
+      "updated_at": "2026-11-29T15:04:17Z",
       "review": {
         "type": "deep",
         "block": "M0-GATE",
