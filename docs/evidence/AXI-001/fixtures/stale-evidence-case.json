@@ -1,0 +1,13 @@
+{
+  "comment": "Synthetic case: evidence with head_sha != task.head_sha. Reference covered() counts it (bug); bootstrap filters by head_sha (scripts/tasks.py L122-123). Reproduce on temp repo: submit AXI-001, then rewrite evidence head_sha to a stale SHA in tasks.json, run validate -> DONE must be rejected for missing PASS evidence on current head.",
+  "task": {
+    "id": "AXI-001",
+    "status": "DONE",
+    "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "evidence": [
+      {"acceptance_id": "AXI-001-AC01", "artifact": "docs/evidence/AXI-001/audit-report.md", "result": "PASS", "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+    ]
+  },
+  "expected_reference": "covered() returns [] (evidence counted) -> validate passes incorrectly",
+  "expected_bootstrap": "covered() returns [AXI-001-AC01] (stale head ignored) -> validate rejects DONE"
+}
