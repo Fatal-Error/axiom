@@ -1,0 +1,87 @@
+package store
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+// gitOut runs git -C root and returns trimmed stdout.
+func gitOut(root string, args ...string) (string, error) {
+	cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
+	out, err := cmd.Output()
+	if err != nil {
+		return "", fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// gitDir resolves the primary checkout's git-dir and common-dir. Writers are
+// only allowed in the primary checkout: a worktree has its own git-dir but
+// shares the common dir, so the lock file lives in the common dir while the
+// state file is per-checkout — that would unify locks without unifying state.
+func gitDir(root string) (gitDirPath, commonDirPath string, err error) {
+	gitDirRaw, err := gitOut(root, "rev-parse", "--git-dir")
+	if err != nil {
+		return "", "", err
+	}
+	commonRaw, err := gitOut(root, "rev-parse", "--git-common-dir")
+	if err != nil {
+		return "", "", err
+	}
+	gitDirPath = abs(root, gitDirRaw)
+	commonDirPath = abs(root, commonRaw)
+	return gitDirPath, commonDirPath, nil
+}
+
+func abs(root, p string) string {
+	if filepath.IsAbs(p) {
+		return filepath.Clean(p)
+	}
+	return filepath.Clean(filepath.Join(root, p))
+}
+
+// Lock is an exclusive interprocess lock on the authoritative state file.
+type Lock struct {
+	path   string
+	handle *os.File
+}
+
+// AcquireLock takes the exclusive non-blocking lock for root's tasks.json.
+// It refuses worktrees and any checkout that is not the primary one.
+func AcquireLock(root string) (*Lock, error) {
+	root = filepath.Clean(root)
+	gitDirPath, commonDirPath, err := gitDir(root)
+	if err != nil {
+		return nil, fmt.Errorf("cannot resolve git directories: %w", err)
+	}
+	if gitDirPath != commonDirPath {
+		return nil, fmt.Errorf("writers require the primary checkout (git-dir %s != common-dir %s; worktrees are not writers)", gitDirPath, commonDirPath)
+	}
+	lockPath := filepath.Join(commonDirPath, "axiom-tasks.lock")
+	handle, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return nil, fmt.Errorf("open lock file: %w", err)
+	}
+	if err := lockFile(handle); err != nil {
+		handle.Close()
+		return nil, err
+	}
+	return &Lock{path: lockPath, handle: handle}, nil
+}
+
+// Release drops the lock.
+func (l *Lock) Release() error {
+	if l == nil || l.handle == nil {
+		return nil
+	}
+	err := unlockFile(l.handle)
+	cerr := l.handle.Close()
+	l.handle = nil
+	if err != nil {
+		return err
+	}
+	return cerr
+}
