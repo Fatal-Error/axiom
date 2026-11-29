@@ -1,0 +1,342 @@
+package domain
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+)
+
+var (
+	modes       = map[string]bool{"FAST": true, "STANDARD": true, "DEEP": true}
+	reviewTypes = map[string]map[string]bool{
+		"FAST":     {"self": true, "block": true, "deep": true},
+		"STANDARD": {"block": true, "deep": true},
+		"DEEP":     {"deep": true},
+	}
+	active    = map[string]bool{"IN_PROGRESS": true, "REVIEW": true}
+	idPattern = regexp.MustCompile(`^AXI-\d{3}$`)
+)
+
+func isActive(status string) bool { return active[status] }
+
+// Validate checks the full invariant set for a loaded tracker. It performs no
+// writes and returns structured errors; an empty Errors value means valid.
+// The requirements baseline (SHA-256 of the spec file) is verified against
+// the recorded hash so an altered spec is never silently accepted.
+func Validate(t *Tracker, root string) Errors {
+	var errs Errors
+	err := func(code, msg string) { errs = append(errs, Error{Code: code, Message: msg}) }
+
+	ids := map[string]bool{}
+	byID := t.TaskByID()
+	if len(byID) != len(t.Tasks) {
+		err("schema.duplicate_id", "duplicate task ids")
+	}
+	for _, task := range t.Tasks {
+		if !idPattern.MatchString(task.ID) {
+			err("schema.id_format", fmt.Sprintf("%q: id must match AXI-NNN", task.ID))
+		}
+		if ids[task.ID] {
+			err("schema.duplicate_id", fmt.Sprintf("%s: duplicate id", task.ID))
+		}
+		ids[task.ID] = true
+	}
+
+	// Requirements baseline.
+	specPath := filepath.Join(root, t.RequirementsSource)
+	raw, readErr := os.ReadFile(specPath)
+	if readErr != nil {
+		err("baseline.unreadable", fmt.Sprintf("requirements source %s: %v", t.RequirementsSource, readErr))
+	} else {
+		sum := sha256.Sum256(raw)
+		if hex.EncodeToString(sum[:]) != t.RequirementsSHA256 {
+			err("baseline.sha256_mismatch", "requirements baseline changed: sha256 mismatch (coordinator must review and resync)")
+		}
+	}
+	specText := string(raw)
+
+	// Milestone counts.
+	counts := map[string]int{}
+	for _, m := range t.Milestones {
+		counts[m.ID] = m.TaskCount
+	}
+	for milestone, count := range counts {
+		actual := 0
+		for _, task := range t.Tasks {
+			if task.Milestone == milestone {
+				actual++
+			}
+		}
+		if actual != count {
+			err("milestone.count_mismatch", fmt.Sprintf("%s: %d tasks, expected %d", milestone, actual, count))
+		}
+	}
+
+	authorized := map[string]bool{}
+	for _, m := range t.AuthorizedMilestones {
+		authorized[m] = true
+	}
+
+	blocks := map[string][]*Task{}
+	for _, task := range t.Tasks {
+		tid, status := task.ID, task.Status
+		if !containsString(t.AllowedStatuses, status) {
+			err("schema.status_invalid", fmt.Sprintf("%s: invalid status %s", tid, status))
+		}
+		if !stringsContainsAnchor(specText, tid) {
+			err("spec.anchor_missing", fmt.Sprintf("%s: no specification anchor", tid))
+		}
+		for _, dep := range task.Dependencies {
+			if _, ok := byID[dep]; !ok {
+				err("dependency.unknown", fmt.Sprintf("%s: unknown dependency %s", tid, dep))
+			}
+		}
+		if !authorized[task.Milestone] && status != "TODO" {
+			err("milestone.not_authorized", fmt.Sprintf("%s: milestone %s is not authorized", tid, task.Milestone))
+		}
+		// R17: legacy v1 DONE records (no execution_mode) are rejected explicitly
+		// instead of bypassing review/mode checks.
+		if status == "DONE" && task.ExecutionMode == nil {
+			err("legacy.record_rejected", fmt.Sprintf("%s: DONE record without execution_mode (v1 legacy); migrate explicitly instead of bypassing checks", tid))
+		}
+		if task.ExecutionMode != nil {
+			mode := *task.ExecutionMode
+			if !modes[mode] {
+				err("schema.mode_invalid", fmt.Sprintf("%s: execution_mode must be one of FAST, STANDARD, DEEP", tid))
+			}
+			if task.ModeRationale == nil || *task.ModeRationale == "" {
+				err("schema.mode_rationale_missing", fmt.Sprintf("%s: missing mode_rationale", tid))
+			}
+			block := task.ReviewBlock
+			if (mode == "FAST") != (block == nil || *block == "") {
+				err("schema.review_block_mismatch", fmt.Sprintf("%s: FAST tasks have no review_block, STANDARD/DEEP tasks need one", tid))
+			}
+			if block != nil && *block != "" {
+				blocks[*block] = append(blocks[*block], task)
+			}
+		}
+		if status == "TODO" && task.ClaimID != nil {
+			err("state.todo_with_claim", fmt.Sprintf("%s: TODO with a live claim", tid))
+		}
+		if isActive(status) || status == "DONE" {
+			needed := []string{"owner", "claim_id", "base_sha", "claimed_at"}
+			if status != "IN_PROGRESS" {
+				needed = append(needed, "head_sha")
+			}
+			missing := []string{}
+			for _, k := range needed {
+				if !taskFieldSet(task, k) {
+					missing = append(missing, k)
+				}
+			}
+			if len(missing) > 0 {
+				err("state.missing_claim_fields", fmt.Sprintf("%s: %s without %s", tid, status, joinStrings(missing, ", ")))
+			}
+		}
+		if (status == "BLOCKED") != (task.Blocker != nil) {
+			err("state.blocker_mismatch", fmt.Sprintf("%s: blocker must be set exactly when BLOCKED", tid))
+		}
+		if isActive(status) {
+			for _, dep := range task.Dependencies {
+				other := byID[dep]
+				if other == nil {
+					continue // already reported as unknown dependency
+				}
+				if other.Status != "DONE" && !(isActive(other.Status) && task.ReviewBlock != nil && other.ReviewBlock != nil && *task.ReviewBlock == *other.ReviewBlock) {
+					err("dependency.not_done", fmt.Sprintf("%s: dependency %s is neither DONE nor active in the same review block", tid, dep))
+				}
+			}
+		}
+		if task.Review != nil && task.Review.Result == "APPROVED" && status == "REVIEW" {
+			for _, dep := range task.Dependencies {
+				other := byID[dep]
+				if other != nil && other.Status == "IN_PROGRESS" {
+					err("review.stale_approval", fmt.Sprintf("%s: approval predates rework of a dependency; re-review required", tid))
+					break
+				}
+			}
+		}
+		if status == "REVIEW" {
+			uncovered := covered(task, []string{"PASS", "FAIL", "NOT_RUN"})
+			if len(uncovered) > 0 {
+				err("evidence.missing", fmt.Sprintf("%s: REVIEW without evidence for %s", tid, joinStrings(uncovered, ", ")))
+			}
+		}
+		if status == "DONE" {
+			if task.IntegratedSHA == nil || *task.IntegratedSHA == "" {
+				err("state.missing_integrated_sha", fmt.Sprintf("%s: DONE without integrated_sha", tid))
+			}
+			uncovered := covered(task, []string{"PASS"})
+			if len(uncovered) > 0 {
+				err("evidence.missing_pass", fmt.Sprintf("%s: DONE without PASS evidence for %s", tid, joinStrings(uncovered, ", ")))
+			}
+			for _, dep := range task.Dependencies {
+				other := byID[dep]
+				if other == nil || other.Status != "DONE" {
+					err("dependency.not_done", fmt.Sprintf("%s: DONE before its dependencies", tid))
+					break
+				}
+			}
+			review := task.Review
+			if review == nil {
+				err("review.missing", fmt.Sprintf("%s: DONE without a review record", tid))
+			} else {
+				if task.HeadSHA == nil || review.HeadSHA != *task.HeadSHA {
+					err("review.head_mismatch", fmt.Sprintf("%s: review does not match head_sha", tid))
+				}
+				if review.Type == "self" {
+					if review.Result != "SELF_VERIFIED" {
+						err("review.self_invalid", fmt.Sprintf("%s: self review must be SELF_VERIFIED", tid))
+					}
+				} else {
+					if review.Result != "APPROVED" || review.Reviewer == "" || (task.Owner != nil && review.Reviewer == *task.Owner) {
+						err("review.not_approved", fmt.Sprintf("%s: DONE needs an APPROVED review by someone other than the owner", tid))
+					}
+				}
+				if task.ExecutionMode != nil && !reviewTypes[*task.ExecutionMode][review.Type] {
+					err("review.type_not_allowed", fmt.Sprintf("%s: review type %s not allowed for %s", tid, review.Type, *task.ExecutionMode))
+				}
+			}
+		}
+	}
+
+	// Gate tasks: DEEP and alone in their review block.
+	for milestone, gateID := range t.ExecutionPolicy.Gates {
+		gate := byID[gateID]
+		if gate == nil || gate.Milestone != milestone {
+			err("gate.mismatch", fmt.Sprintf("gate %s is not a %s task", gateID, milestone))
+			continue
+		}
+		if gate.ExecutionMode == nil || *gate.ExecutionMode != "DEEP" {
+			err("gate.mode_invalid", fmt.Sprintf("gate %s must be DEEP", gateID))
+		}
+		if gate.ReviewBlock == nil || len(blocks[*gate.ReviewBlock]) != 1 {
+			err("gate.not_alone", fmt.Sprintf("gate %s must be alone in its review block", gateID))
+		}
+	}
+
+	// Review blocks must not span milestones.
+	for name, members := range blocks {
+		seen := map[string]bool{}
+		for _, m := range members {
+			seen[m.Milestone] = true
+		}
+		if len(seen) > 1 {
+			err("block.spans_milestones", fmt.Sprintf("review block %s spans milestones", name))
+		}
+	}
+
+	// max_open_blocks.
+	openBlocks := map[string]bool{}
+	for _, task := range t.Tasks {
+		if isActive(task.Status) && task.ReviewBlock != nil && *task.ReviewBlock != "" {
+			openBlocks[*task.ReviewBlock] = true
+		}
+	}
+	if len(openBlocks) > t.ExecutionPolicy.MaxOpenBlocks {
+		err("block.max_exceeded", fmt.Sprintf("open review blocks %v exceed max_open_blocks", keysOf(openBlocks)))
+	}
+
+	// Dependency graph must be acyclic (Kahn).
+	pending := map[string]map[string]bool{}
+	for _, task := range t.Tasks {
+		deps := map[string]bool{}
+		for _, dep := range task.Dependencies {
+			if _, ok := byID[dep]; ok {
+				deps[dep] = true
+			}
+		}
+		pending[task.ID] = deps
+	}
+	for len(pending) > 0 {
+		free := []string{}
+		for id, deps := range pending {
+			if len(deps) == 0 {
+				free = append(free, id)
+			}
+		}
+		if len(free) == 0 {
+			ids := []string{}
+			for id := range pending {
+				ids = append(ids, id)
+			}
+			err("dag.cycle", fmt.Sprintf("dependency cycle among %v", ids))
+			break
+		}
+		for _, id := range free {
+			delete(pending, id)
+		}
+		for _, deps := range pending {
+			for _, id := range free {
+				delete(deps, id)
+			}
+		}
+	}
+
+	return errs
+}
+
+func covered(task *Task, results []string) []string {
+	ids := map[string]bool{}
+	head := ""
+	if task.HeadSHA != nil {
+		head = *task.HeadSHA
+	}
+	for _, e := range task.Evidence {
+		if e.HeadSHA == head && containsString(results, e.Result) {
+			ids[e.AcceptanceID] = true
+		}
+	}
+	out := []string{}
+	for _, ac := range task.AcceptanceCriteria {
+		if !ids[ac.ID] {
+			out = append(out, ac.ID)
+		}
+	}
+	return out
+}
+
+func taskFieldSet(task *Task, field string) bool {
+	switch field {
+	case "owner":
+		return task.Owner != nil && *task.Owner != ""
+	case "claim_id":
+		return task.ClaimID != nil && *task.ClaimID != ""
+	case "base_sha":
+		return task.BaseSHA != nil && *task.BaseSHA != ""
+	case "claimed_at":
+		return task.ClaimedAt != nil && *task.ClaimedAt != ""
+	case "head_sha":
+		return task.HeadSHA != nil && *task.HeadSHA != ""
+	}
+	return false
+}
+
+func stringsContainsAnchor(specText, tid string) bool {
+	return strings.Contains(specText, fmt.Sprintf(`<a id="%s"></a>`, strings.ToLower(tid)))
+}
+
+func containsString(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+func joinStrings(list []string, sep string) string {
+	return strings.Join(list, sep)
+}
+
+func keysOf(m map[string]bool) []string {
+	out := []string{}
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
+}

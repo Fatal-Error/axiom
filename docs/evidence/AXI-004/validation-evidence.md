@@ -1,0 +1,32 @@
+# AXI-004 — Modello dati e validazione — evidenza
+
+Data: 2026-11-29 · Branch: axiom/m1-core · Base: 9e4f2ce (main, M0 completa)
+
+## Comandi eseguiti e esito
+
+| Comando | Esito |
+|---|---|
+| `go build ./...` (PATH=.build/toolchain/go/bin:$PATH GOTOOLCHAIN=local GOFLAGS=-mod=readonly) | exit 0 |
+| `go vet ./...` | exit 0 |
+| `go test ./internal/domain/ -v` | 11/11 PASS (valida, repo reale, ciclo, duplicati, baseline alterata, unknown field, legacy DONE, milestone count, anchor mancante, read-only, shape errori) |
+| `go run ./cmd/axiom validate --root .` | exit 0, envelope JSON schema_version=1, valid=true, errors=[] |
+| `python3 scripts/tasks.py validate` (parità Python vs Go) | OK rev 15 — entrambi i validatori concordano sul tasks.json reale |
+
+## Copertura criteri
+
+- AC01 (fixture valide/invalide; cicli, ID duplicati, baseline alterata respinti): test in `internal/domain/validate_test.go` — ciclo DAG, duplicate ID, sha256 mismatch, unknown field, legacy DONE, milestone count, anchor mancante, status invalido.
+- AC02 (errori strutturati, nessuna modifica in lettura): `domain.Error{Code, Message}`; test `TestReadDoesNotModifyFile` verifica che bytes di tasks.json restino identici dopo Load+Validate; `TestStructuredErrorShape` verifica code/message non vuoti.
+
+## R17 (legacy_done)
+
+Rifiuto esplicito: record DONE senza execution_mode → errore `legacy.record_rejected` invece di bypass dei controlli review/mode. Nessun record legacy presente oggi (tutti i task portano execution_mode); la migrazione resta manuale e documentata.
+
+## R7 (strict schema)
+
+Decoding con `DisallowUnknownFields` su tasks.json top-level e per ogni task; campi sconosciuti → errore di load. `schema_version` diverso da 2 → errore. Slice vuote normalizzate a non-nil per stabilità della scrittura.
+
+## Limitazioni e blocker
+
+- Solo Linux x86_64 verificato (toolchain locale); Windows/macOS nativi non testati (AXI-005/009).
+- Il validatore Go è una parità funzionale del bootstrap Python, non la sua sostituzione: il tracker Python resta la fonte operativa durante M1.
+- Nessun comando di scrittura implementato in questo task (claim/submit/review/done restano a AXI-007/008); `axiom validate` è la sola superficie CLI.
