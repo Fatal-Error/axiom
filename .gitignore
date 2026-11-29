@@ -1,0 +1,24 @@
+# Build and local runtime
+/bin/
+/dist/
+/build/
+/.build/
+/coverage/
+*.exe
+*.msi
+*.deb
+*.rpm
+*.pkg
+*.test
+*.prof
+*.log
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+/.axiom/local/
+/.tasks.*.tmp
+/.claude/settings.local.json
+/.DS_Store
+Thumbs.db

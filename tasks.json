@@ -1,0 +1,963 @@
+{
+  "schema_version": 2,
+  "project": "Axiom",
+  "revision": 0,
+  "requirements_source": "docs/AXIOM-TASKS.md",
+  "requirements_sha256": "c4011544210f7e450a3582cc72c44d1fbd6f729361507035dc7a2ff20650af9a",
+  "state_owner": "coordinator",
+  "allowed_statuses": [
+    "TODO",
+    "IN_PROGRESS",
+    "REVIEW",
+    "BLOCKED",
+    "DONE"
+  ],
+  "authorized_milestones": [
+    "M0",
+    "M1",
+    "M2",
+    "M3"
+  ],
+  "post_release_milestones": [],
+  "execution_policy": {
+    "initial_task": "AXI-001",
+    "priority_order": [
+      "P0",
+      "P1",
+      "P2"
+    ],
+    "dependency_required_status": "DONE",
+    "review_policy": {
+      "FAST": "self + gate",
+      "STANDARD": "independent block",
+      "DEEP": "independent deep"
+    },
+    "release_approval_required": true,
+    "release_task": "AXI-023",
+    "protocol": "docs/DEVELOPMENT-PROTOCOL.md",
+    "protocol_version": 2,
+    "default_agent_topology": "single coordinator; fresh reviewer when required",
+    "provisional_start": "same review block only",
+    "max_open_blocks": 1,
+    "gates": {
+      "M0": "AXI-003",
+      "M1": "AXI-009",
+      "M2": "AXI-013",
+      "M3": "AXI-017",
+      "M4": "AXI-020",
+      "M5": "AXI-023"
+    },
+    "integration_branch": "main"
+  },
+  "milestones": [
+    {
+      "id": "M0",
+      "task_count": 3
+    },
+    {
+      "id": "M1",
+      "task_count": 6
+    },
+    {
+      "id": "M2",
+      "task_count": 4
+    },
+    {
+      "id": "M3",
+      "task_count": 4
+    },
+    {
+      "id": "M4",
+      "task_count": 3
+    },
+    {
+      "id": "M5",
+      "task_count": 3
+    }
+  ],
+  "tasks": [
+    {
+      "id": "AXI-001",
+      "milestone": "M0",
+      "title": "Audit del tracker di riferimento",
+      "priority": "P0",
+      "dependencies": [],
+      "specification": "docs/AXIOM-TASKS.md#axi-001",
+      "deliverable": "Inventariare comandi, schema, transizioni e invarianti del tracker Memento; identificare lacune e portabilità. Non modificare Memento.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-001-AC01",
+          "description": "Matrice di parità per tutti i comandi e transizioni con riferimenti al codice."
+        },
+        {
+          "id": "AXI-001-AC02",
+          "description": "Fixture sintetiche e lista di regressioni prioritizzata, inclusi lock, evidenza obsoleta e review."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M0-AUDIT",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-002",
+      "milestone": "M0",
+      "title": "Contratti e toolchain Go",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-001"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-002",
+      "deliverable": "Definire schema versionato, exit code, JSON output e toolchain stabile verificata; bootstrap modulo Go senza installazioni globali non autorizzate.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-002-AC01",
+          "description": "Versioni e dipendenze motivate, go.mod e build riproducibile."
+        },
+        {
+          "id": "AXI-002-AC02",
+          "description": "Contratti CLI e schema documentati; scelta licenza lasciata al proprietario se non approvata."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M0-AUDIT",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-003",
+      "milestone": "M0",
+      "title": "Gate fondazioni",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-001",
+        "AXI-002"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-003",
+      "deliverable": "Audit indipendente di M0 e prova bootstrap.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-003-AC01",
+          "description": "Contratti e matrice verificati; test bootstrap eseguiti."
+        },
+        {
+          "id": "AXI-003-AC02",
+          "description": "Nessun blocker critico; evidenze e limitazioni registrate."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M0-GATE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-004",
+      "milestone": "M1",
+      "title": "Modello dati e validazione",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-003"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-004",
+      "deliverable": "Implementare schema, lettura rigorosa, validazione DAG, criteri, milestone, baseline e stati.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-004-AC01",
+          "description": "Fixture valide e invalide; cicli, ID duplicati e baseline alterata respinti."
+        },
+        {
+          "id": "AXI-004-AC02",
+          "description": "Errori strutturati e nessuna modifica in lettura."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M1-CORE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-005",
+      "milestone": "M1",
+      "title": "Persistenza atomica e lock",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-004"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-005",
+      "deliverable": "Implementare lock interprocesso nativo Windows/POSIX, CAS, salvataggio atomico, recovery e singolo checkout autorevole.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-005-AC01",
+          "description": "Test concorrenti multiprocesso e CAS obsoleto; crash non corrompe stato."
+        },
+        {
+          "id": "AXI-005-AC02",
+          "description": "Lock non aggirabile tramite alias di percorso/worktree; prove Windows e Linux."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M1-CORE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-006",
+      "milestone": "M1",
+      "title": "Readiness e brief",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-005"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-006",
+      "deliverable": "Implementare status, ready, brief e ranking con review blocks e dipendenze.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-006-AC01",
+          "description": "Parità su fixture FAST/STANDARD/DEEP e dipendenze provvisorie."
+        },
+        {
+          "id": "AXI-006-AC02",
+          "description": "Output JSON stabile e brief limitato al task."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M1-CORE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-007",
+      "milestone": "M1",
+      "title": "Claim e transizioni operative",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-006"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-007",
+      "deliverable": "Implementare claim, block, unblock, release e reopen con history, claim fencing e controlli Git.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-007-AC01",
+          "description": "Transizioni illegali e claim obsoleti respinti; history preservata."
+        },
+        {
+          "id": "AXI-007-AC02",
+          "description": "Nessuna mutazione Git implicita; worktree e branch verificati."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M1-LIFECYCLE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-008",
+      "milestone": "M1",
+      "title": "Submit, review e done",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-007"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-008",
+      "deliverable": "Implementare evidenze vincolate a SHA, review indipendente, invalidazione e chiusura integrata.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-008-AC01",
+          "description": "PASS obsoleto o artefatto non valido non chiude task; review su SHA errato respinta."
+        },
+        {
+          "id": "AXI-008-AC02",
+          "description": "Rework transitivo, gate completo, dipendenze e integrazione verificati con repo temporanei."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M1-LIFECYCLE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-009",
+      "milestone": "M1",
+      "title": "Gate tracker e migrazione interna",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-004",
+        "AXI-005",
+        "AXI-006",
+        "AXI-007",
+        "AXI-008"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-009",
+      "deliverable": "Confrontare il motore Go con fixture del riferimento; provare import dello stato Axiom senza perdere history.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-009-AC01",
+          "description": "Parità o deviazioni esplicite; suite Windows/Linux realmente eseguita."
+        },
+        {
+          "id": "AXI-009-AC02",
+          "description": "Migrazione di prova reversibile, bootstrap resta disponibile fino a cutover approvato."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M1-GATE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-010",
+      "milestone": "M2",
+      "title": "Discovery repository e configurazione",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-009"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-010",
+      "deliverable": "Rilevare root Git, branch, stack, documenti e agenti; definire config e manifest versionati.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-010-AC01",
+          "description": "Rilevazione Go/Rust/Node/PHP/Python e monorepo misto; ambiguità esplicite."
+        },
+        {
+          "id": "AXI-010-AC02",
+          "description": "Nessuna lettura di segreti o esecuzione di codice del progetto per detection."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M2-INIT",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-011",
+      "milestone": "M2",
+      "title": "Init sicuro e template",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-010"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-011",
+      "deliverable": "Implementare init --plan e --apply, template agenti e documenti, gestione file preesistenti.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-011-AC01",
+          "description": "Seconda esecuzione idempotente; personalizzazioni e task intatti."
+        },
+        {
+          "id": "AXI-011-AC02",
+          "description": "Collisioni, symlink, path traversal e failure parziale testati; backup e recovery documentati."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M2-INIT",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-012",
+      "milestone": "M2",
+      "title": "Distribuzione CLI e installer",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-011"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-012",
+      "deliverable": "Produrre binari Windows/Linux/macOS e installer PowerShell/shell espliciti, con checksum e percorso utente.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-012-AC01",
+          "description": "Installazione e disinstallazione non toccano repository; nessun admin di default."
+        },
+        {
+          "id": "AXI-012-AC02",
+          "description": "Smoke Windows/Linux; macOS build verificata e smoke nativa registrata o bloccata."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M2-DIST",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-013",
+      "milestone": "M2",
+      "title": "Gate inizializzazione",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-010",
+        "AXI-011",
+        "AXI-012"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-013",
+      "deliverable": "Verificare init su repository nuovi e già popolati.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-013-AC01",
+          "description": "Diff prima/dopo e test idempotenza/ripristino."
+        },
+        {
+          "id": "AXI-013-AC02",
+          "description": "CLI installabile e headless; niente perdita di dati."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M2-GATE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-014",
+      "milestone": "M3",
+      "title": "Import backlog e Memento",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-013"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-014",
+      "deliverable": "Importare JSON versionato e formato Memento v2; separare piano nuovo e migrazione stato; dry-run.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-014-AC01",
+          "description": "ID, dipendenze, evidenze e history conservati o errore esplicito."
+        },
+        {
+          "id": "AXI-014-AC02",
+          "description": "Nessun overwrite automatico; prova con fixture sintetica v2 e backlog Gatling."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M3-IMPORT",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-015",
+      "milestone": "M3",
+      "title": "Profili di verifica",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-014"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-015",
+      "deliverable": "Implementare verify configurabile con profili Go, Rust, Node, PHP, Python, generic e Compose; argv senza shell di default.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-015-AC01",
+          "description": "Exit code, timeout, output sintetico e log; NOT_RUN distinto da PASS."
+        },
+        {
+          "id": "AXI-015-AC02",
+          "description": "Test non eseguono comandi importati senza approvazione esplicita del profilo."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M3-VERIFY",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-016",
+      "milestone": "M3",
+      "title": "Doctor e handoff",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-015"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-016",
+      "deliverable": "Verificare configurazione, baseline, ambiente, artefatti e generare status/progress senza duplicare stato.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-016-AC01",
+          "description": "Doctor segnala drift e prerequisiti; JSON leggibile da agenti."
+        },
+        {
+          "id": "AXI-016-AC02",
+          "description": "Handoff breve, ripresa da stato reale, nessuna modifica a decisioni umane."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M3-VERIFY",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-017",
+      "milestone": "M3",
+      "title": "Gate MVP su Gatling",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-014",
+        "AXI-015",
+        "AXI-016"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-017",
+      "deliverable": "Installare in copia di Gatling, importare 49 task, preservare eventuale GAT-001 già avviato tramite riconciliazione esplicita.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-017-AC01",
+          "description": "Dry-run e integrazione provati su Windows/Linux; nessun reset di stato."
+        },
+        {
+          "id": "AXI-017-AC02",
+          "description": "Un task reale o fixture end-to-end con review e merge verificato; approvazione proprietario prima del cutover reale."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M3-GATE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-018",
+      "milestone": "M4",
+      "title": "CLI interattiva e dashboard",
+      "priority": "P1",
+      "dependencies": [
+        "AXI-017"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-018",
+      "deliverable": "Implementare Bubble Tea/Huh/Lip Gloss con status, navigazione e wizard init.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-018-AC01",
+          "description": "Tastiera, resize, cancel e terminal restoration; no-color e output headless."
+        },
+        {
+          "id": "AXI-018-AC02",
+          "description": "Nessuna logica di stato duplicata nella TUI."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M4-UX",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-019",
+      "milestone": "M4",
+      "title": "Workflow interattivi",
+      "priority": "P1",
+      "dependencies": [
+        "AXI-018"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-019",
+      "deliverable": "Aggiungere brief, filtri, configurazione e conferme per azioni mutative.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-019-AC01",
+          "description": "Operazioni identiche alla CLI headless; conferme chiare."
+        },
+        {
+          "id": "AXI-019-AC02",
+          "description": "Snapshot e smoke terminale, accessibilità base."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M4-UX",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-020",
+      "milestone": "M4",
+      "title": "Gate UX",
+      "priority": "P1",
+      "dependencies": [
+        "AXI-018",
+        "AXI-019"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-020",
+      "deliverable": "Audit visivo e funzionale su terminali target.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-020-AC01",
+          "description": "Smoke nativi e snapshot riproducibili."
+        },
+        {
+          "id": "AXI-020-AC02",
+          "description": "Approvazione estetica esplicita prima di dichiarare gate DONE."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M4-GATE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-021",
+      "milestone": "M5",
+      "title": "Upgrade e uninstall",
+      "priority": "P1",
+      "dependencies": [
+        "AXI-020"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-021",
+      "deliverable": "Manifest con hash, migrazioni versionate, backup e gestione conflitti; uninstall non distruttivo.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-021-AC01",
+          "description": "Upgrade preserva stato e customizzazioni; rollback/recovery provati."
+        },
+        {
+          "id": "AXI-021-AC02",
+          "description": "Nessuna esecuzione remota implicita; checksum verificati."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M5-UPDATE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-022",
+      "milestone": "M5",
+      "title": "Contratto orchestratori",
+      "priority": "P1",
+      "dependencies": [
+        "AXI-021"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-022",
+      "deliverable": "Stabilizzare output JSON, fencing e protocolli per Gatling/Beacon, senza introdurre server.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-022-AC01",
+          "description": "Contract tests e documentazione per integrazione."
+        },
+        {
+          "id": "AXI-022-AC02",
+          "description": "Nessuna dipendenza da provider IA o rete."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "review_block": "M5-API",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-023",
+      "milestone": "M5",
+      "title": "Packaging e gate release",
+      "priority": "P1",
+      "dependencies": [
+        "AXI-021",
+        "AXI-022"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-023",
+      "deliverable": "Audit sicurezza, dipendenze, licenza approvata, packaging multipiattaforma e release locale.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-023-AC01",
+          "description": "Matrice Windows/Linux/macOS verificata; nessun requisito obbligatorio non eseguito."
+        },
+        {
+          "id": "AXI-023-AC02",
+          "description": "Release/push solo con autorizzazione esplicita; backup e istruzioni riproducibili."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "review_block": "M5-GATE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    }
+  ]
+}
