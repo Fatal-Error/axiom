@@ -11,3 +11,9 @@ Derived from the supplied Memento protocol. One coordinator, one writer checkout
 
 ## State
 TODO → IN_PROGRESS → REVIEW → DONE; active → BLOCKED; rejection → IN_PROGRESS; release/unblock/reopen → TODO with history. Commands documented by `tasks.py --help`. `submit --evidence AC ARTIFACT PASS` repeated per criterion; `review ID --reviewer NAME --result APPROVED --summary ... --head SHA`; `done ID --integrated SHA`. For multiple tasks, review records refer to their individual submitted heads and reviewer must inspect cumulative range. Bootstrap is not a security boundary: coordinator must enforce review independence and actual execution. See BOOTSTRAP.md for missing hardening and M1 requirements.
+
+## Classificazione finding e chiusura review (D007, product owner 2026-11-29)
+
+P0/P1 — correzione obbligatoria. P2 — correzione obbligatoria se il finding compromette requisiti, criteri di accettazione, sicurezza, correttezza o invarianti del sistema; altrimenti debito tecnico documentato. P3 non bloccante — registrare come follow-up associato a task/commit/review (es. docs/evidence/<blocco>/followups.md), senza modificare il codice già approvato.
+
+Il ciclo di review si conclude quando una review indipendente restituisce APPROVED con soli finding non bloccanti: non avviare ulteriori reviewer per osservazioni P3; procedere con verifiche di integrazione, merge e chiusura secondo le regole del tracker. Non invalidare volontariamente una review positiva attraverso modifiche cosmetiche o miglioramenti facoltativi. La corrispondenza tra codice integrato e commit effettivamente approvato rimane obbligatoria.

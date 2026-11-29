@@ -19,3 +19,12 @@ Review: erdos-subagent (fresh context) review DEEP APPROVED; primo round CHANGES
 Decisions/compat: D006 toolchain Go locale; matrice parità completa (12 comandi + 9 transizioni + legacy_done/section/ready/cmd_status); R1–R17 in docs/evidence/AXI-001/regression-list.md
 Uncommitted state: none
 Next: AXI-004 (M1, non autorizzata in questa sessione)
+
+### 2026-11-29 M1-CORE — AXI-004 DONE, AXI-005/006 in review (M1 parziale)
+Tasks: AXI-004 DONE (STANDARD, block M1-CORE); AXI-005/AXI-006 APPROVED ma non DONE (AC02 FAIL Windows nativo mancante; dipendenza AXI-005 non DONE)
+Branch: axiom/m1-core d0329b0..b071689; integrated b071689 (fast-forward su main)
+Checks: verify.py 2/2 PASS; go build/vet OK; go test -race -count=2 ./... PASS (domain 25 + store 7 tests); python3 scripts/tasks.py validate OK rev 57; Go validate envelope valid=true
+Review: ohm-subagent (block, AXI-004+006) APPROVED; bohr-subagent (deep, AXI-005) AC01 APPROVED / AC02 OPEN — P3 nits in docs/evidence/M1-CORE/followups.md
+Decisions/compat: D007 direttiva chiusura review; R7/R17 (strict schema, legacy DONE), R9/R12/R16 (ready FAST, mentions, section edge), R13 (recovery+backup), R1/R15 Windows NON VERIFICATI nativo
+Uncommitted state: none (administrative commits su main)
+Next: AXI-007 bloccato — dipendenza AXI-006 non DONE; gate M1 (AXI-009) bloccato fino a prova Windows nativa di AXI-005
