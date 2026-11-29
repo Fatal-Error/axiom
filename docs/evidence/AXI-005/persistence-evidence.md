@@ -25,7 +25,13 @@ Prima di ogni replace atomico, il file corrente è copiato in `tasks.json.bak`. 
 
 ## R1/R15 (lock Windows) — NON VERIFICATO nativo
 
-Lock POSIX testato (flock, non-bloccante). Lock Windows: implementato via msvcrt.Locking (stdlib `syscall.NewLazyDLL`, zero dipendenze esterne) ma **non eseguito su Windows nativo** — cross-compilation solo. Rimanere esplicitamente aperti; AXI-009 deve riportare la prova Windows reale o dichiarare il gap.
+Lock POSIX testato (flock, non-bloccante). Lock Windows: kernel32 `LockFileEx`/`UnlockFileEx` via stdlib `syscall.NewLazyDLL` (zero dipendenze esterne; handle Win32 raw da `os.File.Fd()`, flags FAIL_IMMEDIATELY|EXCLUSIVE_LOCK=3) ma **non eseguito su Windows nativo** — cross-compilation solo. Rimanere esplicitamente aperti; AXI-009 deve riportare la prova Windows reale o dichiarare il gap.
+
+### Rev 32 (round 3, sartre/lorentz-subagent)
+
+Findings corretti: gitOut sanitizza l'ambiente del child (GIT_* rimossi) — worktree refusal non aggirabile via GIT_DIR leak (test dedicato); syncDir platform-split (unix fsync dir, windows no-op documentato — os.File.Sync su directory handle fallisce su Windows); backup scritto atomicamente (temp+fsync+rename); crash hook package-level var (TestCrashAfterTempWrite) invece di env var; doc R1/R15 aggiornato a kernel32.
+
+Test: `go test -race -count=2 ./...` PASS; GOOS=windows go build OK (cross-compilation solo — AC02 resta aperta).
 
 ## Limitazioni e blocker
 

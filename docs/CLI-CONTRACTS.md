@@ -59,10 +59,10 @@ Envelope comune: `{schema_version: 1, command: string, revision: int, data: obje
 ```json
 {"revision": 0, "counts": {"TODO": 0, "IN_PROGRESS": 0, "REVIEW": 0, "BLOCKED": 0, "DONE": 0},
  "milestones": [{"id": "M1", "done": 0, "total": 6}],
- "active": [{"id": "AXI-001", "status": "REVIEW", "execution_mode": "STANDARD", "review_block": "M1-CORE", "owner": "coordinator", "blocker": ""}],
+ "active": [{"id": "AXI-001", "status": "REVIEW", "execution_mode": "STANDARD", "review_block": "M1-CORE", "owner": "coordinator"}],
  "ready": [{"kind": "ready|provisional", "id": "AXI-002", "milestone": "M1", "priority": "P0", "execution_mode": "STANDARD", "review_block": "M1-CORE", "title": "..."}]}
 ```
-`counts` copre solo gli status consentiti; `ready` è limitato a 5 voci (kind ready/provisional, ranking P0→P1→P2, milestone, numero).
+`counts` copre solo gli status consentiti; `ready` è limitato a 5 voci (kind ready/provisional, ranking P0→P1→P2, milestone, numero). `blocker` in active entries è presente solo se non vuoto (omitempty); `mode_rationale` in brief task è omitempty.
 
 ### `ready` — `data`
 ```json
@@ -73,7 +73,7 @@ Envelope comune: `{schema_version: 1, command: string, revision: int, data: obje
 ### `brief` — `data` (task)
 ```json
 {"kind": "task", "id": "AXI-004", "milestone": "M1", "priority": "P0", "title": "...", "status": "REVIEW",
- "execution_mode": "STANDARD", "review_block": "M1-CORE", "mode_rationale": "...",
+ "execution_mode": "STANDARD", "review_block": "M1-CORE", "mode_rationale": "...", // omitempty: assente se assente
  "dependencies": [{"id": "AXI-003", "status": "DONE"}],
  "spec": "### AXI-004 — ...", "mentions": [{"label": "decision|compat", "line": "..."}]}
 ```

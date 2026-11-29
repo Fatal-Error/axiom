@@ -8,9 +8,13 @@ import (
 	"strings"
 )
 
-// gitOut runs git -C root and returns trimmed stdout.
+// gitOut runs git -C root and returns trimmed stdout. Git override variables
+// (GIT_DIR, GIT_WORK_TREE, ...) are stripped from the child environment so a
+// leaked override cannot re-point git at another checkout and bypass the
+// primary-checkout check.
 func gitOut(root string, args ...string) (string, error) {
 	cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
+	cmd.Env = sanitizedEnv()
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -86,4 +90,18 @@ func (l *Lock) Release() error {
 		return err
 	}
 	return cerr
+}
+
+// sanitizedEnv returns the process environment with git override variables
+// removed (GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, ...) so repo discovery is
+// always derived from the explicit -C root.
+func sanitizedEnv() []string {
+	env := []string{}
+	for _, kv := range os.Environ() {
+		if strings.HasPrefix(kv, "GIT_") {
+			continue
+		}
+		env = append(env, kv)
+	}
+	return env
 }

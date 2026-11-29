@@ -288,6 +288,7 @@ func TestCrashMidSaveLeavesStateIntact(t *testing.T) {
 			os.Exit(3)
 		}
 		t.Revision++
+		TestCrashAfterTempWrite = true
 		if err := saveAtomic(root, t); err != nil {
 			fmt.Fprintln(os.Stderr, "save:", err)
 			os.Exit(3)
@@ -300,7 +301,7 @@ func TestCrashMidSaveLeavesStateIntact(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(os.Args[0], "-test.run=TestCrashMidSaveLeavesStateIntact", "-test.v")
-	cmd.Env = append(os.Environ(), "AXIOM_CRASH_WORKER=1", "AXIOM_LOCK_WORKER_ROOT="+root, "AXIOM_TEST_CRASH_AFTER_TEMP_WRITE=1")
+	cmd.Env = append(os.Environ(), "AXIOM_CRASH_WORKER=1", "AXIOM_LOCK_WORKER_ROOT="+root)
 	err = cmd.Run()
 	code := 0
 	if err != nil {
@@ -328,5 +329,24 @@ func TestCrashMidSaveLeavesStateIntact(t *testing.T) {
 	var bak map[string]interface{}
 	if err := json.Unmarshal(bakRaw, &bak); err != nil {
 		t.Fatalf("backup corrupt after crash: %v", err)
+	}
+}
+
+func TestWorktreeRefusalSurvivesGitEnvLeak(t *testing.T) {
+	root := newTestRepo(t)
+	wt := filepath.Join(os.TempDir(), "axiom-wt-env-test")
+	os.RemoveAll(wt)
+	defer os.RemoveAll(wt)
+	out, err := exec.Command("git", "-C", root, "worktree", "add", wt, "-b", "wt-env-branch").CombinedOutput()
+	if err != nil {
+		t.Fatalf("git worktree add: %v\n%s", err, out)
+	}
+	// Leak a git override into the environment: repo discovery must still be
+	// derived from -C root, not from the leaked variable.
+	t.Setenv("GIT_DIR", filepath.Join(root, ".git"))
+	t.Setenv("GIT_WORK_TREE", wt)
+	_, err = AcquireLock(wt)
+	if err == nil || !strings.Contains(err.Error(), "primary checkout") {
+		t.Fatalf("worktree must be refused even with GIT_DIR leaked, got %v", err)
 	}
 }

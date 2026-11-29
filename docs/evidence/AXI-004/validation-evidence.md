@@ -10,7 +10,7 @@ Data: 2026-11-29 · Branch: axiom/m1-core · Base: 9e4f2ce (main, M0 completa)
 | `go vet ./...` | exit 0 |
 | `go test ./internal/domain/ -v` | 25/25 PASS (valida, repo reale, ciclo, duplicati, baseline alterata, unknown field, legacy DONE, milestone count, anchor mancante, read-only, shape errori, nil task, path traversal, symlink escape, determinismo, mode nil su active, priority invalido) |
 | `go run ./cmd/axiom validate --root .` | exit 0, envelope JSON schema_version=1, valid=true, errors=[] |
-| `python3 scripts/tasks.py validate` (parità Python vs Go) | OK rev 15 — entrambi i validatori concordano sul tasks.json reale |
+| `python3 scripts/tasks.py validate` (parità Python vs Go) | OK — entrambi i validatori concordano sul tasks.json reale (rev al momento del submit; vedi tracker per il valore live) |
 
 ## Copertura criteri
 
@@ -31,12 +31,12 @@ Decoding con `DisallowUnknownFields` su tasks.json top-level e per ogni task; ca
 - Il validatore Go è una parità funzionale del bootstrap Python, non la sua sostituzione: il tracker Python resta la fonte operativa durante M1.
 - Nessun comando di scrittura implementato in questo task (claim/submit/review/done restano a AXI-007/008); `axiom validate` è la sola superficie CLI.
 
-## Rework post CHANGES_REQUESTED (carver-subagent, rev 21 + rev 26)
+## Rework post CHANGES_REQUESTED (carver-subagent, mendel-subagent)
 
 Findings corretti: Load panic su task null (errore strutturato); Ready ignora dipendenze sconosciute (task escluso dalla ready list); output validate deterministico (milestone/gate/block/cycle iterati in ordine stabile, chiavi sortate); envelope di errore vs contratto CLI (errori su stderr, stdout vuoto su fallimento); path traversal requirements_source confinato al root (baseline.path_escape); priorità invalida → schema.priority_invalid; ranking priorità sconosciuta in coda; R9 guard coperto da test dedicato; conteggi status solo statuses consentiti; Mentions rune-aware; exitState morto rimosso.
 
 Test: `go test -race -count=2 ./...` PASS (domain + store). Nuovi test: TestReadySkipsUnknownDependency, TestReadyFastWithBlockNeverProvisional, TestLoadRejectsNullTask, TestValidateRejectsPathTraversal, TestValidateDeterministicOutput.
 
-### Rev 26 (secondo round carver-subagent)
+### Round 2 (mendel-subagent)
 
 Findings corretti: execution_mode nil su task non-DONE → schema.mode_invalid (+ mode_rationale); priority invalida → schema.priority_invalid (fuori dal blocco mode, copre tutti i task non legacy); confinement path via EvalSymlinks root+target + file regolare (symlink escape respinto); messaggio dedicato per ID vuoto; test per ogni caso (25/25 PASS).
