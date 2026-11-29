@@ -8,16 +8,16 @@ Nota: il bootstrap è transitorio (vedi `docs/BOOTSTRAP.md`); la parità con Go 
 
 | Comando | Memento (reference) | Bootstrap Axiom | Note / differenza |
 |---|---|---|---|
-| `validate` | `cmd_validate` (L273): errori di schema, sha256 requisiti, milestone counts, anchor, dipendenze, gate, blocchi, cicli | identico (scripts L273) + invariants aggiuntivi via pre-write check | Stesso contratto; bootstrap aggiunge validazione prima di ogni scrittura (`locked`/`write`, scripts L351-353) |
-| `status` | `cmd_status` (L282): rev, conteggi per stato, milestone, ACTIVE/BLOCKED, top-5 ready | identico | Nessuna differenza funzionale |
-| `ready` | `ready()` (L231): TODO + milestone autorizzata; provvisorio solo same-block REVIEW deps; max_open_blocks | identico (scripts L231) | FAST mai provvisorio? Nota: reference non proibisce FAST provvisorio esplicitamente nel codice; il protocollo lo vieta — da verificare in Go |
-| `brief` | `cmd_brief` (L304): task o review block; spec section, decision/compat mentions | identico + AXI-NNN refs | Reference usa MEM-NNN; bootstrap AXI-NNN (scripts L257) |
-| `claim` | `do_claim` (L376): ready check, claim_id uuid4, attempt+1, base=HEAD, branch/worktree | identico | Nessuna differenza funzionale |
-| `submit` | `do_submit` (L388): IN_PROGRESS→REVIEW; head discende da base; artefatti esistono | identico + artefatto confinato nel root, file reale, commitato a head, evidence reset prima di aggiungere | Bootstrap aggiunge: path confinement (scripts L400-405) e `t["evidence"] = []` reset (scripts L396) — reference non resetta evidenze su resubmit |
-| `review` | `do_review` (L412): REVIEW→(APPROVED stays / CHANGES_REQUESTED→IN_PROGRESS); reviewer≠owner; type per mode; head match | identico | Nessuna differenza funzionale |
-| `done` | `do_done` (L437): deps DONE, PASS evidence, head⊆integrated, review APPROVED per head, gate busy check | identico + done richiede branch di integrazione corrente (scripts L438-439); gate busy = status != DONE (scripts L456) invece di ACTIVE | Bootstrap: `done` solo su main; gate blocca se qualsiasi task della milestone non è DONE |
-| `block` | `do_block` (L470): IN_PROGRESS/REVIEW→BLOCKED + blocker record | identico | Nessuna differenza funzionale |
-| `unblock` | `make_reset("BLOCKED")` (L480): reset a TODO, previous_attempts archived | identico | Nessuna differenza funzionale |
+| `validate` | `cmd_validate` (reference L251): errori di schema, sha256 requisiti, milestone counts, anchor, dipendenze, gate, blocchi, cicli | identico (scripts L273) + invariants aggiuntivi via pre-write check | Stesso contratto; bootstrap aggiunge validazione prima di ogni scrittura (`locked`/`write`, scripts L351-353) |
+| `status` | `cmd_status` (reference L260): rev, conteggi per stato, milestone, ACTIVE/BLOCKED, top-5 ready | identico | Nessuna differenza funzionale |
+| `ready` | `ready()` (reference L209): TODO + milestone autorizzata; provvisorio solo same-block REVIEW deps; max_open_blocks | identico (scripts L231) | FAST mai provvisorio? Nota: reference non proibisce FAST provvisorio esplicitamente nel codice; il protocollo lo vieta — da verificare in Go |
+| `brief` | `cmd_brief` (reference L282): task o review block; spec section, decision/compat mentions | identico + AXI-NNN refs | Reference usa MEM-NNN; bootstrap AXI-NNN (scripts L257) |
+| `claim` | `do_claim` (reference L351): ready check, claim_id uuid4, attempt+1, base=HEAD, branch/worktree | identico | Nessuna differenza funzionale |
+| `submit` | `do_submit` (reference L363): IN_PROGRESS→REVIEW; head discende da base; artefatti esistono | identico + artefatto confinato nel root, file reale, commitato a head, evidence reset prima di aggiungere | Bootstrap aggiunge: path confinement (scripts L400-405) e `t["evidence"] = []` reset (scripts L396) — reference non resetta evidenze su resubmit |
+| `review` | `do_review` (reference L382): REVIEW→(APPROVED stays / CHANGES_REQUESTED→IN_PROGRESS); reviewer≠owner; type per mode; head match | identico | Nessuna differenza funzionale |
+| `done` | `do_done` (reference L407): deps DONE, PASS evidence, head⊆integrated, review APPROVED per head, gate busy check | identico + done richiede branch di integrazione corrente (scripts L438-439); gate busy = status != DONE (scripts L456) invece di ACTIVE | Bootstrap: `done` solo su main; gate blocca se qualsiasi task della milestone non è DONE |
+| `block` | `do_block` (reference L438): IN_PROGRESS/REVIEW→BLOCKED + blocker record | identico | Nessuna differenza funzionale |
+| `unblock` | `make_reset("BLOCKED")` (reference L448): reset a TODO, previous_attempts archived | identico | Nessuna differenza funzionale |
 | `release` | `make_reset("IN_PROGRESS")` | identico | Nessuna differenza funzionale |
 | `reopen` | `make_reset("DONE")` | identico | Nessuna differenza funzionale |
 

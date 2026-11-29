@@ -4,7 +4,7 @@ Ogni fixture è un caso sintetico riproducibile su repo temporaneo con `scripts/
 
 ## 1. Lock contention (`lock-contention-case.sh`)
 
-Due processi concorrenti cercano di scrivere tasks.json nello stesso repo temporaneo; il secondo deve fallire con `another tasks.py write holds the lock`.
+Due processi concorrenti si contendono il flock sul file di lock del repo temporaneo; il secondo deve essere rifiutato (il fixture non scrive tasks.json, sonda direttamente il flock).
 
 Repro: `sh fixtures/lock-contention-case.sh` (POSIX; Windows non testato — vedi R1/R15).
 
