@@ -3,6 +3,7 @@ package domain
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -38,6 +39,10 @@ func Validate(t *Tracker, root string) Errors {
 		err("schema.duplicate_id", "duplicate task ids")
 	}
 	for _, task := range t.Tasks {
+		if task == nil || task.ID == "" {
+			err("schema.id_format", "task with empty id")
+			continue
+		}
 		if !idPattern.MatchString(task.ID) {
 			err("schema.id_format", fmt.Sprintf("%q: id must match AXI-NNN", task.ID))
 		}
@@ -52,7 +57,11 @@ func Validate(t *Tracker, root string) Errors {
 	var raw []byte
 	var readErr error
 	if specErr != nil {
-		err("baseline.path_escape", fmt.Sprintf("requirements source %s: %v", t.RequirementsSource, specErr))
+		if errors.Is(specErr, os.ErrNotExist) {
+			err("baseline.unreadable", fmt.Sprintf("requirements source %s: %v", t.RequirementsSource, specErr))
+		} else {
+			err("baseline.path_escape", fmt.Sprintf("requirements source %s: %v", t.RequirementsSource, specErr))
+		}
 	} else {
 		raw, readErr = os.ReadFile(specPath)
 	}
@@ -106,13 +115,21 @@ func Validate(t *Tracker, root string) Errors {
 		if status == "DONE" && task.ExecutionMode == nil {
 			err("legacy.record_rejected", fmt.Sprintf("%s: DONE record without execution_mode (v1 legacy); migrate explicitly instead of bypassing checks", tid))
 		}
-		if task.ExecutionMode != nil {
-			mode := *task.ExecutionMode
+		// Mode/rationale/block invariants apply to every non-legacy task, including
+		// nil mode (reported as invalid, never silently skipped).
+		if !(status == "DONE" && task.ExecutionMode == nil) {
+			var mode string
+			if task.ExecutionMode != nil {
+				mode = *task.ExecutionMode
+			}
 			if !modes[mode] {
 				err("schema.mode_invalid", fmt.Sprintf("%s: execution_mode must be one of FAST, STANDARD, DEEP", tid))
 			}
 			if task.ModeRationale == nil || *task.ModeRationale == "" {
 				err("schema.mode_rationale_missing", fmt.Sprintf("%s: missing mode_rationale", tid))
+			}
+			if task.Priority != "P0" && task.Priority != "P1" && task.Priority != "P2" {
+				err("schema.priority_invalid", fmt.Sprintf("%s: priority must be one of P0, P1, P2", tid))
 			}
 			block := task.ReviewBlock
 			if (mode == "FAST") != (block == nil || *block == "") {
@@ -358,8 +375,9 @@ func keysOf(m map[string]bool) []string {
 	return out
 }
 
-// resolveSpecPath confines a requirements source path to root: absolute paths
-// and traversal outside the repository are rejected.
+// resolveSpecPath confines a requirements source path to root: absolute paths,
+// lexical traversal and symlink escapes are all rejected. The resolved target
+// must exist as a regular file inside the repository.
 func resolveSpecPath(root, rel string) (string, error) {
 	if rel == "" {
 		return "", fmt.Errorf("empty requirements_source")
@@ -371,10 +389,32 @@ func resolveSpecPath(root, rel string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	full := filepath.Join(rootAbs, rel)
+	// Lexical confinement first: rejects traversal even when the target does not exist.
 	cleanRoot := filepath.Clean(rootAbs)
-	if full != cleanRoot && !strings.HasPrefix(full, cleanRoot+string(os.PathSeparator)) {
+	joined := filepath.Join(cleanRoot, rel)
+	if joined != cleanRoot && !strings.HasPrefix(joined, cleanRoot+string(os.PathSeparator)) {
 		return "", fmt.Errorf("requirements_source escapes repository root: %s", rel)
 	}
-	return full, nil
+	// Resolve symlinks on the root so the prefix check is not bypassed by a
+	// symlinked repository path or a symlinked target.
+	realRoot, err := filepath.EvalSymlinks(cleanRoot)
+	if err != nil {
+		return "", fmt.Errorf("resolve root: %w", err)
+	}
+	joined = filepath.Join(realRoot, rel)
+	realTarget, err := filepath.EvalSymlinks(joined)
+	if err != nil {
+		return "", fmt.Errorf("resolve requirements source: %w", err)
+	}
+	if realTarget != realRoot && !strings.HasPrefix(realTarget, realRoot+string(os.PathSeparator)) {
+		return "", fmt.Errorf("requirements_source escapes repository root: %s", rel)
+	}
+	st, err := os.Stat(realTarget)
+	if err != nil {
+		return "", fmt.Errorf("stat requirements source: %w", err)
+	}
+	if !st.Mode().IsRegular() {
+		return "", fmt.Errorf("requirements_source is not a regular file: %s", rel)
+	}
+	return realTarget, nil
 }

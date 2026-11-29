@@ -50,3 +50,38 @@ Le code 1–6 sono stabili per automazione; testo umano su stderr, dati JSON su 
 ## Licenza
 
 Non scelta: resta al proprietario (D004 aperto in DECISIONS.md). Nessuna licenza applicata nel bootstrap; non pubblicare finché non approvata.
+
+## Payload JSON per comando (AXI-006)
+
+Envelope comune: `{schema_version: 1, command: string, revision: int, data: object}`. Su successo stdout = envelope; su errore stdout resta vuoto e stderr porta testo + exit code (vedi Exit codes).
+
+### `status` — `data`
+```json
+{"revision": 0, "counts": {"TODO": 0, "IN_PROGRESS": 0, "REVIEW": 0, "BLOCKED": 0, "DONE": 0},
+ "milestones": [{"id": "M1", "done": 0, "total": 6}],
+ "active": [{"id": "AXI-001", "status": "REVIEW", "execution_mode": "STANDARD", "review_block": "M1-CORE", "owner": "coordinator", "blocker": ""}],
+ "ready": [{"kind": "ready|provisional", "id": "AXI-002", "milestone": "M1", "priority": "P0", "execution_mode": "STANDARD", "review_block": "M1-CORE", "title": "..."}]}
+```
+`counts` copre solo gli status consentiti; `ready` è limitato a 5 voci (kind ready/provisional, ranking P0→P1→P2, milestone, numero).
+
+### `ready` — `data`
+```json
+{"items": [{"kind": "ready|provisional", "id": "AXI-002", "milestone": "M1", "priority": "P0", "execution_mode": "STANDARD", "review_block": "M1-CORE", "title": "..."}]}
+```
+`provisional` solo same-block REVIEW deps (FAST mai provisional); dipendenze sconosciute escludono la task.
+
+### `brief` — `data` (task)
+```json
+{"kind": "task", "id": "AXI-004", "milestone": "M1", "priority": "P0", "title": "...", "status": "REVIEW",
+ "execution_mode": "STANDARD", "review_block": "M1-CORE", "mode_rationale": "...",
+ "dependencies": [{"id": "AXI-003", "status": "DONE"}],
+ "spec": "### AXI-004 — ...", "mentions": [{"label": "decision|compat", "line": "..."}]}
+```
+### `brief` — `data` (review block)
+```json
+{"kind": "block", "id": "M1-CORE", "range": "<base_sha>..<head_sha>",
+ "members": [{"id": "AXI-004", "title": "...", "status": "REVIEW", "execution_mode": "STANDARD", "head_sha": "...", "owner": "coordinator",
+              "acceptance_criteria": [{"id": "AXI-004-AC01", "description": "..."}],
+              "evidence": [{"acceptance_id": "AXI-004-AC01", "artifact": "...", "result": "PASS", "head_sha": "..."}]}]}
+```
+Chiave sconosciuta → exit 2 (input non valido). Spec estratta dall'anchor `<a id="axi-NNN"></a>`; file requisiti confinati al root (symlink escape respinto).
