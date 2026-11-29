@@ -64,6 +64,10 @@ Nota: il bootstrap è transitorio (vedi `docs/BOOTSTRAP.md`); la parità con Go 
 | Gate busy check | ACTIVE deps | qualsiasi status != DONE |
 | ID regex | MEM-NNN | AXI-NNN |
 
+## legacy_done() — bypass protocollo v1
+
+`legacy_done(task)` (scripts/tasks.py L117-119): DONE senza `execution_mode` è trattato come record v1 e bypassa i controlli review/mode in validate (L155, L195-209). Nessun impatto corrente (tutti i task portano execution_mode); M1 deve rifiutare o migrare i record legacy esplicitamente (R17).
+
 ## Limiti noti del bootstrap (da M1, vedi BOOTSTRAP.md)
 
 Lock Windows non testato; no multi-process tests nativi; no crash durability; no claim fencing; no strict schema; no cumulative review range esatto; no evidence provenance forte; no migration.
