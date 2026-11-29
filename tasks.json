@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 7,
+  "revision": 8,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "c4011544210f7e450a3582cc72c44d1fbd6f729361507035dc7a2ff20650af9a",
   "state_owner": "coordinator",
@@ -97,7 +97,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M0-AUDIT",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 1,
       "evidence": [
         {
@@ -119,9 +119,9 @@
       "worktree": null,
       "base_sha": "7f9b39110f07a1a7083a4278e77223d9a0c6db6f",
       "head_sha": "91c9c6aaf9c8ecf523b9411482ce1a90bd90036a",
-      "integrated_sha": null,
+      "integrated_sha": "c5ff825e956bb92e52ed1e14d725c8b11e1281b3",
       "claimed_at": "2026-11-29T14:35:42Z",
-      "updated_at": "2026-11-29T14:49:39Z",
+      "updated_at": "2026-11-29T14:50:10Z",
       "review": {
         "type": "block",
         "block": "M0-AUDIT",
@@ -156,7 +156,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M0-AUDIT",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 1,
       "evidence": [
         {
@@ -178,9 +178,9 @@
       "worktree": null,
       "base_sha": "cb54b8665e98daad1cfdad34f015fe939c35cba0",
       "head_sha": "379f05d11367a7a6968f08708aae8bb3a668d9a4",
-      "integrated_sha": null,
+      "integrated_sha": "c5ff825e956bb92e52ed1e14d725c8b11e1281b3",
       "claimed_at": "2026-11-29T14:38:26Z",
-      "updated_at": "2026-11-29T14:49:39Z",
+      "updated_at": "2026-11-29T14:50:10Z",
       "review": {
         "type": "block",
         "block": "M0-AUDIT",
