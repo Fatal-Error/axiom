@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 56,
+  "revision": 57,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "c4011544210f7e450a3582cc72c44d1fbd6f729361507035dc7a2ff20650af9a",
   "state_owner": "coordinator",
@@ -275,7 +275,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M1-CORE",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 1,
       "evidence": [
         {
@@ -297,9 +297,9 @@
       "worktree": null,
       "base_sha": "9e4f2ce5de04f20f74a1af940b7e06858847c7f0",
       "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
-      "integrated_sha": null,
+      "integrated_sha": "b0716890975cfe2cc41d82401f57ce15d5d6daa5",
       "claimed_at": "2026-11-29T15:13:11Z",
-      "updated_at": "2026-11-29T18:17:47Z",
+      "updated_at": "2026-11-29T18:18:10Z",
       "review": {
         "type": "block",
         "block": "M1-CORE",
