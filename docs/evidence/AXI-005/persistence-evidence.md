@@ -38,12 +38,16 @@ Test: `go test -race -count=2 ./...` PASS; GOOS=windows go build OK (cross-compi
 - Linux x86_64 solo per i test runtime; Windows/macOS nativi non verificati (R1/R15).
 - Nessun comando di scrittura Go ancora esposto in CLI: la store è coperta da test unitari/integrazione; l'uso operativo resta al bootstrap Python fino a cutover (AXI-009).
 
-## Rework post CHANGES_REQUESTED (sartre-subagent, rev 23)
+## Rework post CHANGES_REQUESTED (sartre-subagent — superseded by Rev 32; storico)
 
 Findings corretti: Windows lock riscritto via kernel32 LockFileEx/UnlockFileEx (handle raw Win32, flags FAIL_IMMEDIATELY|EXCLUSIVE_LOCK=3; msvcrt.Locking rimosso — costanti errate e fd sbagliato); test crash mid-save reale (AXIOM_TEST_CRASH_AFTER_TEMP_WRITE → exit 3, tasks.json invariato, backup intatto); fsync directory post-rename e post-backup; chmod verificato; backup con mode originale + fsync; Release error propagato in Write; gitOut cattura stderr; multi-process test asserisce revision finale == 1 + successi.
 
 Test: `go test -race -count=2 ./...` PASS; GOOS=windows go build OK (cross-compilation solo). AC02 resta NOT_RUN/FAIL: nessuna prova Windows nativa disponibile in questo ambiente — R1/R15 restano aperte, non trasformate in PASS.
 
-### Rev 26 (secondo round sartre-subagent)
+### Rev 26 (secondo round sartre-subagent — superseded by Rev 32; storico)
 
 Findings corretti: unlockFileEx chiamata con 5 argomenti (HANDLE, dwReserved, nLow, nHigh, lpOverlapped); seed byte ripristinato per file lock vuoto; syncDir propaga errori di Sync/Close (fsync dir post-backup e post-rename verificati); backup mode enforced via chmod post-write; crash hook documentato come test-only (AXIOM_TEST_CRASH_AFTER_TEMP_WRITE, mai settarsi fuori dai test; lascia tmp orfane ignorate da Load). Test: `go test -race -count=2 ./...` PASS; GOOS=windows go build OK (cross-compilation solo — AC02 resta aperta).
+
+### Note di revisione (raman-subagent, round 4)
+
+sanitizedEnv strips all `GIT_*` variables (broader than repo-discovery overrides): security trade-off — an operator relying on GIT_CONFIG_GLOBAL/GIT_CONFIG_PARAMETERS would see lock acquisition fail with "cannot resolve git directories". Defensible and documented; keep as-is.

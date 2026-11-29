@@ -321,14 +321,14 @@ func TestCrashMidSaveLeavesStateIntact(t *testing.T) {
 	if string(before) != string(after) {
 		t.Fatal("tasks.json must be unchanged after a crash mid-save")
 	}
-	// Backup must exist and remain valid (it is the previous good state).
+	// Backup must exist and remain byte-identical to the pre-crash state
+	// (it is the previous good state).
 	bakRaw, err := os.ReadFile(filepath.Join(root, "tasks.json.bak"))
 	if err != nil {
 		t.Fatalf("backup missing after crash: %v", err)
 	}
-	var bak map[string]interface{}
-	if err := json.Unmarshal(bakRaw, &bak); err != nil {
-		t.Fatalf("backup corrupt after crash: %v", err)
+	if string(bakRaw) != string(before) {
+		t.Fatal("backup must be byte-identical to the pre-crash state")
 	}
 }
 
