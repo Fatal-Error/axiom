@@ -17,7 +17,7 @@ Vedi matrice §Invarianti. Punti critici: baseline SHA-256 requisiti; anchor spe
 
 ## 4. Gestione delle dipendenze
 
-`dependencies` listato per task; ready = TODO + milestone autorizzata + deps DONE (o same-block REVIEW provisional). `validate` rifiuta ACTIVE con dep non DONE/non-same-block-ACTIVE. Rework transitivo: invalidazione review dei dependent same-block in `invalidate_dependents` (reference L360, bootstrap identico) — propagazione transitiva via frontier loop. Gate non chiude se milestone incompleto (bootstrap: status != DONE; reference: ACTIVE).
+`dependencies` listato per task; ready = TODO + milestone autorizzata + deps DONE (o same-block REVIEW provisional). `validate` rifiuta ACTIVE con dep non DONE/non-same-block-ACTIVE. Rework transitivo: invalidazione review dei dependent same-block in `invalidate_dependents` (reference L335, bootstrap L360; identico) — propagazione transitiva via frontier loop. Gate non chiude se milestone incompleto (bootstrap: status != DONE; reference: ACTIVE).
 
 ## 5. Claim, ownership e concorrenza
 
@@ -85,7 +85,7 @@ Reference: fcntl (POSIX) — rotto su Windows. Bootstrap: msvcrt su nt, fcntl al
 
 - Lock: msvcrt/fcntl → syscall nativo Go (golang.org/x/sys) o file lock cross-platform; test multiprocesso Windows/Linux obbligatori.
 - Atomic replace: os.replace → rename atomico + fsync directory per durability.
-- Evidence confinement: path resolution + symlink check (bootstrap non verifica symlink — Go deve farlo).
+- Evidence confinement: path resolution + symlink check (bootstrap risolve il path e rifiuta escape fuori root; residuo TOCTOU tra check e `git cat-file -e` — Go deve chiudere la finestra in M1).
 - Evidence head_sha filter: preservare; aggiungere hash SHA-256 dell'artefatto.
 - CAS: --expect-revision obbligatorio per automazione, claim fencing via claim_id verificato su submit/review/done.
 - Schema strict: JSON decode con DisallowUnknownFields; migrazioni versionate.

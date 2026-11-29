@@ -6,10 +6,10 @@ Priorità: P1 = blocca M1/M2, P2 = da correggere in M1, P3 = miglioramento.
 |---|---|---|---|---|---|
 | R1 | P1 | Lock | Windows: msvcrt locking non testato; nessun test multiprocesso nativo | BOOTSTRAP.md, scripts/tasks.py L88-114 | M1: test multiprocesso Windows + Linux (AXI-005) |
 | R2 | P1 | Evidence | Reference conta evidenze di head obsoleti in `covered()`; bootstrap fissa ma non ha hash/provenance | reference/memento/tasks.py L101 vs scripts/tasks.py L122-123 | M1: hash SHA-256 artefatto + provenance (AXI-008) |
-| R3 | P1 | Review | Nessun controllo di indipendenza reale; review cumulativa non verificata dallo script | reference/memento/tasks.py L412-435, scripts/tasks.py L412-435 | M1: cumulative range esatto + reviewer identity dichiarata e auditabile (AXI-008) |
+| R3 | P1 | Review | Nessun controllo di indipendenza reale; review cumulativa non verificata dallo script | reference/memento/tasks.py L382-406, scripts/tasks.py L412-435 | M1: cumulative range esatto + reviewer identity dichiarata e auditabile (AXI-008) |
 | R4 | P2 | Claim | claim_id non verificato su submit/review/done (lost update possibile se coordinator perde traccia) | scripts/tasks.py L388-435 | M1: claim fencing (AXI-007) |
 | R5 | P2 | Lock | Worktree secondari non writer — bootstrap enforce primary checkout ma non verifica che il branch corrente corrisponda al claim | scripts/tasks.py L88-114, L438-439 | M1: controllo branch corrente == claim.branch (AXI-007) |
-| R6 | P2 | Evidence | Path confinement senza symlink check; artefatto può essere symlink fuori root | scripts/tasks.py L400-405 | M1: symlink resolution + rejection (AXI-005) |
+| R6 | P2 | Evidence | TOCTOU tra path confinement check e `git cat-file -e`; artefatto non esistente a head può passare il check di file prima del commit | scripts/tasks.py L400-405 | M1: chiusura della finestra TOCTOU + hash SHA-256 dell'artefatto (AXI-005) |
 | R7 | P2 | Schema | No strict schema: campi extra non respinti; tipi deboli | scripts/tasks.py L127-229 | M1: DisallowUnknownFields + migrazioni versionate (AXI-004) |
 | R8 | P2 | Done | FAST auto-registra SELF_VERIFIED senza verifica che i check siano eseguiti | scripts/tasks.py L437-468 | M1: controllo evidence/test per FAST (AXI-008) |
 | R9 | P3 | Ready | FAST provisional start non impedito dal codice (protocollo lo vieta) | scripts/tasks.py L231-245 | M1: enforce FAST no-provisional (AXI-006) |
