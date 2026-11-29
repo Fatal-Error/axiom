@@ -19,3 +19,5 @@ Priorità: P1 = blocca M1/M2, P2 = da correggere in M1, P3 = miglioramento.
 | R13 | P3 | Crash | No backup/restore; no journal di recovery documentato | scripts/tasks.py save() | M1: recovery documentata + backup (AXI-005) |
 | R14 | P3 | Git | Nessun ancestry check base_sha vs integration branch oltre is_ancestor(base, head) | scripts/tasks.py L388-410 | M1: ancestry vs main (AXI-007) |
 | R15 | P2 | Windows | msvcrt locking su file 'a+b' con byte iniziale '0'; nessun test nativo Windows | scripts/tasks.py L88-114 | M1: test multiprocesso nativo Windows (AXI-005) |
+| R16 | P3 | Brief | section() IndexError se anchor è ultima riga senza newline finale | scripts/tasks.py L247-253 | M1: guard one-line o formato dichiarato spec (AXI-006) |
+| R17 | P2 | Schema | legacy_done() bypassa controlli review/mode in validate per record v1 DONE | scripts/tasks.py L117-119, L155, L195-209 | M1: rifiuto esplicito o migrazione dei record legacy (AXI-004) |

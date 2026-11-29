@@ -25,3 +25,15 @@ Data: 2026-11-29 · Branch: axiom/m0-gate · Base: 3203beb69c1b (main, AXI-001+A
 - Licenza NON scelta: resta al proprietario (D004 aperto). Nessuna pubblicazione finché non approvata.
 - Review indipendente cumulativa del blocco M0-AUDIT: APPROVED (nietzsche-subagent); review DEEP di questo gate: in corso (questo documento è l'evidenza pre-review).
 - Nessun blocker critico: i gap noti sono tutti tracciati come R1–R15 in docs/evidence/AXI-001/regression-list.md e assegnati a M1 (AXI-004..008).
+
+## Risoluzione findings review DEEP (carson-subagent, CHANGES_REQUESTED)
+
+| Finding | Severity | Azione |
+|---|---|---|
+| legacy_done() non documentato nell'audit | P2 | Documentato in audit-report §17b + regression list R17 + matrice (legacy_done section) |
+| section() IndexError edge case | P3 | Documentato in audit-report §17c + regression list R16 |
+| binary axiom non gitignored | P3 | rimosso; `/axiom` aggiunto a .gitignore |
+| submit state AXI-003 non committato | P3 | commit amministrativo sul branch di gate |
+| ready() ranking non documentato | P3 | Documentato in audit-report §17d |
+
+Nessun blocker critico emerso; R1–R17 restano tracciati e assegnati a M1 (AXI-004..008).

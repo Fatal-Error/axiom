@@ -95,6 +95,18 @@ Reference: fcntl (POSIX) — rotto su Windows. Bootstrap: msvcrt su nt, fcntl al
 - Gate busy check: status != DONE (bootstrap) non ACTIVE (reference) — preservare bootstrap.
 - Windows: test multiprocesso nativo; macOS: flock OK ma testare.
 
+## 17b. legacy_done() — path di bypass protocollo v1
+
+`legacy_done(task)` (scripts/tasks.py L117-119): DONE sotto protocollo v1, prima dell'introduzione degli execution modes. Gatea i controlli review/mode in `validate()` (L155, L195-209): un task con status DONE e senza `execution_mode` è trattato come legacy e bypassa i controlli FAST/STANDARD/DEEP (review type allowed, mode_rationale, block requirement). Nessun impatto corrente (tutti e 23 i task portano execution_mode) ma è un path di validazione che l'audit non deve ignorare: se un record v1 DONE appare, la validazione si allenta silenziosamente. M1: rifiuto esplicito o migrazione obbligatoria dei record legacy (AXI-004).
+
+## 17c. section() — edge case crash
+
+`section(text, anchor)` (scripts/tasks.py L247-253): `text[start:end].split("\n", 1)[1]` lancia IndexError quando l'anchor è l'ultima riga del file di spec senza newline finale. Gap documentato; fix in M1 (guard one-line) o formato dichiarato per il spec (AXI-006).
+
+## 17d. ready() — ranking e provisional
+
+`ready()` (scripts/tasks.py L231-245): filtra TODO + milestone autorizzata; waiting = deps non DONE; provisional solo se tutte le waiting sono REVIEW same-block; max_open_blocks su blocchi ACTIVE. Ranking: PRIORITY (P0<P1<P2), poi milestone, poi numero di task; i provisional vengono ordinati insieme ai ready. FAST mai provvisorio è vietato dal protocollo ma non dal codice (R9).
+
 ## 18. Fixture sintetiche e regressioni prioritizzate
 
 Vedi `regression-list.md` (stesso directory) e `fixtures/` per i casi sintetici.
