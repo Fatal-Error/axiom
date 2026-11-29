@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 11,
+  "revision": 13,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "c4011544210f7e450a3582cc72c44d1fbd6f729361507035dc7a2ff20650af9a",
   "state_owner": "coordinator",
@@ -216,20 +216,20 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M0-GATE",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
       "evidence": [
         {
           "acceptance_id": "AXI-003-AC01",
           "artifact": "docs/evidence/AXI-003/gate-evidence.md",
           "result": "PASS",
-          "head_sha": "872a04af8b88dcd8ea271fa5e77940f785b3fef8"
+          "head_sha": "30340b38cf6b487a3591c40591c3471d9bc3a158"
         },
         {
           "acceptance_id": "AXI-003-AC02",
           "artifact": "docs/evidence/AXI-003/gate-evidence.md",
           "result": "PASS",
-          "head_sha": "872a04af8b88dcd8ea271fa5e77940f785b3fef8"
+          "head_sha": "30340b38cf6b487a3591c40591c3471d9bc3a158"
         }
       ],
       "owner": "coordinator",
@@ -237,18 +237,18 @@
       "branch": "axiom/m0-gate",
       "worktree": null,
       "base_sha": "3203beb69c1b25dfe8cd2598ef6573a640b25984",
-      "head_sha": "872a04af8b88dcd8ea271fa5e77940f785b3fef8",
+      "head_sha": "30340b38cf6b487a3591c40591c3471d9bc3a158",
       "integrated_sha": null,
       "claimed_at": "2026-11-29T14:50:22Z",
-      "updated_at": "2026-11-29T14:55:51Z",
+      "updated_at": "2026-11-29T15:04:11Z",
       "review": {
         "type": "deep",
         "block": "M0-GATE",
-        "reviewer": "carson-subagent",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "872a04af8b88dcd8ea271fa5e77940f785b3fef8",
-        "summary": "P2: legacy_done() non documentato nell'audit (validate gates L155/L195-209); P3: section() IndexError edge case non coperto; P3: binary axiom non gitignored; P3: submit state AXI-003 non committato; P3: ready() ranking non documentato",
-        "reviewed_at": "2026-11-29T14:55:51Z"
+        "reviewer": "erdos-subagent",
+        "result": "APPROVED",
+        "head_sha": "30340b38cf6b487a3591c40591c3471d9bc3a158",
+        "summary": "Re-review DEEP del gate M0: tutti i finding corretti e verificati; verify.py, validate, go build/vet passano a 30340b3; nessun blocker critico",
+        "reviewed_at": "2026-11-29T15:04:11Z"
       },
       "blocker": null
     },
