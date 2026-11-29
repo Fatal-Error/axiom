@@ -1,0 +1,127 @@
+package domain
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestSpecSectionEdgeCases(t *testing.T) {
+	// Anchor is the last line without trailing newline (R16) — must not panic.
+	text := "# spec\n<a id=\"axi-001\"></a>\n### AXI-001\nbody one\n<a id=\"axi-002\"></a>\n### AXI-002\nbody two"
+	sec := SpecSection(text, "axi-002")
+	if !strings.Contains(sec, "body two") {
+		t.Fatalf("expected body two, got %q", sec)
+	}
+	// Anchor missing entirely.
+	if sec := SpecSection(text, "axi-999"); sec != "" {
+		t.Fatalf("expected empty section for missing anchor, got %q", sec)
+	}
+	// Anchor with newline at end of file.
+	text2 := "# spec\n<a id=\"axi-001\"></a>\n### AXI-001\nbody one\n"
+	if sec := SpecSection(text2, "axi-001"); !strings.Contains(sec, "body one") {
+		t.Fatalf("expected body one, got %q", sec)
+	}
+}
+
+func TestTaskRefsRobust(t *testing.T) {
+	refs := TaskRefs("| AXI-001–003 | AXI-005/007 | see AXI-010 |")
+	for _, n := range []int{1, 2, 3, 5, 7, 10} {
+		if !refs[n] {
+			t.Fatalf("expected AXI-%03d in refs, got %v", n, refs)
+		}
+	}
+	if refs[4] || refs[6] || refs[9] {
+		t.Fatalf("unexpected refs: %v", refs)
+	}
+}
+
+func TestMentionsNonTableLines(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "DECISIONS.md")
+	content := "# Decisions\n\nPlain prose mentioning AXI-004 here.\n| AXI-005 | table row |\nNothing about the other task here.\n"
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m4 := Mentions(path, "AXI-004")
+	if len(m4) != 1 || !strings.Contains(m4[0], "Plain prose") {
+		t.Fatalf("expected plain-prose mention for AXI-004, got %v", m4)
+	}
+	m5 := Mentions(path, "AXI-005")
+	if len(m5) != 1 || !strings.Contains(m5[0], "table row") {
+		t.Fatalf("expected table mention for AXI-005, got %v", m5)
+	}
+	m6 := Mentions(path, "AXI-006")
+	if len(m6) != 0 {
+		t.Fatalf("expected no mention for AXI-006, got %v", m6)
+	}
+}
+
+func TestReadyRankingAndProvisional(t *testing.T) {
+	dir := buildFixture(t, nil)
+	tr := loadFixture(t, dir)
+	// AXI-001 is TODO with no deps → ready; AXI-002 waits on AXI-001 (TODO) → not ready.
+	items := Ready(tr)
+	if len(items) != 1 || items[0].ID != "AXI-001" || items[0].Kind != "ready" {
+		t.Fatalf("expected only AXI-001 ready, got %+v", items)
+	}
+	// Move AXI-001 to REVIEW (same block) → AXI-002 becomes provisional.
+	tr.Tasks[0].Status = "REVIEW"
+	tr.Tasks[0].Owner = strPtr("coordinator")
+	tr.Tasks[0].ClaimID = strPtr("c1")
+	tr.Tasks[0].BaseSHA = strPtr("abc")
+	tr.Tasks[0].ClaimedAt = strPtr("2026-01-01T00:00:00Z")
+	tr.Tasks[0].HeadSHA = strPtr("def")
+	items = Ready(tr)
+	if len(items) != 1 || items[0].ID != "AXI-002" || items[0].Kind != "provisional" {
+		t.Fatalf("expected AXI-002 provisional, got %+v", items)
+	}
+}
+
+func TestReadyFastNeverProvisional(t *testing.T) {
+	dir := buildFixture(t, nil)
+	tr := loadFixture(t, dir)
+	// Make AXI-001 a FAST task with no review block and no deps; make AXI-002 depend on it.
+	fast := tr.Tasks[0]
+	fast.ExecutionMode = strPtr("FAST")
+	fast.ReviewBlock = nil
+	fast.Status = "REVIEW"
+	fast.Owner = strPtr("coordinator")
+	fast.ClaimID = strPtr("c1")
+	fast.BaseSHA = strPtr("abc")
+	fast.ClaimedAt = strPtr("2026-01-01T00:00:00Z")
+	fast.HeadSHA = strPtr("def")
+	// AXI-002 stays STANDARD with block M1-CORE; its dep is FAST (not same block) → not provisional.
+	items := Ready(tr)
+	for _, it := range items {
+		if it.ID == "AXI-002" && it.Kind == "provisional" {
+			t.Fatalf("FAST dependency must not enable provisional start for dependents: %+v", it)
+		}
+	}
+}
+
+func TestBriefTaskAndBlock(t *testing.T) {
+	dir := buildFixture(t, nil)
+	tr := loadFixture(t, dir)
+	data, err := Brief(tr, dir, "AXI-001")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if data.Kind != "task" || data.ID != "AXI-001" {
+		t.Fatalf("unexpected task brief: %+v", data)
+	}
+	if !strings.Contains(data.Spec, "task one") {
+		t.Fatalf("expected spec section, got %q", data.Spec)
+	}
+	blockData, err := Brief(tr, dir, "M1-CORE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if blockData.Kind != "block" || len(blockData.Members) != 2 {
+		t.Fatalf("unexpected block brief: %+v", blockData)
+	}
+	if _, err := Brief(tr, dir, "AXI-999"); err == nil {
+		t.Fatal("unknown key must error")
+	}
+}
