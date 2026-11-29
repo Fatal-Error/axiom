@@ -223,3 +223,55 @@ func TestValidateDeterministicOutput(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateRejectsSymlinkEscape(t *testing.T) {
+	dir := buildFixture(t, nil)
+	// Symlink inside the repo pointing at a file outside it.
+	outside := filepath.Join(t.TempDir(), "outside.md")
+	if err := os.WriteFile(outside, []byte("# outside\n<a id=\"axi-001\"></a>\n### AXI-001\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(dir, "docs", "link.md")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(dir, "tasks.json"))
+	var m map[string]interface{}
+	if err := jsonUnmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["requirements_source"] = "docs/link.md"
+	raw2, _ := jsonMarshal(m)
+	if err := os.WriteFile(filepath.Join(dir, "tasks.json"), raw2, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	errs := validateFixture(t, dir)
+	if errorCodes(errs)["baseline.path_escape"] == 0 {
+		t.Fatalf("expected baseline.path_escape for symlink escape, got %v", errs)
+	}
+}
+
+func TestValidateRejectsMissingExecutionModeOnActiveTask(t *testing.T) {
+	dir := buildFixture(t, func(tr *Tracker) {
+		tr.Tasks[0].Status = "IN_PROGRESS"
+		tr.Tasks[0].ExecutionMode = nil
+		tr.Tasks[0].ModeRationale = nil
+		tr.Tasks[0].Owner = strPtr("coordinator")
+		tr.Tasks[0].ClaimID = strPtr("c1")
+		tr.Tasks[0].BaseSHA = strPtr("abc")
+		tr.Tasks[0].ClaimedAt = strPtr("2026-01-01T00:00:00Z")
+	})
+	errs := validateFixture(t, dir)
+	if errorCodes(errs)["schema.mode_invalid"] == 0 {
+		t.Fatalf("expected schema.mode_invalid for nil mode on active task, got %v", errs)
+	}
+}
+
+func TestValidateRejectsInvalidPriority(t *testing.T) {
+	dir := buildFixture(t, func(tr *Tracker) {
+		tr.Tasks[0].Priority = "P9"
+	})
+	errs := validateFixture(t, dir)
+	if errorCodes(errs)["schema.priority_invalid"] == 0 {
+		t.Fatalf("expected schema.priority_invalid, got %v", errs)
+	}
+}
