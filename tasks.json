@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 3,
+  "revision": 7,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "c4011544210f7e450a3582cc72c44d1fbd6f729361507035dc7a2ff20650af9a",
   "state_owner": "coordinator",
@@ -104,13 +104,13 @@
           "acceptance_id": "AXI-001-AC01",
           "artifact": "docs/COMPATIBILITY-MATRIX.md",
           "result": "PASS",
-          "head_sha": "cb54b8665e98daad1cfdad34f015fe939c35cba0"
+          "head_sha": "91c9c6aaf9c8ecf523b9411482ce1a90bd90036a"
         },
         {
           "acceptance_id": "AXI-001-AC02",
           "artifact": "docs/evidence/AXI-001/regression-list.md",
           "result": "PASS",
-          "head_sha": "cb54b8665e98daad1cfdad34f015fe939c35cba0"
+          "head_sha": "91c9c6aaf9c8ecf523b9411482ce1a90bd90036a"
         }
       ],
       "owner": "coordinator",
@@ -118,11 +118,19 @@
       "branch": "axiom/m0-audit",
       "worktree": null,
       "base_sha": "7f9b39110f07a1a7083a4278e77223d9a0c6db6f",
-      "head_sha": "cb54b8665e98daad1cfdad34f015fe939c35cba0",
+      "head_sha": "91c9c6aaf9c8ecf523b9411482ce1a90bd90036a",
       "integrated_sha": null,
       "claimed_at": "2026-11-29T14:35:42Z",
-      "updated_at": "2026-11-29T14:38:18Z",
-      "review": null,
+      "updated_at": "2026-11-29T14:49:39Z",
+      "review": {
+        "type": "block",
+        "block": "M0-AUDIT",
+        "reviewer": "nietzsche-subagent",
+        "result": "APPROVED",
+        "head_sha": "91c9c6aaf9c8ecf523b9411482ce1a90bd90036a",
+        "summary": "Re-review cumulativa del blocco M0-AUDIT: tutti i finding precedenti corretti; matrice parità completa e verificata; AXI-002 invariato e build/vet passano",
+        "reviewed_at": "2026-11-29T14:49:39Z"
+      },
       "blocker": null
     },
     {
@@ -148,19 +156,40 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M0-AUDIT",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-002-AC01",
+          "artifact": "docs/evidence/AXI-002/contracts-evidence.md",
+          "result": "PASS",
+          "head_sha": "379f05d11367a7a6968f08708aae8bb3a668d9a4"
+        },
+        {
+          "acceptance_id": "AXI-002-AC02",
+          "artifact": "docs/CLI-CONTRACTS.md",
+          "result": "PASS",
+          "head_sha": "379f05d11367a7a6968f08708aae8bb3a668d9a4"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "2c0aa85a-df48-4fb0-8ef5-219ff03e895c",
       "branch": "axiom/m0-audit",
       "worktree": null,
       "base_sha": "cb54b8665e98daad1cfdad34f015fe939c35cba0",
-      "head_sha": null,
+      "head_sha": "379f05d11367a7a6968f08708aae8bb3a668d9a4",
       "integrated_sha": null,
       "claimed_at": "2026-11-29T14:38:26Z",
-      "updated_at": "2026-11-29T14:38:26Z",
-      "review": null,
+      "updated_at": "2026-11-29T14:49:39Z",
+      "review": {
+        "type": "block",
+        "block": "M0-AUDIT",
+        "reviewer": "nietzsche-subagent",
+        "result": "APPROVED",
+        "head_sha": "379f05d11367a7a6968f08708aae8bb3a668d9a4",
+        "summary": "Re-review cumulativa del blocco M0-AUDIT: tutti i finding precedenti corretti; matrice parità completa e verificata; AXI-002 invariato e build/vet passano",
+        "reviewed_at": "2026-11-29T14:49:39Z"
+      },
       "blocker": null
     },
     {
