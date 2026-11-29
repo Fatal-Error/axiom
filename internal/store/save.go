@@ -10,6 +10,10 @@ import (
 	"axiom/internal/domain"
 )
 
+// TestCrashAfterTempWrite simulates a crash after the temp write but before the
+// rename. Test-only: never set outside tests.
+var TestCrashAfterTempWrite bool
+
 // Write runs action under the authoritative lock: load, CAS check, full
 // validation, action, atomic save. No other writer may be active; worktrees
 // are refused. The tracker is returned in its post-write (persisted) state.
@@ -54,30 +58,36 @@ func Write(root string, expectRevision *int, action func(t *domain.Tracker) erro
 func saveAtomic(root string, t *domain.Tracker) error {
 	path := filepath.Join(root, "tasks.json")
 
-	// Preserve the existing file as a recovery backup (same mode, fsynced).
+	// Preserve the existing file as a recovery backup (same mode, fsynced,
+	// written atomically so a crash mid-backup cannot leave a truncated .bak).
 	var origMode os.FileMode = 0o644
 	if raw, err := os.ReadFile(path); err == nil {
 		if st, err := os.Stat(path); err == nil {
 			origMode = st.Mode().Perm()
 		}
 		bakPath := path + ".bak"
-		bak, err := os.OpenFile(bakPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, origMode)
+		tmpBak, err := os.CreateTemp(root, ".tasks.bak.*.tmp")
 		if err != nil {
 			return fmt.Errorf("backup before replace: %w", err)
 		}
-		if _, err := bak.Write(raw); err != nil {
-			bak.Close()
+		tmpBakName := tmpBak.Name()
+		defer os.Remove(tmpBakName)
+		if _, err := tmpBak.Write(raw); err != nil {
+			tmpBak.Close()
 			return fmt.Errorf("backup before replace: %w", err)
 		}
-		if err := bak.Sync(); err != nil {
-			bak.Close()
+		if err := tmpBak.Sync(); err != nil {
+			tmpBak.Close()
 			return fmt.Errorf("backup fsync: %w", err)
 		}
-		if err := bak.Close(); err != nil {
+		if err := tmpBak.Close(); err != nil {
 			return fmt.Errorf("backup close: %w", err)
 		}
-		if err := os.Chmod(bakPath, origMode); err != nil {
+		if err := os.Chmod(tmpBakName, origMode); err != nil {
 			return fmt.Errorf("preserve backup mode: %w", err)
+		}
+		if err := os.Rename(tmpBakName, bakPath); err != nil {
+			return fmt.Errorf("backup replace: %w", err)
 		}
 		if err := syncDir(root); err != nil {
 			return fmt.Errorf("fsync directory after backup: %w", err)
@@ -110,7 +120,7 @@ func saveAtomic(root string, t *domain.Tracker) error {
 	}
 	// Test-only hook (never set outside tests): simulate a crash after the temp
 	// write but before rename. Leaves an orphaned .tasks.*.tmp, which Load ignores.
-	if os.Getenv("AXIOM_TEST_CRASH_AFTER_TEMP_WRITE") == "1" {
+	if TestCrashAfterTempWrite {
 		fmt.Fprintln(os.Stderr, "simulated crash after temp write")
 		os.Exit(3)
 	}
@@ -131,19 +141,6 @@ func saveAtomic(root string, t *domain.Tracker) error {
 	}
 	if err := syncDir(root); err != nil {
 		return fmt.Errorf("fsync directory after rename: %w", err)
-	}
-	return nil
-}
-
-// syncDir fsyncs the parent directory so the rename/backup survive a crash.
-func syncDir(dir string) error {
-	d, err := os.Open(dir)
-	if err != nil {
-		return fmt.Errorf("open directory: %w", err)
-	}
-	defer d.Close()
-	if err := d.Sync(); err != nil {
-		return fmt.Errorf("sync directory: %w", err)
 	}
 	return nil
 }
