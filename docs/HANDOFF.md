@@ -39,3 +39,12 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 1. Prova Windows nativa di AXI-005 AC02 (macchina Windows o dichiarazione esplicita del gap al product owner).
 2. Una volta chiuso AXI-005: done AXI-006, poi AXI-007/008 (M1-LIFECYCLE) e gate AXI-009 con review DEEP indipendente.
 3. Non iniziare M2 prima del gate M1.
+
+## 2026-11-29 — Pacchetto validazione Windows AXI-005 AC02 (in attesa di evidenza)
+
+- Pacchetto autonomo in `.build/windows-validation/axiom-ac02-windows-validation.zip` (SHA-256 8d13c06f7951da0eac7a450fac801508281ea471ae7534f33effe34f7914992e):
+  - `bin/axiom-store.test.exe` — cross-compilato da d0329b0 (tree 3a6e2213), SHA-256 cea9d2931db1c7804a83441abddd5c5d06ac3ee73713aaa61ea1cd3a0191b74c
+  - `run-validation.ps1` — verifica hash, cattura ambiente, esegue i test store in repo temporanei isolati, genera `results/report.json` + `report.md`
+  - `manifest.json`, `README.md` (istruzioni semplici; prerequisito: Git for Windows >= 2.28, nessuna installazione runtime)
+- Stato: AC02 OPEN — nessuna PASS dichiarata prima dell'esecuzione reale su Windows.
+- Prossimo passo: product owner esegue il pacchetto sulla macchina Windows e restituisce report.json/report.md; coordinator verifica le evidenze, registra l'esito di AC02 (submit), chiude AXI-005/AXI-006, poi AXI-007/008 e gate AXI-009.
