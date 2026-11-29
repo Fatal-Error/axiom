@@ -87,7 +87,7 @@ Implementare lock interprocesso nativo Windows/POSIX, CAS, salvataggio atomico, 
 **Criteri di accettazione:**
 
 - AXI-005-AC01: Test concorrenti multiprocesso e CAS obsoleto; crash non corrompe stato.
-- AXI-005-AC02: Lock non aggirabile tramite alias di percorso/worktree; prove Windows e Linux.
+- AXI-005-AC02: Lock non aggirabile tramite alias di percorso/worktree; prova Linux (prova Windows nativa differita al task AXI-024, obbligatorio prima della release).
 
 **Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
 
@@ -154,7 +154,7 @@ Confrontare il motore Go con fixture del riferimento; provare import dello stato
 
 **Criteri di accettazione:**
 
-- AXI-009-AC01: Parità o deviazioni esplicite; suite Windows/Linux realmente eseguita.
+- AXI-009-AC01: Parità o deviazioni esplicite; suite Linux realmente eseguita (suite Windows differita al task AXI-024).
 - AXI-009-AC02: Migrazione di prova reversibile, bootstrap resta disponibile fino a cutover approvato.
 
 **Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
@@ -298,6 +298,23 @@ Installare in copia di Gatling, importare 49 task, preservare eventuale GAT-001 
 - AXI-017-AC02: Un task reale o fixture end-to-end con review e merge verificato; approvazione proprietario prima del cutover reale.
 
 **Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+
+<a id="axi-024"></a>
+
+### AXI-024 — Compatibilità multipiattaforma nativa (Windows/macOS)
+
+**Modalità:** DEEP · **Blocco:** M3-COMPAT
+
+**Dipendenze:** AXI-005
+
+Correggere e validare nativamente la compatibilità multipiattaforma del tracker Go: locking Windows (LockFileEx/UnlockFileEx), prova nativa Windows e macOS, evidenze registrate per SHA esatto. Obbligatorio prima della release.
+
+**Criteri di accettazione:**
+
+- AXI-024-AC01: Lock Windows corretto e testato nativamente (TestMultiProcessLockContention, TestCASRejectsStaleRevision e suite store completa); nessun crash nativo.
+- AXI-024-AC02: Suite nativa macOS eseguita o esplicitamente dichiarata bloccata; evidenze registrate per SHA esatto.
+
+**Verifica:** eseguire i test mirati indicati dai criteri sulle macchine native e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
 
 ## M4 — UX terminale
 
