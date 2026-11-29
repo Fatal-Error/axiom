@@ -36,6 +36,6 @@ Shape di status/ready/brief documentate in docs/CLI-CONTRACTS.md §"Payload JSON
 - Output JSON Go è stabile ma distinto dal testo Python (envelope versionato, schema_version=1) — parità funzionale, non byte-identica; il bootstrap Python resta la fonte operativa.
 - Windows/macOS nativi non testati (AXI-005/009).
 
-## Rework post CHANGES_REQUESTED (carver-subagent, rev 22)
+## Rework post CHANGES_REQUESTED (carver-subagent, mendel-subagent, fermat-subagent — snapshot storico; vedi tracker per il valore live)
 
 Stessi fix di AXI-004 (Load nil task, Ready unknown deps, determinismo validate, envelope CLI, path traversal, ranking priorità, R9 test dedicato, conteggi status, Mentions rune-aware). `go test -race -count=2 ./...` PASS. Parità Python verificata: counts/ready/brief identici (rev al momento del submit; vedi tracker per il valore live).
