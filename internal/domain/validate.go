@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -46,12 +47,18 @@ func Validate(t *Tracker, root string) Errors {
 		ids[task.ID] = true
 	}
 
-	// Requirements baseline.
-	specPath := filepath.Join(root, t.RequirementsSource)
-	raw, readErr := os.ReadFile(specPath)
-	if readErr != nil {
-		err("baseline.unreadable", fmt.Sprintf("requirements source %s: %v", t.RequirementsSource, readErr))
+	// Requirements baseline (confined to root: no path traversal).
+	specPath, specErr := resolveSpecPath(root, t.RequirementsSource)
+	var raw []byte
+	var readErr error
+	if specErr != nil {
+		err("baseline.path_escape", fmt.Sprintf("requirements source %s: %v", t.RequirementsSource, specErr))
 	} else {
+		raw, readErr = os.ReadFile(specPath)
+	}
+	if specErr == nil && readErr != nil {
+		err("baseline.unreadable", fmt.Sprintf("requirements source %s: %v", t.RequirementsSource, readErr))
+	} else if specErr == nil {
 		sum := sha256.Sum256(raw)
 		if hex.EncodeToString(sum[:]) != t.RequirementsSHA256 {
 			err("baseline.sha256_mismatch", "requirements baseline changed: sha256 mismatch (coordinator must review and resync)")
@@ -59,20 +66,16 @@ func Validate(t *Tracker, root string) Errors {
 	}
 	specText := string(raw)
 
-	// Milestone counts.
-	counts := map[string]int{}
+	// Milestone counts (file order for deterministic output).
 	for _, m := range t.Milestones {
-		counts[m.ID] = m.TaskCount
-	}
-	for milestone, count := range counts {
 		actual := 0
 		for _, task := range t.Tasks {
-			if task.Milestone == milestone {
+			if task != nil && task.Milestone == m.ID {
 				actual++
 			}
 		}
-		if actual != count {
-			err("milestone.count_mismatch", fmt.Sprintf("%s: %d tasks, expected %d", milestone, actual, count))
+		if actual != m.TaskCount {
+			err("milestone.count_mismatch", fmt.Sprintf("%s: %d tasks, expected %d", m.ID, actual, m.TaskCount))
 		}
 	}
 
@@ -204,8 +207,14 @@ func Validate(t *Tracker, root string) Errors {
 		}
 	}
 
-	// Gate tasks: DEEP and alone in their review block.
-	for milestone, gateID := range t.ExecutionPolicy.Gates {
+	// Gate tasks: DEEP and alone in their review block (sorted for determinism).
+	gateMilestones := []string{}
+	for milestone := range t.ExecutionPolicy.Gates {
+		gateMilestones = append(gateMilestones, milestone)
+	}
+	sort.Strings(gateMilestones)
+	for _, milestone := range gateMilestones {
+		gateID := t.ExecutionPolicy.Gates[milestone]
 		gate := byID[gateID]
 		if gate == nil || gate.Milestone != milestone {
 			err("gate.mismatch", fmt.Sprintf("gate %s is not a %s task", gateID, milestone))
@@ -219,8 +228,14 @@ func Validate(t *Tracker, root string) Errors {
 		}
 	}
 
-	// Review blocks must not span milestones.
-	for name, members := range blocks {
+	// Review blocks must not span milestones (sorted for determinism).
+	blockNames := []string{}
+	for name := range blocks {
+		blockNames = append(blockNames, name)
+	}
+	sort.Strings(blockNames)
+	for _, name := range blockNames {
+		members := blocks[name]
 		seen := map[string]bool{}
 		for _, m := range members {
 			seen[m.Milestone] = true
@@ -264,6 +279,7 @@ func Validate(t *Tracker, root string) Errors {
 			for id := range pending {
 				ids = append(ids, id)
 			}
+			sort.Strings(ids)
 			err("dag.cycle", fmt.Sprintf("dependency cycle among %v", ids))
 			break
 		}
@@ -338,5 +354,27 @@ func keysOf(m map[string]bool) []string {
 	for k := range m {
 		out = append(out, k)
 	}
+	sort.Strings(out)
 	return out
+}
+
+// resolveSpecPath confines a requirements source path to root: absolute paths
+// and traversal outside the repository are rejected.
+func resolveSpecPath(root, rel string) (string, error) {
+	if rel == "" {
+		return "", fmt.Errorf("empty requirements_source")
+	}
+	if filepath.IsAbs(rel) {
+		return "", fmt.Errorf("requirements_source must be relative to the repository root: %s", rel)
+	}
+	rootAbs, err := filepath.Abs(root)
+	if err != nil {
+		return "", err
+	}
+	full := filepath.Join(rootAbs, rel)
+	cleanRoot := filepath.Clean(rootAbs)
+	if full != cleanRoot && !strings.HasPrefix(full, cleanRoot+string(os.PathSeparator)) {
+		return "", fmt.Errorf("requirements_source escapes repository root: %s", rel)
+	}
+	return full, nil
 }

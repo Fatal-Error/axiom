@@ -111,6 +111,9 @@ type Tracker struct {
 func (t *Tracker) TaskByID() map[string]*Task {
 	out := make(map[string]*Task, len(t.Tasks))
 	for _, task := range t.Tasks {
+		if task == nil || task.ID == "" {
+			continue
+		}
 		out[task.ID] = task
 	}
 	return out

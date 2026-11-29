@@ -31,7 +31,10 @@ func Load(path string) (*Tracker, error) {
 	if t.Tasks == nil {
 		t.Tasks = []*Task{}
 	}
-	for _, task := range t.Tasks {
+	for i, task := range t.Tasks {
+		if task == nil {
+			return nil, fmt.Errorf("load tasks.json: task at index %d is null", i)
+		}
 		if task.Dependencies == nil {
 			task.Dependencies = []string{}
 		}

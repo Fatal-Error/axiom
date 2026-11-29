@@ -30,3 +30,9 @@ Decoding con `DisallowUnknownFields` su tasks.json top-level e per ogni task; ca
 - Solo Linux x86_64 verificato (toolchain locale); Windows/macOS nativi non testati (AXI-005/009).
 - Il validatore Go è una parità funzionale del bootstrap Python, non la sua sostituzione: il tracker Python resta la fonte operativa durante M1.
 - Nessun comando di scrittura implementato in questo task (claim/submit/review/done restano a AXI-007/008); `axiom validate` è la sola superficie CLI.
+
+## Rework post CHANGES_REQUESTED (carver-subagent, rev 21)
+
+Findings corretti: Load panic su task null (errore strutturato); Ready ignora dipendenze sconosciute (task escluso dalla ready list); output validate deterministico (milestone/gate/block/cycle iterati in ordine stabile, chiavi sortate); envelope di errore vs contratto CLI (errori su stderr, stdout vuoto su fallimento); path traversal requirements_source confinato al root (baseline.path_escape); priorità invalida → schema.priority_invalid; ranking priorità sconosciuta in coda; R9 guard coperto da test dedicato; conteggi status solo statuses consentiti; Mentions rune-aware; exitState morto rimosso.
+
+Test: `go test -race -count=2 ./...` PASS (domain + store). Nuovi test: TestReadySkipsUnknownDependency, TestReadyFastWithBlockNeverProvisional, TestLoadRejectsNullTask, TestValidateRejectsPathTraversal, TestValidateDeterministicOutput.

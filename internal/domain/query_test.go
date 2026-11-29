@@ -1,11 +1,16 @@
 package domain
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func jsonUnmarshal(raw []byte, v interface{}) error { return json.Unmarshal(raw, v) }
+
+func jsonMarshal(v interface{}) ([]byte, error) { return json.Marshal(v) }
 
 func TestSpecSectionEdgeCases(t *testing.T) {
 	// Anchor is the last line without trailing newline (R16) — must not panic.
@@ -123,5 +128,98 @@ func TestBriefTaskAndBlock(t *testing.T) {
 	}
 	if _, err := Brief(tr, dir, "AXI-999"); err == nil {
 		t.Fatal("unknown key must error")
+	}
+}
+
+func TestReadySkipsUnknownDependency(t *testing.T) {
+	dir := buildFixture(t, nil)
+	tr := loadFixture(t, dir)
+	// AXI-002 depends on a nonexistent task → must not be reported ready.
+	tr.Tasks[1].Dependencies = []string{"AXI-999"}
+	items := Ready(tr)
+	for _, it := range items {
+		if it.ID == "AXI-002" {
+			t.Fatalf("task with unknown dependency must not be ready: %+v", it)
+		}
+	}
+}
+
+func TestReadyFastWithBlockNeverProvisional(t *testing.T) {
+	dir := buildFixture(t, nil)
+	tr := loadFixture(t, dir)
+	// The FAST task itself: block set (schema-invalid but Ready does not validate)
+	// and a same-block REVIEW dependency → must NOT be provisional (R9 guard).
+	fast := tr.Tasks[0]
+	fast.ExecutionMode = strPtr("FAST")
+	fast.ReviewBlock = strPtr("M1-CORE") // invalid per schema, but Ready must still guard
+	fast.Dependencies = []string{"AXI-002"}
+	dep := tr.Tasks[1]
+	dep.Status = "REVIEW"
+	dep.Owner = strPtr("coordinator")
+	dep.ClaimID = strPtr("c2")
+	dep.BaseSHA = strPtr("abc")
+	dep.ClaimedAt = strPtr("2026-01-01T00:00:00Z")
+	dep.HeadSHA = strPtr("def")
+	items := Ready(tr)
+	for _, it := range items {
+		if it.ID == "AXI-001" && it.Kind == "provisional" {
+			t.Fatalf("FAST task must never start provisionally: %+v", it)
+		}
+	}
+}
+
+func TestLoadRejectsNullTask(t *testing.T) {
+	dir := buildFixture(t, nil)
+	raw, _ := os.ReadFile(filepath.Join(dir, "tasks.json"))
+	var m map[string]interface{}
+	if err := jsonUnmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["tasks"] = []interface{}{nil}
+	raw2, _ := jsonMarshal(m)
+	if err := os.WriteFile(filepath.Join(dir, "tasks.json"), raw2, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Load(filepath.Join(dir, "tasks.json"))
+	if err == nil || !strings.Contains(err.Error(), "null") {
+		t.Fatalf("expected null-task rejection, got %v", err)
+	}
+}
+
+func TestValidateRejectsPathTraversal(t *testing.T) {
+	dir := buildFixture(t, nil)
+	raw, _ := os.ReadFile(filepath.Join(dir, "tasks.json"))
+	var m map[string]interface{}
+	if err := jsonUnmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["requirements_source"] = "../../etc/passwd"
+	raw2, _ := jsonMarshal(m)
+	if err := os.WriteFile(filepath.Join(dir, "tasks.json"), raw2, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	errs := validateFixture(t, dir)
+	if errorCodes(errs)["baseline.path_escape"] == 0 {
+		t.Fatalf("expected baseline.path_escape, got %v", errs)
+	}
+}
+
+func TestValidateDeterministicOutput(t *testing.T) {
+	dir := buildFixture(t, func(tr *Tracker) {
+		// Force several milestone mismatches across multiple milestones.
+		tr.Milestones = append(tr.Milestones, Milestone{ID: "M2", TaskCount: 99})
+		tr.Milestones = append(tr.Milestones, Milestone{ID: "M3", TaskCount: 77})
+	})
+	first := validateFixture(t, dir)
+	for i := 0; i < 10; i++ {
+		again := validateFixture(t, dir)
+		if len(again) != len(first) {
+			t.Fatalf("non-deterministic error count: %d vs %d", len(first), len(again))
+		}
+		for j := range again {
+			if again[j] != first[j] {
+				t.Fatalf("non-deterministic error at %d: %+v vs %+v", j, first[j], again[j])
+			}
+		}
 	}
 }

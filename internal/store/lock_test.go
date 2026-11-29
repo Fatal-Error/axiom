@@ -166,6 +166,14 @@ func TestMultiProcessLockContention(t *testing.T) {
 	if len(left) > 0 {
 		t.Fatalf("temp files left behind: %v", left)
 	}
+	// Every successful worker incremented the revision exactly once.
+	finalTr, err := domain.Load(filepath.Join(root, "tasks.json"))
+	if err != nil {
+		t.Fatalf("final load: %v", err)
+	}
+	if finalTr.Revision != 1+success {
+		t.Fatalf("expected revision %d after %d successful workers, got %d", 1+success, success, finalTr.Revision)
+	}
 	// Backup exists and is valid JSON (previous good state).
 	bakRaw, err := os.ReadFile(filepath.Join(root, "tasks.json.bak"))
 	if err != nil {
@@ -181,7 +189,6 @@ func TestCASRejectsStaleRevision(t *testing.T) {
 	root := newTestRepo(t)
 	// Bump revision through a real write.
 	if _, err := Write(root, nil, func(tr *domain.Tracker) error {
-		tr.Revision = tr.Revision // no-op; save increments
 		return nil
 	}); err != nil {
 		t.Fatalf("first write: %v", err)
@@ -263,5 +270,63 @@ func TestBackupRestorePath(t *testing.T) {
 	}
 	if errs := domain.Validate(tr, root); len(errs) > 0 {
 		t.Fatalf("restored file must validate: %v", errs)
+	}
+}
+
+func TestCrashMidSaveLeavesStateIntact(t *testing.T) {
+	if os.Getenv("AXIOM_CRASH_WORKER") == "1" {
+		root := os.Getenv("AXIOM_LOCK_WORKER_ROOT")
+		lock, err := AcquireLock(root)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "lock:", err)
+			os.Exit(2)
+		}
+		defer lock.Release()
+		t, err := domain.Load(filepath.Join(root, "tasks.json"))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "load:", err)
+			os.Exit(3)
+		}
+		t.Revision++
+		if err := saveAtomic(root, t); err != nil {
+			fmt.Fprintln(os.Stderr, "save:", err)
+			os.Exit(3)
+		}
+		os.Exit(0)
+	}
+	root := newTestRepo(t)
+	before, err := os.ReadFile(filepath.Join(root, "tasks.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=TestCrashMidSaveLeavesStateIntact", "-test.v")
+	cmd.Env = append(os.Environ(), "AXIOM_CRASH_WORKER=1", "AXIOM_LOCK_WORKER_ROOT="+root, "AXIOM_TEST_CRASH_AFTER_TEMP_WRITE=1")
+	err = cmd.Run()
+	code := 0
+	if err != nil {
+		if exitErr, ok := err.(*exec.ExitError); ok {
+			code = exitErr.ExitCode()
+		} else {
+			t.Fatalf("spawn crash worker: %v", err)
+		}
+	}
+	if code != 3 {
+		t.Fatalf("expected simulated crash (exit 3), got %d", code)
+	}
+	after, err := os.ReadFile(filepath.Join(root, "tasks.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(before) != string(after) {
+		t.Fatal("tasks.json must be unchanged after a crash mid-save")
+	}
+	// Backup must exist and remain valid (it is the previous good state).
+	bakRaw, err := os.ReadFile(filepath.Join(root, "tasks.json.bak"))
+	if err != nil {
+		t.Fatalf("backup missing after crash: %v", err)
+	}
+	var bak map[string]interface{}
+	if err := json.Unmarshal(bakRaw, &bak); err != nil {
+		t.Fatalf("backup corrupt after crash: %v", err)
 	}
 }

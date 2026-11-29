@@ -68,13 +68,20 @@ func Ready(t *Tracker) []ReadyItem {
 			continue
 		}
 		waiting := []*Task{}
+		unknownDep := false
 		for _, dep := range task.Dependencies {
 			other := byID[dep]
-			if other == nil || other.Status != "DONE" {
-				if other != nil {
-					waiting = append(waiting, other)
-				}
+			if other == nil {
+				// Unknown dependency can never be satisfied: not ready.
+				unknownDep = true
+				break
 			}
+			if other.Status != "DONE" {
+				waiting = append(waiting, other)
+			}
+		}
+		if unknownDep {
+			continue
 		}
 		block := blockOf(task)
 		if len(waiting) > 0 {
@@ -106,8 +113,16 @@ func Ready(t *Tracker) []ReadyItem {
 	}
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]
-		if priorityRank[a.Priority] != priorityRank[b.Priority] {
-			return priorityRank[a.Priority] < priorityRank[b.Priority]
+		ra, okA := priorityRank[a.Priority]
+		rb, okB := priorityRank[b.Priority]
+		if !okA {
+			ra = 99
+		}
+		if !okB {
+			rb = 99
+		}
+		if ra != rb {
+			return ra < rb
 		}
 		if a.Milestone != b.Milestone {
 			return a.Milestone < b.Milestone
@@ -147,7 +162,9 @@ func Status(t *Tracker) StatusData {
 		counts[s] = 0
 	}
 	for _, task := range t.Tasks {
-		counts[task.Status]++
+		if _, ok := counts[task.Status]; ok {
+			counts[task.Status]++
+		}
 	}
 	milestones := []MilestoneProgress{}
 	for _, m := range t.Milestones {
@@ -239,8 +256,9 @@ func Mentions(path, tid string) []string {
 	for _, line := range strings.Split(string(raw), "\n") {
 		if refs := TaskRefs(line); refs[n] {
 			trimmed := strings.TrimSpace(line)
-			if len(trimmed) > 200 {
-				trimmed = trimmed[:200]
+			runes := []rune(trimmed)
+			if len(runes) > 200 {
+				trimmed = string(runes[:200])
 			}
 			out = append(out, trimmed)
 		}
@@ -292,7 +310,10 @@ type BlockMember struct {
 func Brief(t *Tracker, root, key string) (BriefData, error) {
 	byID := t.TaskByID()
 	if task, ok := byID[key]; ok {
-		specPath := filepath.Join(root, t.RequirementsSource)
+		specPath, specErr := resolveSpecPath(root, t.RequirementsSource)
+		if specErr != nil {
+			return BriefData{}, fmt.Errorf("requirements source: %w", specErr)
+		}
 		raw, err := os.ReadFile(specPath)
 		if err != nil {
 			return BriefData{}, fmt.Errorf("read requirements source: %w", err)
