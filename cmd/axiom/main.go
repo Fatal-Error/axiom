@@ -15,7 +15,6 @@ const (
 	exitOK       = 0
 	exitError    = 1
 	exitBadInput = 2
-	exitState    = 3
 )
 
 type envelope struct {
@@ -75,18 +74,13 @@ func cmdValidate(argv []string) int {
 		return exitError
 	}
 	errs := domain.Validate(t, rootAbs)
-	errList := []domain.Error{}
-	for _, e := range errs {
-		errList = append(errList, e)
-	}
-	data := map[string]interface{}{
-		"valid":  len(errs) == 0,
-		"errors": errList,
-	}
-	printJSON(envelope{SchemaVersion: 1, Command: "validate", Revision: t.Revision, Data: data})
 	if len(errs) > 0 {
+		for _, e := range errs {
+			fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", e.Code, e.Message)
+		}
 		return exitError
 	}
+	printJSON(envelope{SchemaVersion: 1, Command: "validate", Revision: t.Revision, Data: map[string]interface{}{"valid": true, "errors": []domain.Error{}}})
 	return exitOK
 }
 
