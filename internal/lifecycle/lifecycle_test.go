@@ -441,3 +441,15 @@ func TestStaleClaimRejected(t *testing.T) {
 		t.Fatalf("superseded claim must be rejected, got %v", err)
 	}
 }
+
+// TestClaimRejectsWorktree: a recorded worktree cannot be verified (secondary
+// worktrees are not writers), so claims refuse it instead of storing it unchecked.
+func TestClaimRejectsWorktree(t *testing.T) {
+	root := newLifecycleRepo(t)
+	if _, err := Claim(root, "AXI-001", "coordinator", "", "/nonexistent/worktree", nil); err == nil || !strings.Contains(err.Error(), "--worktree is not supported") {
+		t.Fatalf("claim with --worktree must be rejected, got %v", err)
+	}
+	if task := loadTask(t, root, "AXI-001"); task.Status != "TODO" {
+		t.Fatalf("state must be unchanged, got %s", task.Status)
+	}
+}

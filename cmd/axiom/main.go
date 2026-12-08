@@ -255,7 +255,7 @@ func cmdClaim(argv []string) int {
 	root := fs.String("root", ".", "repository root containing tasks.json")
 	owner := fs.String("owner", "", "claim owner (required)")
 	branch := fs.String("branch", "", "recorded branch (must match current branch)")
-	worktree := fs.String("worktree", "", "separate worktree path (only when really used)")
+	worktree := fs.String("worktree", "", "not supported: claims are recorded from the primary checkout")
 	positional, expectRevision, err := parseFlags(fs, argv)
 	if err != nil {
 		return exitBadInput
@@ -265,7 +265,7 @@ func cmdClaim(argv []string) int {
 		return exitBadInput
 	}
 	if len(positional) != 1 {
-		fmt.Fprintln(os.Stderr, "usage: axiom claim [--root DIR] <task-id> --owner NAME [--branch BRANCH] [--worktree PATH] --expect-revision N")
+		fmt.Fprintln(os.Stderr, "usage: axiom claim [--root DIR] <task-id> --owner NAME [--branch BRANCH] --expect-revision N")
 		return exitBadInput
 	}
 	t, err := lifecycle.Claim(*root, positional[0], *owner, *branch, *worktree, expectRevision)

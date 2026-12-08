@@ -41,6 +41,10 @@ Test `internal/lifecycle`: `TestClaimRejectsNotReadyAndIllegalTransitions`, `Tes
 
 `TestGitStateUnchangedByClaim` (HEAD e branch identici prima/dopo), `TestClaimRejectsBranchMismatch`, `TestClaimRejectsDetachedHead`; smoke CLI casi worktree e HEAD staccato (exit 4). Git invocato solo in lettura tramite `store.GitOut` con ambiente sanitizzato.
 
+## Round 2 (dopo review DEEP CHANGES_REQUESTED, F3)
+
+`claim --worktree` respinto (exit 2): i worktree secondari non sono writer, quindi un worktree registrato non sarebbe verificabile rispetto al branch. AC02 si intende così: un solo checkout primario scrive, il branch registrato è quello corrente, i worktree secondari sono respinti (exit 4). Test `TestClaimRejectsWorktree`. `go test -race -count=2 ./...` exit 0.
+
 ## Limitazioni
 
 - Il bootstrap Python resta il tracker operativo fino al cutover approvato (AXI-009); il motore Go non è usato per lo stato reale del repository.

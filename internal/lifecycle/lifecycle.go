@@ -109,6 +109,11 @@ func Claim(root, taskID, owner, branch, worktree string, expectRevision *int) (*
 	if owner == "" {
 		return nil, fmt.Errorf("owner is required")
 	}
+	if worktree != "" {
+		// shortcut: secondary worktrees are not writers, so a recorded worktree cannot be verified against
+		// the branch; support it (git worktree list, same common dir, recorded branch) if the model changes.
+		return nil, &Failure{Kind: KindInput, Msg: "--worktree is not supported: claims are recorded from the primary checkout on its current branch"}
+	}
 	head, err := store.GitOut(root, "rev-parse", "HEAD")
 	if err != nil {
 		return nil, fmt.Errorf("cannot resolve HEAD: %w", err)
@@ -143,11 +148,7 @@ func Claim(root, taskID, owner, branch, worktree string, expectRevision *int) (*
 		task.ClaimID = strPtr(uuid4())
 		task.Attempt++
 		task.Branch = &branch
-		if worktree != "" {
-			task.Worktree = &worktree
-		} else {
-			task.Worktree = nil
-		}
+		task.Worktree = nil
 		task.BaseSHA = &head
 		task.HeadSHA = nil
 		task.ClaimedAt = &stamp
