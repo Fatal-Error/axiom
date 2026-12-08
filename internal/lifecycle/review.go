@@ -1,0 +1,361 @@
+package lifecycle
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"axiom/internal/domain"
+	"axiom/internal/store"
+)
+
+// Kind classifies a transition failure for stable exit codes (docs/CLI-CONTRACTS.md).
+type Kind int
+
+const (
+	KindInput Kind = iota // 2: bad argument or artifact
+	KindState             // 3: illegal transition
+	KindGit               // 4: branch, SHA or ancestry
+	KindGate              // 5: evidence, review or gate not satisfied
+)
+
+// Failure is a classified transition error.
+type Failure struct {
+	Kind Kind
+	Msg  string
+}
+
+func (f *Failure) Error() string { return f.Msg }
+
+func failf(k Kind, format string, a ...interface{}) error {
+	return &Failure{Kind: k, Msg: fmt.Sprintf(format, a...)}
+}
+
+// EvidenceInput is one submitted result for an acceptance criterion.
+type EvidenceInput struct {
+	AcceptanceID, Artifact, Result string
+}
+
+func resolveCommit(root, rev string) (string, error) {
+	sha, err := store.GitOut(root, "rev-parse", "--verify", rev+"^{commit}")
+	if err != nil {
+		return "", failf(KindGit, "cannot resolve commit %q", rev)
+	}
+	return sha, nil
+}
+
+func isAncestor(root, older, newer string) (bool, error) {
+	_, err := store.GitOut(root, "merge-base", "--is-ancestor", older, newer)
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == 1 {
+		return false, nil
+	}
+	if err != nil {
+		return false, failf(KindGit, "ancestry %s..%s: %v", short(older), short(newer), err)
+	}
+	return true, nil
+}
+
+func short(sha string) string {
+	if len(sha) > 12 {
+		return sha[:12]
+	}
+	return sha
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+// committedArtifact checks that artifact is a relative path, really inside root
+// (symlinks resolved), an existing file, and committed at head.
+func committedArtifact(root, head, artifact string) error {
+	if artifact == "" || filepath.IsAbs(artifact) {
+		return failf(KindInput, "invalid evidence artifact %q", artifact)
+	}
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return failf(KindInput, "cannot resolve root: %v", err)
+	}
+	real, err := filepath.EvalSymlinks(filepath.Join(root, artifact))
+	if err != nil {
+		return failf(KindInput, "invalid evidence artifact %q: %v", artifact, err)
+	}
+	rel, err := filepath.Rel(realRoot, real)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return failf(KindInput, "evidence artifact %q escapes the repository", artifact)
+	}
+	if info, err := os.Stat(real); err != nil || !info.Mode().IsRegular() {
+		return failf(KindInput, "evidence artifact %q is not a file", artifact)
+	}
+	if _, err := store.GitOut(root, "cat-file", "-e", head+":"+filepath.ToSlash(rel)); err != nil {
+		return failf(KindGate, "evidence artifact %q not committed at submitted head %s", artifact, short(head))
+	}
+	return nil
+}
+
+// invalidateDependents clears the reviews of same-block active dependents,
+// transitively: they were built on a version now rejected or replaced.
+func invalidateDependents(t *domain.Tracker, task *domain.Task) []string {
+	hit := []string{}
+	seen := map[string]bool{}
+	frontier := []string{task.ID}
+	for len(frontier) > 0 {
+		current := frontier[len(frontier)-1]
+		frontier = frontier[:len(frontier)-1]
+		for _, o := range t.Tasks {
+			if o == nil || seen[o.ID] || deref(o.ReviewBlock) != deref(task.ReviewBlock) ||
+				(o.Status != "IN_PROGRESS" && o.Status != "REVIEW") || !containsDep(o, current) {
+				continue
+			}
+			seen[o.ID] = true
+			hit = append(hit, o.ID)
+			frontier = append(frontier, o.ID)
+			if o.Review != nil {
+				o.Review = nil
+				stamp := now()
+				o.UpdatedAt = &stamp
+			}
+		}
+	}
+	return hit
+}
+
+func containsDep(task *domain.Task, id string) bool {
+	for _, d := range task.Dependencies {
+		if d == id {
+			return true
+		}
+	}
+	return false
+}
+
+// Submit transitions IN_PROGRESS→REVIEW at an exact head descending from the
+// claim base, with one committed artifact per evidence entry; claimID must be
+// the live claim. Same-block dependents lose their reviews.
+func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expectRevision *int) (*domain.Tracker, []string, error) {
+	root = filepath.Clean(root)
+	var hit []string
+	tr, err := store.Write(root, expectRevision, func(t *domain.Tracker) error {
+		task := findTask(t, taskID)
+		if task == nil {
+			return fmt.Errorf("unknown task %s", taskID)
+		}
+		if err := checkClaim(task, claimID); err != nil {
+			return err
+		}
+		if task.Status != "IN_PROGRESS" {
+			return fmt.Errorf("%s is %s, expected IN_PROGRESS", taskID, task.Status)
+		}
+		sha, err := resolveCommit(root, head)
+		if err != nil {
+			return err
+		}
+		if ok, err := isAncestor(root, deref(task.BaseSHA), sha); err != nil {
+			return err
+		} else if !ok {
+			return failf(KindGit, "head %s does not descend from base %s", short(sha), short(deref(task.BaseSHA)))
+		}
+		acs := map[string]bool{}
+		for _, ac := range task.AcceptanceCriteria {
+			acs[ac.ID] = true
+		}
+		recorded := []domain.Evidence{}
+		for _, e := range evidence {
+			if !acs[e.AcceptanceID] || (e.Result != "PASS" && e.Result != "FAIL" && e.Result != "NOT_RUN") {
+				return failf(KindInput, "bad evidence %s %s", e.AcceptanceID, e.Result)
+			}
+			if err := committedArtifact(root, sha, e.Artifact); err != nil {
+				return err
+			}
+			recorded = append(recorded, domain.Evidence{AcceptanceID: e.AcceptanceID, Artifact: e.Artifact, Result: e.Result, HeadSHA: sha})
+		}
+		task.Evidence = recorded
+		task.HeadSHA = &sha // coverage is checked at this head; an error discards the whole action
+		if missing := domain.Uncovered(task, "PASS", "FAIL", "NOT_RUN"); len(missing) > 0 {
+			return failf(KindGate, "%s: no evidence for %s (FAIL and NOT_RUN count, PASS is not implied)", taskID, strings.Join(missing, ", "))
+		}
+		stamp := now()
+		task.Status = "REVIEW"
+		task.Review = nil
+		task.UpdatedAt = &stamp
+		hit = invalidateDependents(t, task)
+		return nil
+	})
+	return tr, hit, err
+}
+
+// Review records an independent verdict for tasks in REVIEW. The owner cannot
+// review; head, when given, must equal the submitted head. CHANGES_REQUESTED
+// returns the tasks to IN_PROGRESS and clears dependent reviews.
+func Review(root string, ids []string, reviewer, result, summary, kind, head string, expectRevision *int) (*domain.Tracker, []string, error) {
+	root = filepath.Clean(root)
+	if reviewer == "" || summary == "" || len(ids) == 0 {
+		return nil, nil, failf(KindInput, "review needs task ids, reviewer and summary")
+	}
+	if result != "APPROVED" && result != "CHANGES_REQUESTED" {
+		return nil, nil, failf(KindInput, "result must be APPROVED or CHANGES_REQUESTED")
+	}
+	if head != "" && len(ids) > 1 {
+		return nil, nil, failf(KindInput, "--head applies to single-task reviews")
+	}
+	var hit []string
+	tr, err := store.Write(root, expectRevision, func(t *domain.Tracker) error {
+		var reviewedHead string
+		if head != "" {
+			sha, err := resolveCommit(root, head)
+			if err != nil {
+				return err
+			}
+			reviewedHead = sha
+		}
+		reviewed := map[string]bool{}
+		for _, id := range ids {
+			task := findTask(t, id)
+			if task == nil {
+				return fmt.Errorf("unknown task %s", id)
+			}
+			if task.Status != "REVIEW" {
+				return fmt.Errorf("%s is %s, expected REVIEW", id, task.Status)
+			}
+			if task.Owner != nil && reviewer == *task.Owner {
+				return failf(KindGate, "%s: the owner cannot review their own task", id)
+			}
+			mode := deref(task.ExecutionMode)
+			k := kind
+			if k == "" {
+				k = "block"
+				if mode == "DEEP" {
+					k = "deep"
+				}
+			}
+			if !domain.ReviewTypeAllowed(mode, k) {
+				return failf(KindGate, "%s: review type %s not allowed for %s", id, k, mode)
+			}
+			if reviewedHead != "" && reviewedHead != deref(task.HeadSHA) {
+				return failf(KindGate, "%s: reviewed head differs from submitted head %s; resubmit first", id, short(deref(task.HeadSHA)))
+			}
+			stamp := now()
+			task.Review = &domain.Review{Type: k, Block: deref(task.ReviewBlock), Reviewer: reviewer, Result: result,
+				HeadSHA: deref(task.HeadSHA), Summary: summary, ReviewedAt: stamp}
+			task.UpdatedAt = &stamp
+			reviewed[id] = true
+		}
+		if result == "CHANGES_REQUESTED" {
+			for _, id := range ids {
+				task := findTask(t, id)
+				task.Status = "IN_PROGRESS"
+				for _, h := range invalidateDependents(t, task) {
+					if !reviewed[h] {
+						hit = append(hit, h)
+					}
+				}
+			}
+		}
+		return nil
+	})
+	return tr, hit, err
+}
+
+// Done closes reviewed tasks at an integrated SHA on the integration branch:
+// current branch is the integration branch, the integrated SHA is on it and
+// contains each submitted head, dependencies are DONE, every criterion has PASS
+// evidence at the head, the review is APPROVED for that head (FAST: scripted
+// self-verification) and a gate closes only when its milestone is finished.
+func Done(root string, ids []string, integrated, summary string, expectRevision *int) (*domain.Tracker, error) {
+	root = filepath.Clean(root)
+	if len(ids) == 0 {
+		return nil, failf(KindInput, "done needs task ids")
+	}
+	if integrated == "" {
+		integrated = "HEAD"
+	}
+	order := append([]string{}, ids...)
+	sort.SliceStable(order, func(i, j int) bool { return domain.Number(order[i]) < domain.Number(order[j]) })
+	return store.Write(root, expectRevision, func(t *domain.Tracker) error {
+		branch, err := store.GitOut(root, "branch", "--show-current")
+		if err != nil {
+			return failf(KindGit, "cannot resolve current branch: %v", err)
+		}
+		if branch != t.ExecutionPolicy.IntegrationBranch {
+			return failf(KindGit, "done requires the integration branch %q (current %q)", t.ExecutionPolicy.IntegrationBranch, branch)
+		}
+		sha, err := resolveCommit(root, integrated)
+		if err != nil {
+			return err
+		}
+		if ok, err := isAncestor(root, sha, "HEAD"); err != nil {
+			return err
+		} else if !ok {
+			return failf(KindGit, "integrated %s is not on the current branch", short(sha))
+		}
+		byID := t.TaskByID()
+		for _, id := range order {
+			task := byID[id]
+			if task == nil {
+				return fmt.Errorf("unknown task %s", id)
+			}
+			if task.Status != "REVIEW" {
+				return fmt.Errorf("%s is %s, expected REVIEW", id, task.Status)
+			}
+			if ok, err := isAncestor(root, deref(task.HeadSHA), sha); err != nil {
+				return err
+			} else if !ok {
+				return failf(KindGit, "%s: head %s is not integrated in %s", id, short(deref(task.HeadSHA)), short(sha))
+			}
+			open := []string{}
+			for _, d := range task.Dependencies {
+				if dep := byID[d]; dep == nil || dep.Status != "DONE" {
+					open = append(open, d)
+				}
+			}
+			if len(open) > 0 {
+				return failf(KindGate, "%s: dependencies not DONE: %s", id, strings.Join(open, ", "))
+			}
+			if missing := domain.Uncovered(task, "PASS"); len(missing) > 0 {
+				return failf(KindGate, "%s: no PASS evidence for %s", id, strings.Join(missing, ", "))
+			}
+			for _, e := range task.Evidence {
+				if e.Result == "PASS" && e.HeadSHA == deref(task.HeadSHA) {
+					if err := committedArtifact(root, e.HeadSHA, e.Artifact); err != nil {
+						return err
+					}
+				}
+			}
+			if t.ExecutionPolicy.Gates[task.Milestone] == id {
+				busy := []string{}
+				for _, o := range t.Tasks {
+					if o != nil && o.Milestone == task.Milestone && o.ID != id && o.Status != "DONE" {
+						busy = append(busy, o.ID)
+					}
+				}
+				if len(busy) > 0 {
+					return failf(KindGate, "%s: gate cannot close while %s are unfinished", id, strings.Join(busy, ", "))
+				}
+			}
+			stamp := now()
+			switch r := task.Review; {
+			case r == nil && deref(task.ExecutionMode) == "FAST":
+				s := summary
+				if s == "" {
+					s = "scripted checks passed"
+				}
+				task.Review = &domain.Review{Type: "self", Reviewer: deref(task.Owner), Result: "SELF_VERIFIED",
+					HeadSHA: deref(task.HeadSHA), Summary: s, ReviewedAt: stamp}
+			case r == nil || r.Result != "APPROVED" || r.HeadSHA != deref(task.HeadSHA):
+				return failf(KindGate, "%s: mandatory review pending or not approved for head %s", id, short(deref(task.HeadSHA)))
+			}
+			task.Status = "DONE"
+			task.IntegratedSHA = &sha
+			task.UpdatedAt = &stamp
+		}
+		return nil
+	})
+}

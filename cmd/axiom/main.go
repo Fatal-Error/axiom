@@ -44,7 +44,7 @@ func main() {
 func run(argv []string) int {
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: validate status ready brief claim block unblock release reopen")
+		fmt.Fprintln(os.Stderr, "commands: validate status ready brief claim submit review done block unblock release reopen")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -60,6 +60,12 @@ func run(argv []string) int {
 		return cmdBrief(rest)
 	case "claim":
 		return cmdClaim(rest)
+	case "submit":
+		return cmdSubmit(rest)
+	case "review":
+		return cmdReview(rest)
+	case "done":
+		return cmdDone(rest)
 	case "block":
 		return cmdBlock(rest)
 	case "unblock":
@@ -208,6 +214,12 @@ func mapTransitionError(err error) int {
 		return exitOK
 	}
 	msg := err.Error()
+	var f *lifecycle.Failure
+	if errors.As(err, &f) {
+		fmt.Fprintln(os.Stderr, "ERROR:", msg)
+		return map[lifecycle.Kind]int{lifecycle.KindInput: exitBadInput, lifecycle.KindState: exitState,
+			lifecycle.KindGit: exitGit, lifecycle.KindGate: exitReviewGate}[f.Kind]
+	}
 	switch {
 	case strings.Contains(msg, "unknown task"):
 		fmt.Fprintln(os.Stderr, "ERROR:", msg)
@@ -226,6 +238,7 @@ func mapTransitionError(err error) int {
 		strings.Contains(msg, "expected IN_PROGRESS"),
 		strings.Contains(msg, "expected BLOCKED"),
 		strings.Contains(msg, "expected DONE"),
+		strings.Contains(msg, "expected REVIEW"),
 		strings.Contains(msg, "is not ready"),
 		strings.Contains(msg, "only IN_PROGRESS or REVIEW can be blocked"),
 		strings.Contains(msg, "block, release or reopen dependents first"):
@@ -361,5 +374,100 @@ func cmdReopen(argv []string) int {
 		return mapTransitionError(err)
 	}
 	printJSON(envelope{SchemaVersion: 1, Command: "reopen", Revision: t.Revision, Data: map[string]interface{}{"id": positional[0], "status": t.TaskByID()[positional[0]].Status}})
+	return exitOK
+}
+
+// evidenceFlag collects repeated --evidence AC_ID:ARTIFACT:RESULT values; the
+// artifact may itself contain ':' (split on the first and last one).
+type evidenceFlag []lifecycle.EvidenceInput
+
+func (e *evidenceFlag) String() string { return "" }
+
+func (e *evidenceFlag) Set(v string) error {
+	i, j := strings.Index(v, ":"), strings.LastIndex(v, ":")
+	if i <= 0 || j <= i+1 || j == len(v)-1 {
+		return fmt.Errorf("evidence must be AC_ID:ARTIFACT:PASS|FAIL|NOT_RUN, got %q", v)
+	}
+	*e = append(*e, lifecycle.EvidenceInput{AcceptanceID: v[:i], Artifact: v[i+1 : j], Result: v[j+1:]})
+	return nil
+}
+
+func printWrite(cmd string, t *domain.Tracker, ids []string, extra map[string]interface{}) {
+	items := []map[string]string{}
+	for _, id := range ids {
+		items = append(items, map[string]string{"id": id, "status": t.TaskByID()[id].Status})
+	}
+	data := map[string]interface{}{"items": items}
+	for k, v := range extra {
+		data[k] = v
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: cmd, Revision: t.Revision, Data: data})
+}
+
+func cmdSubmit(argv []string) int {
+	fs := flag.NewFlagSet("submit", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root containing tasks.json")
+	claim := fs.String("claim", "", "live claim_id of the task (required)")
+	head := fs.String("head", "HEAD", "submitted commit")
+	var evidence evidenceFlag
+	fs.Var(&evidence, "evidence", "AC_ID:ARTIFACT:PASS|FAIL|NOT_RUN, once per criterion")
+	positional, expectRevision, err := parseFlags(fs, argv)
+	if err != nil {
+		return exitBadInput
+	}
+	if len(positional) != 1 || *claim == "" {
+		fmt.Fprintln(os.Stderr, "usage: axiom submit [--root DIR] <task-id> --claim ID [--head SHA] --evidence AC:ARTIFACT:RESULT ... --expect-revision N")
+		return exitBadInput
+	}
+	t, hit, err := lifecycle.Submit(*root, positional[0], *claim, *head, evidence, expectRevision)
+	if err != nil {
+		return mapTransitionError(err)
+	}
+	printWrite("submit", t, positional, map[string]interface{}{"head_sha": *t.TaskByID()[positional[0]].HeadSHA, "reviews_cleared": hit})
+	return exitOK
+}
+
+func cmdReview(argv []string) int {
+	fs := flag.NewFlagSet("review", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root containing tasks.json")
+	reviewer := fs.String("reviewer", "", "reviewer identity (required, not the owner)")
+	result := fs.String("result", "", "APPROVED or CHANGES_REQUESTED (required)")
+	summary := fs.String("summary", "", "review summary (required)")
+	kind := fs.String("type", "", "block or deep (default from execution mode)")
+	head := fs.String("head", "", "single-task reviews: reviewed commit, must equal the submitted head")
+	positional, expectRevision, err := parseFlags(fs, argv)
+	if err != nil {
+		return exitBadInput
+	}
+	if len(positional) == 0 || *reviewer == "" || *result == "" || *summary == "" {
+		fmt.Fprintln(os.Stderr, "usage: axiom review [--root DIR] <task-id>... --reviewer NAME --result APPROVED|CHANGES_REQUESTED --summary S [--type block|deep] [--head SHA] --expect-revision N")
+		return exitBadInput
+	}
+	t, hit, err := lifecycle.Review(*root, positional, *reviewer, *result, *summary, *kind, *head, expectRevision)
+	if err != nil {
+		return mapTransitionError(err)
+	}
+	printWrite("review", t, positional, map[string]interface{}{"result": *result, "reviews_cleared": hit})
+	return exitOK
+}
+
+func cmdDone(argv []string) int {
+	fs := flag.NewFlagSet("done", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root containing tasks.json")
+	integrated := fs.String("integrated", "HEAD", "integrated commit on the integration branch")
+	summary := fs.String("summary", "", "FAST self-verification summary")
+	positional, expectRevision, err := parseFlags(fs, argv)
+	if err != nil {
+		return exitBadInput
+	}
+	if len(positional) == 0 {
+		fmt.Fprintln(os.Stderr, "usage: axiom done [--root DIR] <task-id>... [--integrated SHA] [--summary S] --expect-revision N")
+		return exitBadInput
+	}
+	t, err := lifecycle.Done(*root, positional, *integrated, *summary, expectRevision)
+	if err != nil {
+		return mapTransitionError(err)
+	}
+	printWrite("done", t, positional, nil)
 	return exitOK
 }

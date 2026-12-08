@@ -418,3 +418,12 @@ func resolveSpecPath(root, rel string) (string, error) {
 	}
 	return realTarget, nil
 }
+
+// ReviewTypeAllowed reports whether a review of the given kind satisfies an execution mode.
+func ReviewTypeAllowed(mode, kind string) bool { return reviewTypes[mode][kind] }
+
+// Uncovered lists the acceptance criteria without evidence at the task head in one of results.
+func Uncovered(task *Task, results ...string) []string { return covered(task, results) }
+
+// Number is the numeric part of a task ID (backlog numbering follows dependency order).
+func Number(taskID string) int { return number(taskID) }
