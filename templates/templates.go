@@ -19,9 +19,10 @@ func Render(name string, vars map[string]string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	text := string(raw)
+	pairs := make([]string, 0, 2*len(vars))
 	for k, v := range vars {
-		text = strings.ReplaceAll(text, "{{"+k+"}}", v)
+		pairs = append(pairs, "{{"+k+"}}", v)
 	}
-	return text, nil
+	// one pass: a value containing {{key}} is never expanded again, whatever the map order
+	return strings.NewReplacer(pairs...).Replace(string(raw)), nil
 }

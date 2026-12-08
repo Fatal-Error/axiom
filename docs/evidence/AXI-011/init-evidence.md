@@ -26,6 +26,12 @@ Branch `axiom/m2-init`, claim provvisorio (AXI-010 in REVIEW, stesso blocco M2-I
 - `TestInitPartialFailureRollsBack`: scenario con update (backup), proposta, ricreazione e manifest; il fallimento è iniettato prima di **ogni** scrittura a turno; ogni volta il progetto resta identico allo stato iniziale, il journal è `rolled-back` e la apply successiva completa.
 - Backup e recovery automatici e manuali documentati in docs/CLI-CONTRACTS.md.
 
+## Round 2 (review DEEP M2-INIT, CHANGES_REQUESTED)
+
+- P2-1 (bloccante): `templates.Render` usava `strings.ReplaceAll` in ordine di mappa; ora `strings.NewReplacer` in una passata. Test: `TestRenderIsDeterministic` (valori simili a placeholder inseriti alla lettera, 50 render identici) e `TestInitIdempotentWithPlaceholderLikeValues` (progetto `P{{integration_branch}}{{project}}`: 10 apply successive senza scritture, albero identico).
+- P2-2 (non bloccante, corretto): `data.plan.ambiguities` riporta le ambiguità della discovery; test `TestInitPlanReportsDiscoveryAmbiguities`.
+- P3 rimanenti: docs/evidence/M2-INIT/followups.md.
+
 ## Limitazioni
 
 - Una sostituzione di una directory con un symlink tra il controllo e la scrittura (attacco locale concorrente) non è esclusa; i percorsi sono ricontrollati subito prima di ogni scrittura e il rename non scrive mai attraverso un symlink finale.

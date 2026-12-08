@@ -410,3 +410,31 @@ func TestInitNeedsExplicitInputForAmbiguities(t *testing.T) {
 		t.Fatal("templates must carry the configured integration branch")
 	}
 }
+
+// TestInitIdempotentWithPlaceholderLikeValues: a project name containing a
+// template placeholder renders the same on every run (review M2-INIT P2-1).
+func TestInitIdempotentWithPlaceholderLikeValues(t *testing.T) {
+	root := newRepo(t, "main")
+	apply(t, root, InitOptions{Project: "P{{integration_branch}}{{project}}"})
+	stable := snapshot(t, root, true)
+	for i := 0; i < 10; i++ {
+		if _, res := apply(t, root, InitOptions{}); len(res.Written) != 0 {
+			t.Fatalf("run %d rewrote %v", i+2, res.Written)
+		}
+	}
+	if d := diff(stable, snapshot(t, root, true)); len(d) != 0 {
+		t.Fatalf("repeated runs changed %v", d)
+	}
+}
+
+// TestInitPlanReportsDiscoveryAmbiguities: ambiguities the config settles
+// (several stacks in one directory, nested repositories) are shown in the plan.
+func TestInitPlanReportsDiscoveryAmbiguities(t *testing.T) {
+	root := newRepo(t, "main")
+	write(t, root, "go.mod", "x")
+	write(t, root, "package.json", "x")
+	p := plan(t, root, InitOptions{})
+	if !contains(p.Ambiguities, "several stacks in .: go, node") {
+		t.Fatalf("plan ambiguities: %v", p.Ambiguities)
+	}
+}

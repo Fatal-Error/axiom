@@ -66,6 +66,7 @@ type InitPlan struct {
 	TemplateVersion string       `json:"template_version"`
 	Actions         []FileAction `json:"actions"`
 	Conflicts       []string     `json:"conflicts"`
+	Ambiguities     []string     `json:"ambiguities"` // from discovery: decisions the config settles, to be checked
 	ManifestChanged bool         `json:"manifest_changed"`
 	manifest        *Manifest
 }
@@ -122,7 +123,8 @@ func PlanInit(dir string, opts InitOptions) (*InitPlan, error) {
 		return nil, err
 	}
 	root := d.Root
-	p := &InitPlan{Root: root, TemplateVersion: templates.Version, Actions: []FileAction{}, Conflicts: []string{}}
+	p := &InitPlan{Root: root, TemplateVersion: templates.Version, Actions: []FileAction{}, Conflicts: []string{},
+		Ambiguities: append([]string{}, d.Ambiguities...)}
 	for _, base := range []string{".axiom", ConfigPath, ManifestPath, backupRoot, proposalRoot} {
 		if reason := unsafePath(root, base); reason != "" {
 			p.Conflicts = append(p.Conflicts, base+": "+reason)

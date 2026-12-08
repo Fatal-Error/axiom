@@ -58,3 +58,21 @@ func TestRenderReplacesEveryPlaceholder(t *testing.T) {
 		t.Fatal("unknown template must fail")
 	}
 }
+
+// TestRenderIsDeterministic: values that look like placeholders are inserted
+// literally, so the output does not depend on map iteration order.
+func TestRenderIsDeterministic(t *testing.T) {
+	vars := map[string]string{"project": "P{{integration_branch}}", "integration_branch": "{{project}}"}
+	first, err := Render("AGENTS.md", vars)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(first, "# P{{integration_branch}} — Agent instructions") {
+		t.Fatalf("placeholder-like value must be inserted literally:\n%s", first[:80])
+	}
+	for i := 0; i < 50; i++ {
+		if again, _ := Render("AGENTS.md", vars); again != first {
+			t.Fatal("rendering depends on map iteration order")
+		}
+	}
+}
