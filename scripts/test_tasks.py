@@ -15,6 +15,27 @@ TOOL = REPO / "scripts" / "tasks.py"
 ENV = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
            GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid",
            GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.invalid")
+# Runs the tracker but exits (code 70) just before its Nth filesystem mutation: one interruption point per N
+CRASH = r"""
+import builtins, io, os, runpy, shutil, sys
+limit, tool, count = int(sys.argv.pop(1)), sys.argv[1], [0]
+def point(func):
+    def wrapped(*args, **kwargs):
+        count[0] += 1
+        if count[0] == limit:
+            os._exit(70)
+        return func(*args, **kwargs)
+    return wrapped
+def opener(func):
+    stop = point(func)
+    return lambda file, mode="r", *a, **k: (stop if set(mode) & set("wax+") else func)(file, mode, *a, **k)
+for name in ("replace", "rename", "unlink", "remove", "rmdir", "mkdir", "chmod"):
+    setattr(os, name, point(getattr(os, name)))
+shutil.rmtree = point(shutil.rmtree)
+builtins.open = io.open = opener(io.open)
+sys.argv = sys.argv[1:]
+runpy.run_path(tool, run_name="__main__")
+"""
 
 
 class TasksTool(unittest.TestCase):
@@ -142,6 +163,45 @@ class MicroMode(unittest.TestCase):
         (self.root / ".axiom" / "tasks.json").write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
         with open(self.root / ".axiom" / "request.md", "a", encoding="utf-8") as h:
             h.write('\nPROJ-1: add a thing.\n\n<a id="mt-001"></a>\nbuild it\n\n<a id="mt-002"></a>\nvalidate vs request\n')
+
+    def outrun_clock(self):
+        """As if many writes happened in few seconds; recorded in events.jsonl by the claim."""
+        d = self.data()
+        d["revision"] = int(time.time()) + 10 ** 6
+        (self.root / ".axiom" / "tasks.json").write_text(json.dumps(d))
+        self.micro("claim", "MT-001", "--owner", "dev")
+        return self.data()["revision"]
+
+    def floor(self, names=("tasks.json", "events.jsonl")):
+        """Highest revision still recorded in .axiom/: what the next `new` continues above."""
+        revisions = []
+        for name in names:
+            path = self.root / ".axiom" / name
+            for line in (path.read_bytes().splitlines() if path.exists() and name == "events.jsonl"
+                         else [path.read_bytes()] if path.exists() else []):
+                try:
+                    revisions.append(json.loads(line)["revision"])
+                except (ValueError, TypeError, KeyError):
+                    pass
+        return max(revisions, default=0)
+
+    def interrupted(self, check, *args):
+        """Run the tracker interrupted before each filesystem mutation in turn, from the same .axiom/;
+        check() the state every interruption leaves, then the completed run. Returns the points tried."""
+        folder, snapshot = self.root / ".axiom", Path(tempfile.mkdtemp()) / "axiom"
+        self.addCleanup(shutil.rmtree, snapshot.parent)
+        shutil.copytree(folder, snapshot, symlinks=True)
+        for limit in range(1, 200):
+            shutil.rmtree(folder)
+            shutil.copytree(snapshot, folder, symlinks=True)
+            r = subprocess.run([sys.executable, "-c", CRASH, str(limit), str(self.tool), "--root", str(self.root), *args],
+                               capture_output=True, text=True, env=ENV)
+            if r.returncode != 70:
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            check()
+            if r.returncode == 0:
+                return limit
+        self.fail("the command never completed")
 
     def claim_id(self, tid):
         return next(t for t in self.data()["tasks"] if t["id"] == tid)["claim_id"]
@@ -294,14 +354,7 @@ class MicroMode(unittest.TestCase):
 
     def test_revision_monotonic_when_previous_state_is_lost(self):
         """FM1: a work whose revision outran the clock, then lost or corrupted its tasks.json."""
-        folder = self.root / ".axiom"
-
-        def outrun_clock():  # as if many writes happened in few seconds; recorded in events.jsonl by the claim
-            d = self.data()
-            d["revision"] = int(time.time()) + 10 ** 6
-            (folder / "tasks.json").write_text(json.dumps(d))
-            self.micro("claim", "MT-001", "--owner", "dev")
-            return self.data()["revision"]
+        folder, outrun_clock = self.root / ".axiom", self.outrun_clock
 
         def assert_fenced(stale):
             self.assertGreater(self.data()["revision"], stale)
@@ -330,6 +383,64 @@ class MicroMode(unittest.TestCase):
         (folder / "events.jsonl").chmod(0)
         if not os.access(folder / "events.jsonl", os.R_OK):
             self.assertIn("cannot read .axiom/events.jsonl", self.run_tool("--micro", "new", "--cancel", "x", ok=False))
+
+    def test_interrupted_reset_keeps_revisions_monotonic(self):
+        """FM5: `new --cancel` over a malformed tasks.json, interrupted at every point, never loses the floor."""
+        folder = self.root / ".axiom"
+        self.micro("new", cas=False)
+        self.plan()
+        self.micro("approve", "--by", "u", "--summary", "ok")
+        stale = self.outrun_clock()
+        (folder / "tasks.json").write_text("{broken")
+
+        def check():
+            self.assertGreaterEqual(self.floor(), stale)
+            try:
+                json.loads((folder / "tasks.json").read_text())
+            except ValueError:  # interrupted before tasks.json was replaced: the documented recovery is a rerun
+                self.run_tool("--micro", "new", "--cancel", "rerun")
+            self.assertGreater(self.data()["revision"], stale)
+            self.assertIn(f"expected {stale}", self.run_tool("--micro", "--expect-revision", str(stale), "approve",
+                                                             "--by", "u", "--summary", "stale", ok=False))
+
+        self.assertGreater(self.interrupted(check, "--micro", "new", "--cancel", "corrupted"), 5)
+
+    def test_events_never_lag_behind_tasks_json(self):
+        """FM4: a write interrupted at every point leaves events.jsonl at or above tasks.json, and an event
+        recorded before tasks.json is not taken as a completed write: tasks.json stays authoritative."""
+        folder = self.root / ".axiom"
+        self.micro("new", cas=False)
+        self.plan()
+        self.micro("approve", "--by", "u", "--summary", "ok")
+        before = self.outrun_clock()
+
+        def check():
+            rev = self.data()["revision"]
+            self.assertIn(rev, (before, before + 1))
+            self.assertGreaterEqual(self.floor(["events.jsonl"]), rev)  # the floor if tasks.json is lost
+            self.assertIn(f"rev {rev} ", self.micro("status", cas=False))
+            self.micro("approve", "--by", "u", "--summary", "retry")  # CAS on tasks.json, not on events.jsonl
+            saved = self.data()["revision"]
+            (folder / "tasks.json").unlink()
+            self.run_tool("--micro", "new")
+            self.assertGreater(self.data()["revision"], saved)
+
+        self.assertGreater(self.interrupted(check, "--micro", "--expect-revision", str(before),
+                                            "approve", "--by", "u", "--summary", "again"), 3)
+
+    def test_events_symlink_is_never_written_through(self):
+        """FM4: a symlink planted as events.jsonl refuses the write; nothing outside .axiom/ is touched."""
+        folder, outside = self.root / ".axiom", Path(tempfile.mkdtemp()) / "victim.txt"
+        self.addCleanup(shutil.rmtree, outside.parent)
+        outside.write_text("keep\n")
+        self.micro("new", cas=False)
+        self.plan()
+        (folder / "events.jsonl").unlink()
+        os.symlink(outside, folder / "events.jsonl")
+        tasks = (folder / "tasks.json").read_bytes()
+        self.assertIn("not a regular file", self.micro("approve", "--by", "u", "--summary", "ok", ok=False))
+        self.assertEqual(outside.read_text(), "keep\n")
+        self.assertEqual((folder / "tasks.json").read_bytes(), tasks)
 
     def test_evidence_paths(self):
         self.micro("new", cas=False)

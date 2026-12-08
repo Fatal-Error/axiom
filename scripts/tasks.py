@@ -88,12 +88,17 @@ def micro_dir(root):
     return path
 
 
-def dump(path, data, mode=0o644):
+def replace_file(path, text, mode=0o644):
+    """Atomic: a temporary file in the same folder renamed over path, never written through a symlink at path."""
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tasks.", suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        handle.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        handle.write(text)
     os.chmod(tmp, mode)
     os.replace(tmp, path)
+
+
+def dump(path, data, mode=0o644):
+    replace_file(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n", mode)
 
 
 def digest(path):
@@ -118,11 +123,13 @@ class Backlog:
             fail(f"unknown task {task_id}")
         return self.tasks[task_id]
 
-    def save(self):
+    def save(self, event=None):
         errors = validate(self)
         if errors:
             fail("refusing to write an invalid state:\n  " + "\n  ".join(errors))
         self.data["revision"] += 1
+        if event:  # before tasks.json, so events.jsonl never lags behind it (FM4)
+            log_event(self.root, self.data["revision"], *event)
         dump(self.path, self.data, self.path.stat().st_mode & 0o777)
 
 
@@ -438,9 +445,13 @@ def reset(t, reason):
 
 
 def log_event(root, revision, command, message):
-    with open(micro_dir(root) / "events.jsonl", "a", encoding="utf-8") as handle:
-        handle.write(json.dumps({"at": now(), "revision": revision, "command": command, "message": message},
-                                ensure_ascii=False) + "\n")
+    """Recorded before tasks.json is replaced: an event bounds revisions (FM1), it does not prove the write
+    happened; tasks.json is authoritative. Rewritten atomically, refused if events.jsonl is not a regular file."""
+    folder = micro_dir(root)
+    lines = [line.decode("utf-8", "replace") for line in (micro_read(folder, "events.jsonl") or b"").splitlines()]
+    lines.append(json.dumps({"at": now(), "revision": revision, "command": command, "message": message},
+                            ensure_ascii=False))
+    replace_file(folder / "events.jsonl", "\n".join(lines) + "\n")
 
 
 def write(args, action):
@@ -461,9 +472,7 @@ def write(args, action):
         if errors:
             fail("invalid state before write: " + "; ".join(errors))
         message = action(b, args)
-        b.save()
-        if b.micro:
-            log_event(b.root, b.data["revision"], args.cmd, message)
+        b.save((args.cmd, message) if b.micro else None)
     print(f"{message} (rev {b.data['revision']})")
     return 0
 
@@ -734,8 +743,7 @@ def micro_new(args):
         elif evidence.exists():
             shutil.rmtree(evidence)
         evidence.mkdir()
-        for name in ("request.md", "events.jsonl"):
-            (folder / name).unlink(missing_ok=True)  # never write through a planted symlink
+        (folder / "request.md").unlink(missing_ok=True)  # never write through a planted symlink
         (folder / "request.md").write_text(MICRO_REQUEST_MD, encoding="utf-8")
         if (folder / ".gitignore").is_symlink():
             (folder / ".gitignore").unlink()
@@ -745,9 +753,9 @@ def micro_new(args):
         revision = max(floor + 1, int(time.time()))
         reason = f": {args.cancel}" if previous == "cancelled" else ""
         message = f"new Micro work (previous: {previous}{reason})"
-        (folder / "events.jsonl").write_text(json.dumps(
-            {"at": now(), "revision": revision, "command": "new", "message": message}, ensure_ascii=False) + "\n",
-            encoding="utf-8")
+        # replaced, never deleted: at every interruption point events.jsonl keeps the floor or a higher revision (FM5)
+        replace_file(folder / "events.jsonl", json.dumps(
+            {"at": now(), "revision": revision, "command": "new", "message": message}, ensure_ascii=False) + "\n")
         dump(folder / "tasks.json", micro_skeleton(root, revision))
     print(f"{message} (rev {revision})")
     return 0
