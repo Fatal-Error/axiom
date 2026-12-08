@@ -102,3 +102,10 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - `axiom detect` e `axiom init --plan|--apply` su main (728893a). Review DEEP: AXI-010 APPROVED; AXI-011 round 1 CHANGES_REQUESTED (P2-1 render non deterministico) → corretto → round 2 APPROVED. Follow-up I1–I8 in docs/evidence/M2-INIT/followups.md.
 - Incidente: il reviewer del round 2 ha eseguito `init --apply` nella radice del repository (solo file nuovi, nessun file esistente modificato); file spostati in scratchpad, stato verificato identico.
 - AXI-012 (branch `axiom/m2-dist`): build e installer pronti e testati su Linux; smoke nativa Windows (`install.ps1`) e macOS richiede il proprietario (procedura in docs/evidence/AXI-012/dist-evidence.md). Nessun push.
+
+## 2026-12-08 — AXI-012 e AXI-024 bloccati sulle macchine native del proprietario
+
+- Allineamento del tracker: claim e block di AXI-012 (rev 91–92) e l'handoff precedente erano solo su `axiom/m2-dist`; riportati su main con cherry-pick (solo tasks.json/docs, nessuna riscrittura). Regola: le scritture del tracker di un task bloccato vanno portate su main prima di cambiare branch. Alla ripresa di AXI-012 portare su `axiom/m2-dist` lo stato di main (in caso di conflitto su tasks.json vale quello di main).
+- AXI-012: distribuzione `dist/axiom-73882c7f00d2` (ignorata da Git), procedura in docs/evidence/AXI-012/dist-evidence.md.
+- AXI-024 (branch `axiom/m3-compat`): causa del crash Windows trovata (OVERLAPPED nullo) e corretta; pacchetti in `.build/native-validation/18243be40a6f/` (ignorata da Git), procedura in docs/evidence/AXI-024/native-validation.md.
+- Nessun altro task ready. Nessun push.
