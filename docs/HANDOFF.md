@@ -56,3 +56,9 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - Regola di self-hosting: un task che modifica il tracker usa la versione al proprio base_sha (`git show <base>:scripts/tasks.py | python3 - --root . <cmd>`).
 - Follow-up P3: docs/evidence/M3-MICRO/followups.md (FM1–FM4). Windows/macOS non verificati (AXI-024).
 - Prossimo passo: usare `--micro` per una funzionalità reale nel repository Axiom (dogfooding); AXI-007 e AXI-024 ready nel backlog Macro.
+
+## 2026-12-08 — Micro FM1/FM2 (dogfooding reale)
+
+- Lavorazione Micro in `.axiom/` (locale, non versionata): FM2 d4939a4, FM1 3e021df su main; backlog Macro invariato, AXI-025 resta DONE.
+- Tracker: stabile 0af1397 per i microtask che lo modificano (D009); il gate usa il tracker integrato.
+- Follow-up: docs/evidence/M3-MICRO/followups.md (FM3, FM4, FM5, FM6 aperti, P3/fuori perimetro). Nessun push.

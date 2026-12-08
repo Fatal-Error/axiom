@@ -46,3 +46,8 @@ Review: deepcheck-subagent (fresh context) DEEP CHANGES_REQUESTED (F1 gate non v
 Decisions/compat: D009; tracker governato dalla versione stabile al base_sha (git show 9a1ff1f:scripts/tasks.py | python3 -); plugin project-review-gate disattivato localmente (.claude/settings.local.json, non versionato)
 Uncommitted state: none
 Next: dogfooding reale — prossima funzionalità con `tasks.py --micro`; restano ready AXI-007 (M1) e AXI-024 (M3)
+
+### 2026-12-08 Micro FM1/FM2 — prima lavorazione Micro reale (fuori backlog Macro)
+Micro: MT-001 FM2 (d4939a4), MT-002 FM1 (3e021df) DONE integrati su main; gate MT-003 DEEP in corso; AXI-025 non riaperto
+Checks: test_tasks.py 15/15; verify.py 2/2; review STANDARD MICRO-FM fresh-context APPROVED a 3e021df
+Tracciabilità: docs/evidence/M3-MICRO/followups.md (FM1/FM2 P3→P2 risolti; nuovi P3 FM5/FM6)
