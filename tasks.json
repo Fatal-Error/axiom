@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 60,
+  "revision": 61,
   "requirements_source": "docs/AXIOM-TASKS.md",
-  "requirements_sha256": "f3baa42ea90d0bf4bb6f14067f8ec53c74c95f8d46231284dba8aa009c204e25",
+  "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
   "allowed_statuses": [
     "TODO",
@@ -64,7 +64,7 @@
     },
     {
       "id": "M3",
-      "task_count": 5
+      "task_count": 6
     },
     {
       "id": "M4",
@@ -1114,6 +1114,46 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M3-COMPAT",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-025",
+      "milestone": "M3",
+      "title": "Modalità Micro in Axiom Lite",
+      "priority": "P1",
+      "dependencies": [],
+      "specification": "docs/AXIOM-TASKS.md#axi-025",
+      "deliverable": "Modalità Micro nel tracker Lite: una sola lavorazione attiva in .axiom/ (request.md, tasks.json, events.jsonl, evidence/), esclusa da Git, senza storico; --micro, new [--cancel], approve; motore esistente riusato; Macro invariata; nessuna modifica al core Go.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-025-AC01",
+          "description": "Ciclo di vita Micro: bozza (anche vuota) attiva e non eseguibile; `approve` lega l'impronta di request e piano e richiede un gate; modifica del piano dopo l'approvazione blocca le scritture fino a nuova approvazione; `new` sotto lock, rifiutato su lavorazione attiva senza `--cancel` e con claim vivi, idempotente se interrotto; revision monotona tra lavorazioni, CAS obbligatorio e fencing `--claim` respingono agenti di lavorazioni precedenti. Test specifici e regressione Macro invariata."
+        },
+        {
+          "id": "AXI-025-AC02",
+          "description": "Evidenze non committate ammesse solo sotto `.axiom/evidence/`, SHA-256 registrato al submit e verificato a review e done; path traversal e symlink verso l'esterno respinti; comportamento Macro delle evidenze invariato."
+        },
+        {
+          "id": "AXI-025-AC03",
+          "description": "Dogfooding: ciclo Micro completo eseguito con il tracker integrato su un clone temporaneo del repository Axiom senza alterare il backlog Macro; istruzioni agenti (AGENTS.md, protocollo, template `axiom.py`) e procedura di aggiornamento dei progetti già inizializzati documentate."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Integrità dello stato del tracker, concorrenza e sicurezza dei percorsi delle evidenze",
+      "review_block": "M3-MICRO",
       "status": "TODO",
       "attempt": 0,
       "evidence": [],

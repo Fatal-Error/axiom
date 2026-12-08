@@ -316,6 +316,24 @@ Correggere e validare nativamente la compatibilità multipiattaforma del tracker
 
 **Verifica:** eseguire i test mirati indicati dai criteri sulle macchine native e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
 
+<a id="axi-025"></a>
+
+### AXI-025 — Modalità Micro in Axiom Lite
+
+**Modalità:** DEEP · **Blocco:** M3-MICRO
+
+**Dipendenze:** nessuna
+
+Estendere il tracker Lite (`scripts/tasks.py`) con una modalità Micro per singole richieste (issue tracker o utente), riusando il motore esistente senza duplicarlo (D009). Una sola lavorazione attiva per progetto in `.axiom/` (`request.md`, `tasks.json` con schema Macro, `events.jsonl`, `evidence/`), esclusa da Git per impostazione predefinita, nessuno storico. Interfacce: opzione `--micro`, comandi `new [--cancel]` e `approve`. Piano in bozza non eseguibile finché non approvato; modifiche sostanziali dopo l'approvazione richiedono nuova approvazione; validazione finale tramite gate DEEP della lavorazione. Più agenti tramite claim, lock e CAS esistenti. Nessuna modifica al core Go, nessun plugin, servizio o database; modalità Macro invariata. Durante questo task il tracker che governa la lavorazione è la versione stabile al `base_sha` del claim.
+
+**Criteri di accettazione:**
+
+- AXI-025-AC01: Ciclo di vita Micro: bozza (anche vuota) attiva e non eseguibile; `approve` lega l'impronta di request e piano e richiede un gate; modifica del piano dopo l'approvazione blocca le scritture fino a nuova approvazione; `new` sotto lock, rifiutato su lavorazione attiva senza `--cancel` e con claim vivi, idempotente se interrotto; revision monotona tra lavorazioni, CAS obbligatorio e fencing `--claim` respingono agenti di lavorazioni precedenti. Test specifici e regressione Macro invariata.
+- AXI-025-AC02: Evidenze non committate ammesse solo sotto `.axiom/evidence/`, SHA-256 registrato al submit e verificato a review e done; path traversal e symlink verso l'esterno respinti; comportamento Macro delle evidenze invariato.
+- AXI-025-AC03: Dogfooding: ciclo Micro completo eseguito con il tracker integrato su un clone temporaneo del repository Axiom senza alterare il backlog Macro; istruzioni agenti (AGENTS.md, protocollo, template `axiom.py`) e procedura di aggiornamento dei progetti già inizializzati documentate.
+
+**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review DEEP indipendente. Non dichiarare DONE in assenza di evidenza obbligatoria.
+
 ## M4 — UX terminale
 
 <a id="axi-018"></a>
