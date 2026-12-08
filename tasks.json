@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 71,
+  "revision": 72,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -458,7 +458,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M1-LIFECYCLE",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -482,8 +482,16 @@
       "head_sha": "1add00065aa620e32a3dd38b40925527bbc514a0",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T18:34:50Z",
-      "updated_at": "2026-12-08T18:37:47Z",
-      "review": null,
+      "updated_at": "2026-12-08T18:49:29Z",
+      "review": {
+        "type": "deep",
+        "block": "M1-LIFECYCLE",
+        "reviewer": "deep-reviewer-m1-lifecycle-1 (fresh-context subagent)",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "1add00065aa620e32a3dd38b40925527bbc514a0",
+        "summary": "P2 bloccanti: F1 artefatto verificato sul working tree e non sul blob all'head (symlink committato chiude il task); F2 evidenze duplicate per criterio (FAIL+PASS chiude); F3 --worktree registrato senza verifica. F4 P2 non bloccante (--head opzionale). P3 in followups.",
+        "reviewed_at": "2026-12-08T18:49:29Z"
+      },
       "blocker": null
     },
     {
@@ -509,7 +517,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M1-LIFECYCLE",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -533,7 +541,7 @@
       "head_sha": "e02ec9fa0c7bbfad17b5bc47543adb33dc527a45",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T18:37:55Z",
-      "updated_at": "2026-12-08T18:43:17Z",
+      "updated_at": "2026-12-08T18:49:29Z",
       "review": null,
       "blocker": null
     },
