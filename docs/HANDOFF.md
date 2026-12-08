@@ -72,7 +72,9 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 
 ## 2026-12-08 — Micro autonomia operativa (D010)
 
-- main: beda4ce (MT-001 3d89ed4, MT-002 beda4ce) + gate MT-003; backlog Macro invariato, tracker rev 67, ready AXI-007 e AXI-024 (M0–M3 autorizzate in `authorized_milestones`).
+- main: beda4ce (MT-001 3d89ed4, MT-002 beda4ce) + gate MT-003; backlog Macro invariato, tracker rev 67; `ready` mostra AXI-007 e AXI-024 (M0–M3 autorizzate in `authorized_milestones`).
+- **Restrizione di perimetro, in attesa del product owner: AXI-007, AXI-008 e AXI-009 esclusi dall'esecuzione autonoma.** AXI-007 ha un tentativo interrotto per stop esplicito del product owner (2026-11-29) sul branch non integrato `axiom/m1-lifecycle` (46d91fb codice, 099563b submit, 8ee4849 sospensione): era in REVIEW nel tracker di quel branch, con review indipendente CHANGES_REQUESTED mai registrata e correzioni pendenti (un test Go fallisce); su main il tracker lo mostra TODO, attempt 0. Decisione del proprietario: riprendere da `axiom/m1-lifecycle` oppure ripartire da main. Mai ripartire da zero senza quella decisione.
+- AXI-024 richiede macchine native Windows/macOS del proprietario: acquisibile solo per prepararne la verifica, poi da bloccare con condizione "esecuzione nativa del proprietario".
 - Regole: DEVELOPMENT-PROTOCOL sezione Autonomy (identica nel template). Ogni scrittura del tracker: `--expect-revision`; `submit`/`block`/`release`: `--claim` (in `status`); CONFLICT = uscita 3, rileggere e rivalutare. Self-hosting: `git show <base_sha>:scripts/tasks.py | python3 - --root . --expect-revision N [--claim ID] <cmd>`.
 - Follow-up: docs/evidence/M3-MICRO/followups.md FM16–FM18 (P3). Nessun push.
 
