@@ -1,12 +1,12 @@
 # AXI-025 — Evidenze di verifica (Modalità Micro in Axiom Lite)
 
-Commit verificato: `db2877b` (branch `axiom/m3-micro`, base `9a1ff1f`). Ambiente: Linux x86_64, Python 3, Git. Tracker che governa il task: versione stabile al base (`git show 9a1ff1f:scripts/tasks.py | python3 - --root . …`, regola D009).
+Commit verificati: `db2877b` (primo submit) e rework dopo review deepcheck-subagent CHANGES_REQUESTED (branch `axiom/m3-micro`, base `9a1ff1f`). Ambiente: Linux x86_64, Python 3, Git. Tracker che governa il task: versione stabile al base (`git show 9a1ff1f:scripts/tasks.py | python3 - --root . …`, regola D009).
 
 ## Comandi ed esiti
 
 | Comando | Exit | Esito |
 |---|---|---|
-| `python3 scripts/test_tasks.py` | 0 | 11 test OK (3 Macro esistenti + 8 Micro) |
+| `python3 scripts/test_tasks.py` | 0 | 13 test OK (3 Macro esistenti + 10 Micro) |
 | `python3 scripts/verify.py` | 0 | 2/2 PASS (tracker, selftest) |
 | `python3 scripts/tasks.py validate` | 0 | OK rev 62, Macro invariata |
 | `go test -count=1 ./...` (toolchain locale) | 0 | domain/store OK; nessun file Go modificato |
@@ -32,6 +32,15 @@ Test in `scripts/test_tasks.py`, classe `MicroMode`:
 
 - `test_generated_project_and_dogfooding_on_axiom_clone`: ciclo Micro completo (new → approve → FAST → gate DEEP con review → completed) sul progetto generato da `axiom.py init` e su un clone temporaneo del repository Axiom con il tracker committato; `tasks.json` Macro del clone byte-identico e `validate` OK.
 - Istruzioni aggiornate: `AGENTS.md` (letto da Codex, importato da `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`), `docs/DEVELOPMENT-PROTOCOL.md` (Micro mode, self-hosting), `docs/DEFINITION-OF-DONE.md`, template di `axiom.py`, `README.md` (uso e procedura di aggiornamento).
+
+## Rework dopo review (D007)
+
+- F1 (P2, bloccante): `approve` richiede che ogni gate dipenda transitivamente da tutti gli altri microtask; `done` del gate Micro rifiuta un head validato che non contiene gli `integrated_sha` degli altri. Test `test_gate_validates_the_whole_work`.
+- F2/F3 (P3): stato `.axiom/tasks.json` parsabile ma malformato recuperabile con `new --cancel`; `status` Macro non si interrompe. Test `test_malformed_micro_file_is_recoverable`.
+- F4 (P3): protocollo: modificare solo microtask TODO, rilasciare prima quelli interessati, niente modifiche manuali con agenti attivi.
+- F5 (P3): `--micro validate` mostra l'impronta del piano; `approve --fingerprint` la verifica. Test in `test_gate_validates_the_whole_work`.
+- F6 (P3): `new` rimuove un `.gitignore` symlink invece di scriverci attraverso. Test `test_malformed_micro_file_is_recoverable`.
+- F7 (P3): README `new` con `--expect-revision`, messaggio validate in bozza corretto, `claim=` visibile in `--micro status`, `--claim` rifiutato sui comandi multi-task.
 
 ## Limitazioni
 

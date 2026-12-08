@@ -356,8 +356,10 @@ def cmd_validate(b, args):
     for e in errors:
         print(f"ERROR {e}")
     if not errors:
-        print(f"OK rev {b.data['revision']}: {len(b.tasks)} tasks, graph acyclic, requirements sha256 match, policy invariants hold"
-              + (f" | micro {micro_state(b.data)}" if b.micro else ""))
+        baseline = "approval fingerprint not set (draft)" if b.micro and not b.data["authorized_milestones"] else \
+            "requirements sha256 match"
+        print(f"OK rev {b.data['revision']}: {len(b.tasks)} tasks, graph acyclic, {baseline}, policy invariants hold"
+              + (f" | micro {micro_state(b.data)} fingerprint {fingerprint(b)[:12]}" if b.micro else ""))
     return 1 if errors else 0
 
 
@@ -371,7 +373,8 @@ def cmd_status(b, args):
     for t in tasks:
         if t["status"] in ACTIVE + ("BLOCKED",):
             print(f"{t['status']:11} {t['id']} {t.get('execution_mode')} block={t.get('review_block')} owner={t['owner']}"
-                  + (f" blocker={t['blocker'].get('reason')}" if t.get("blocker") else ""))
+                  + (f" blocker={t['blocker'].get('reason')}" if t.get("blocker") else "")
+                  + (f" claim={t['claim_id']}" if b.micro else ""))
     for kind, t in ready(b)[:5]:
         print(f"{kind:11} {t['id']} {t['execution_mode']} block={t['review_block']} {t['title']}")
     if b.micro:
@@ -380,7 +383,7 @@ def cmd_status(b, args):
         try:
             m = Backlog(b.root, micro=True)
             print(f"micro {micro_state(m.data)} rev {m.data['revision']} (see `tasks.py --micro status`)")
-        except (SystemExit, ValueError, KeyError, OSError):
+        except (SystemExit, Exception):  # a broken Micro file must never break Macro status
             print("micro unreadable .axiom/tasks.json (see `tasks.py --micro status`)")
     return 0
 
@@ -448,6 +451,8 @@ def write(args, action):
         if args.expect_revision is not None and args.expect_revision != b.data["revision"]:
             fail(f"revision is {b.data['revision']}, expected {args.expect_revision}")
         tid = getattr(args, "id", None)
+        if args.claim is not None and not tid:
+            fail(f"--claim applies to single-task commands, not {args.cmd}")
         if tid and (args.claim is not None or (args.micro and args.cmd in OWNER_COMMANDS)):
             if args.claim is None or args.claim != b.task(tid).get("claim_id"):
                 fail(f"{tid}: --claim does not match the live claim (stale or missing)")
@@ -563,6 +568,11 @@ def do_done(b, args):
         if covered(t, ("PASS",)):
             fail(f"{tid}: no PASS evidence for {covered(t, ('PASS',))}")
         check_evidence(args.root, t)
+        if b.micro and t["id"] in b.policy["gates"].values():
+            stale = [o["id"] for o in b.data["tasks"] if o["milestone"] == t["milestone"] and o["id"] != tid
+                     and o.get("integrated_sha") and not is_ancestor(args.root, o["integrated_sha"], t["head_sha"])]
+            if stale:
+                fail(f"{tid}: validated head {t['head_sha'][:12]} does not contain {stale}; resubmit the gate")
         if t["id"] in b.policy["gates"].values():
             busy = [o["id"] for o in b.data["tasks"]
                     if o["milestone"] == t["milestone"] and o["id"] != tid and o["status"] != "DONE"]
@@ -603,10 +613,30 @@ def make_reset(expected):
     return action
 
 
+def ancestors(b, tid):
+    seen, stack = set(), list(b.tasks[tid]["dependencies"])
+    while stack:
+        dep = stack.pop()
+        if dep not in seen and dep in b.tasks:
+            seen.add(dep)
+            stack.extend(b.tasks[dep]["dependencies"])
+    return seen
+
+
 def do_approve(b, args):
     d = b.data
     if not d["tasks"] or any(m["id"] not in b.policy["gates"] for m in d["milestones"]):
         fail("approve needs microtasks and, per milestone, a DEEP gate validating the result against the request")
+    for m in d["milestones"]:
+        gate = b.policy["gates"][m["id"]]
+        if gate not in b.tasks:
+            fail(f"gate {gate} is not a microtask")
+        # the final validation must review a head that already contains every other microtask
+        missing = sorted({t["id"] for t in d["tasks"] if t["milestone"] == m["id"]} - {gate} - ancestors(b, gate))
+        if missing:
+            fail(f"gate {gate} must depend (directly or transitively) on every other microtask: missing {missing}")
+    if args.fingerprint and not fingerprint(b).startswith(args.fingerprint):
+        fail("the plan on disk differs from the one the user approved (fingerprint mismatch)")
     d["authorized_milestones"] = [m["id"] for m in d["milestones"]]
     d["requirements_sha256"] = fingerprint(b)
     return f"plan approved by {args.by}: {args.summary} (fingerprint {d['requirements_sha256'][:12]})"
@@ -643,19 +673,19 @@ def micro_new(args):
         revision, previous = 0, "none"
         if (folder / "tasks.json").exists():
             try:
-                old = Backlog(root, micro=True)
-            except (ValueError, KeyError, SystemExit):  # hand-edited draft broken beyond reading: only an explicit cancel resets it
-                old = None
+                old = Backlog(root, micro=True).data
+                revision, state = int(old["revision"]), micro_state(old)
+                live = [t["id"] for t in old["tasks"] if t["status"] in ACTIVE + ("BLOCKED",)]
+            except (SystemExit, Exception):  # hand-edited draft broken beyond reading: only an explicit cancel resets it
                 if not args.cancel:
                     fail("unreadable .axiom/tasks.json: fix it or use `--micro new --cancel REASON`")
-            if old:
-                revision = old.data["revision"]
+                revision, state = 0, None
+            if state:
                 if args.expect_revision != revision:
                     fail(f"revision is {revision}, expected {args.expect_revision} (--expect-revision is required)")
-                completed = micro_state(old.data) == "completed"
+                completed = state == "completed"
                 if not completed and not args.cancel:
-                    fail(f"Micro work still active ({micro_state(old.data)}): complete it or use `--micro new --cancel REASON`")
-                live = [t["id"] for t in old.data["tasks"] if t["status"] in ACTIVE + ("BLOCKED",)]
+                    fail(f"Micro work still active ({state}): complete it or use `--micro new --cancel REASON`")
                 if live:
                     fail(f"live claims on {live}: release IN_PROGRESS, block then unblock REVIEW, unblock BLOCKED first")
                 previous = "completed" if completed else "cancelled"
@@ -670,6 +700,8 @@ def micro_new(args):
         for name in ("request.md", "events.jsonl"):
             (folder / name).unlink(missing_ok=True)  # never write through a planted symlink
         (folder / "request.md").write_text(MICRO_REQUEST_MD, encoding="utf-8")
+        if (folder / ".gitignore").is_symlink():
+            (folder / ".gitignore").unlink()
         if not (folder / ".gitignore").exists():
             (folder / ".gitignore").write_text(MICRO_GITIGNORE, encoding="utf-8")
         # revisions never repeat across works, so a stale --expect-revision cannot match the next one
@@ -729,6 +761,7 @@ def main(argv=None):
     s = sub.add_parser("approve", help="--micro: record the user's approval of the current plan")
     s.add_argument("--by", required=True, help="who approved")
     s.add_argument("--summary", required=True)
+    s.add_argument("--fingerprint", help="prefix shown by `--micro validate` for the plan the user approved")
     args = p.parse_args(argv)
     if args.cmd in ("new", "approve") and not args.micro:
         fail(f"{args.cmd} requires --micro")

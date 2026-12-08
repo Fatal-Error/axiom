@@ -156,10 +156,10 @@ The generated verification script initially validates the tracker. Extend it wit
 For one request from an issue tracker or from the user, without editing the backlog, add `--micro`. The agent writes a plan, you approve it, and then the same tracker rules apply. The current work lives in `.axiom/`, is ignored by Git and keeps no history.
 
 ```bash
-python3 scripts/tasks.py --micro new                      # draft; refused while another work is active
+python3 scripts/tasks.py --micro new                      # draft; later works: --micro --expect-revision N new
 # agent: request + microtasks in .axiom/request.md and .axiom/tasks.json, final DEEP gate
-python3 scripts/tasks.py --micro validate
-python3 scripts/tasks.py --micro --expect-revision N approve --by you --summary "plan ok"   # after your approval
+python3 scripts/tasks.py --micro validate                 # prints the plan fingerprint F
+python3 scripts/tasks.py --micro --expect-revision N approve --by you --summary "plan ok" --fingerprint F   # after your approval of plan F
 python3 scripts/tasks.py --micro status                   # resume after a closed session
 ```
 
