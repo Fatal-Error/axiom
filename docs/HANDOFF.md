@@ -78,3 +78,8 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - Regole: DEVELOPMENT-PROTOCOL sezione Autonomy (identica nel template). Ogni scrittura del tracker: `--expect-revision`; `submit`/`block`/`release`: `--claim` (in `status`); CONFLICT = uscita 3, rileggere e rivalutare. Self-hosting: `git show <base_sha>:scripts/tasks.py | python3 - --root . --expect-revision N [--claim ID] <cmd>`.
 - Follow-up: docs/evidence/M3-MICRO/followups.md FM16–FM18 (P3). Nessun push.
 
+
+## 2026-12-08 — Ripresa AXI-007 autorizzata (product owner)
+
+- Restrizione di perimetro su AXI-007, AXI-008 e AXI-009 **rimossa** dal product owner: tornano nell'esecuzione autonoma (criteri di accettazione e dipendenze invariati; `authorized_milestones` invariato).
+- Decisione del proprietario sul tentativo interrotto: riprendere il lavoro di `axiom/m1-lifecycle` se tecnicamente valido. Il branch originale è conservato come `axiom/m1-lifecycle-suspended` (8ee4849) fino a recupero verificato.
