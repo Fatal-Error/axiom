@@ -267,6 +267,30 @@ class MicroMode(unittest.TestCase):
         self.run_tool("--micro", "new", "--cancel", "draft unreadable")
         self.assertIn("micro draft", self.micro("validate", cas=False))
 
+    def test_unreadable_live_work_is_never_reset(self):
+        """FM2: an access error is not a malformed file; even --cancel must not wipe a live work."""
+        self.micro("new", cas=False)
+        self.plan()
+        self.micro("approve", "--by", "user", "--summary", "ok")
+        self.micro("claim", "MT-001", "--owner", "dev")
+        self.evidence("kept.md")
+        folder, rev = self.root / ".axiom", self.data()["revision"]
+        before = {p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+        (folder / "tasks.json").chmod(0)
+        try:
+            (folder / "tasks.json").read_bytes()
+            self.skipTest("file permissions not enforced (root or platform)")
+        except PermissionError:
+            pass
+        for args in (("new",), ("new", "--cancel", "x"), ("--expect-revision", str(rev), "new", "--cancel", "x")):
+            self.assertIn("cannot read .axiom/tasks.json", self.run_tool("--micro", *args, ok=False))
+        (folder / "tasks.json").chmod(0o644)
+        self.assertEqual({p: p.read_bytes() for p in folder.rglob("*") if p.is_file()}, before)
+        self.assertEqual(self.data()["tasks"][0]["status"], "IN_PROGRESS")
+        (folder / "tasks.json").unlink()
+        os.symlink(folder / "elsewhere.json", folder / "tasks.json")  # not a regular file: refused, not "absent"
+        self.assertIn("not a regular file", self.run_tool("--micro", "new", "--cancel", "x", ok=False))
+
     def test_evidence_paths(self):
         self.micro("new", cas=False)
         self.plan()

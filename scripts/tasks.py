@@ -18,6 +18,7 @@ import hashlib
 import json
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -664,6 +665,20 @@ def micro_skeleton(root, revision):
     }
 
 
+def micro_read(folder, name):
+    """Bytes of a file of the previous work, None if absent. Access errors stop `new`: a work it
+    cannot read may be live, so it is never reset, not even with --cancel (FM2)."""
+    path = folder / name
+    try:
+        if not stat.S_ISREG(path.lstat().st_mode):
+            fail(f".axiom/{name} is not a regular file: inspect it, remove it and retry")
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        fail(f"cannot read .axiom/{name} ({error}): fix access and retry; `new` never resets what it cannot read")
+
+
 def micro_new(args):
     """Start the next Micro work. tasks.json is replaced last, so an interrupted reset is finished by rerunning it."""
     root = Path(args.root).resolve()
@@ -671,12 +686,12 @@ def micro_new(args):
     folder.mkdir(exist_ok=True)
     with locked(root):
         revision, previous = 0, "none"
-        if (folder / "tasks.json").exists():
+        if micro_read(folder, "tasks.json") is not None:
             try:
                 old = Backlog(root, micro=True).data
                 revision, state = int(old["revision"]), micro_state(old)
                 live = [t["id"] for t in old["tasks"] if t["status"] in ACTIVE + ("BLOCKED",)]
-            except (SystemExit, Exception):  # hand-edited draft broken beyond reading: only an explicit cancel resets it
+            except (SystemExit, ValueError, TypeError, KeyError, AttributeError):  # malformed: only --cancel resets it
                 if not args.cancel:
                     fail("unreadable .axiom/tasks.json: fix it or use `--micro new --cancel REASON`")
                 revision, state = 0, None
