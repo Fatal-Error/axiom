@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 79,
+  "revision": 80,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -604,8 +604,16 @@
       "head_sha": "ff53d8eb0cc6680c08e7edf99e5715d67e92667d",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T18:56:59Z",
-      "updated_at": "2026-12-08T19:01:56Z",
-      "review": null,
+      "updated_at": "2026-12-08T19:08:33Z",
+      "review": {
+        "type": "deep",
+        "block": "M1-GATE",
+        "reviewer": "deep-gate-reviewer-m1-1 (fresh-context subagent)",
+        "result": "APPROVED",
+        "head_sha": "ff53d8eb0cc6680c08e7edf99e5715d67e92667d",
+        "summary": "Gate M1: parità e migrazione verificate anche con replay e validazione differenziale (39 mutazioni); audit AXI-004..008 coerente (review=head, codice integrato = approvato). P2 non bloccante: AXI-005-AC02 FAIL+PASS allo stesso head (D008) da gestire nella migrazione; P3 in followups M1-GATE.",
+        "reviewed_at": "2026-12-08T19:08:33Z"
+      },
       "blocker": null
     },
     {
