@@ -3,7 +3,6 @@ package lifecycle
 import (
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
@@ -74,29 +73,27 @@ func deref(s *string) string {
 	return *s
 }
 
-// committedArtifact checks that artifact is a relative path, really inside root
-// (symlinks resolved), an existing file, and committed at head.
+// committedArtifact checks the artifact in the committed tree, never the work
+// tree: a relative path that stays inside the repository and names a regular
+// file blob at head (not a symlink, directory or submodule).
 func committedArtifact(root, head, artifact string) error {
-	if artifact == "" || filepath.IsAbs(artifact) {
-		return failf(KindInput, "invalid evidence artifact %q", artifact)
+	clean := filepath.ToSlash(filepath.Clean(artifact))
+	if artifact == "" || filepath.IsAbs(artifact) || strings.HasPrefix(artifact, "/") ||
+		clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
+		return failf(KindInput, "invalid evidence artifact %q (relative path inside the repository required)", artifact)
 	}
-	realRoot, err := filepath.EvalSymlinks(root)
+	out, err := store.GitOut(root, "ls-tree", "-z", head, "--", clean)
 	if err != nil {
-		return failf(KindInput, "cannot resolve root: %v", err)
+		return failf(KindGit, "cannot read tree of %s: %v", short(head), err)
 	}
-	real, err := filepath.EvalSymlinks(filepath.Join(root, artifact))
-	if err != nil {
-		return failf(KindInput, "invalid evidence artifact %q: %v", artifact, err)
-	}
-	rel, err := filepath.Rel(realRoot, real)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return failf(KindInput, "evidence artifact %q escapes the repository", artifact)
-	}
-	if info, err := os.Stat(real); err != nil || !info.Mode().IsRegular() {
-		return failf(KindInput, "evidence artifact %q is not a file", artifact)
-	}
-	if _, err := store.GitOut(root, "cat-file", "-e", head+":"+filepath.ToSlash(rel)); err != nil {
+	entry := strings.TrimRight(out, "\x00")
+	if entry == "" {
 		return failf(KindGate, "evidence artifact %q not committed at submitted head %s", artifact, short(head))
+	}
+	meta, path, _ := strings.Cut(entry, "\t")
+	fields := strings.Fields(meta)
+	if path != clean || len(fields) != 3 || fields[1] != "blob" || (fields[0] != "100644" && fields[0] != "100755") {
+		return failf(KindInput, "evidence artifact %q is not a regular file at %s (symlink, directory or submodule)", artifact, short(head))
 	}
 	return nil
 }
@@ -168,7 +165,13 @@ func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expect
 			acs[ac.ID] = true
 		}
 		recorded := []domain.Evidence{}
+		seen := map[string]bool{}
 		for _, e := range evidence {
+			if seen[e.AcceptanceID] {
+				// one result per criterion: a FAIL must not be outvoted by a PASS on the same criterion
+				return failf(KindInput, "duplicate evidence for %s", e.AcceptanceID)
+			}
+			seen[e.AcceptanceID] = true
 			if !acs[e.AcceptanceID] || (e.Result != "PASS" && e.Result != "FAIL" && e.Result != "NOT_RUN") {
 				return failf(KindInput, "bad evidence %s %s", e.AcceptanceID, e.Result)
 			}

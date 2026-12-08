@@ -204,7 +204,10 @@ func TestSubmitRejectsInvalidEvidenceAndHeads(t *testing.T) {
 		{"uncommitted artifact", claim, head, []EvidenceInput{{"AXI-001-AC01", "uncommitted.md", "PASS"}}, KindGate, false},
 		{"absolute artifact", claim, head, []EvidenceInput{{"AXI-001-AC01", outside, "PASS"}}, KindInput, false},
 		{"escaping artifact", claim, head, []EvidenceInput{{"AXI-001-AC01", "../outside.md", "PASS"}}, KindInput, false},
-		{"symlink escape", claim, head, []EvidenceInput{{"AXI-001-AC01", "link.md", "PASS"}}, KindInput, false},
+		{"uncommitted symlink", claim, head, []EvidenceInput{{"AXI-001-AC01", "link.md", "PASS"}}, KindGate, false},
+		{"duplicate criterion", claim, head, []EvidenceInput{{"AXI-001-AC01", "docs/evidence/AXI-001.md", "FAIL"}, {"AXI-001-AC01", "docs/evidence/AXI-001.md", "PASS"}}, KindInput, false},
+		{"directory artifact", claim, head, []EvidenceInput{{"AXI-001-AC01", "docs/evidence", "PASS"}}, KindInput, false},
+		{"lexical escape inside", claim, head, []EvidenceInput{{"AXI-001-AC01", "docs/../../outside.md", "PASS"}}, KindInput, false},
 		{"unknown criterion", claim, head, []EvidenceInput{{"AXI-009-AC01", "docs/evidence/AXI-001.md", "PASS"}}, KindInput, false},
 		{"bad result", claim, head, []EvidenceInput{{"AXI-001-AC01", "docs/evidence/AXI-001.md", "OK"}}, KindInput, false},
 		{"missing criterion", claim, head, nil, KindGate, false},
@@ -224,13 +227,35 @@ func TestSubmitRejectsInvalidEvidenceAndHeads(t *testing.T) {
 			t.Fatalf("%s: state must be unchanged, got %s", c.name, task.Status)
 		}
 	}
+	// A symlink committed at the head is refused even when the work tree holds a
+	// regular file at that path: only the committed blob counts.
+	if err := os.Symlink(outside, filepath.Join(root, "docs/evidence/link.md")); err != nil {
+		t.Fatal(err)
+	}
+	gitRun(t, root, "add", "docs/evidence/link.md")
+	gitRun(t, root, "commit", "-q", "-m", "symlink evidence")
+	symHead := gitRun(t, root, "rev-parse", "HEAD")
+	if err := os.Remove(filepath.Join(root, "docs/evidence/link.md")); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, root, "docs/evidence/link.md", "looks fine")
+	_, _, err := Submit(root, "AXI-001", claim, symHead, []EvidenceInput{{"AXI-001-AC01", "docs/evidence/link.md", "PASS"}}, rev(t, root))
+	wantKind(t, err, KindInput, "committed symlink artifact")
+	// An artifact checked against another head: the work tree file is irrelevant.
+	_, _, err = Submit(root, "AXI-001", claim, gitRun(t, root, "rev-parse", "HEAD~1"), []EvidenceInput{{"AXI-001-AC01", "docs/evidence/link.md", "PASS"}}, rev(t, root))
+	wantKind(t, err, KindGate, "artifact absent at the submitted head")
+	if err := os.Remove(filepath.Join(root, "docs/evidence/link.md")); err != nil {
+		t.Fatal(err)
+	}
+	gitRun(t, root, "checkout", "--", "docs/evidence/link.md")
+
 	// A head that does not descend from the claim base is refused.
 	gitRun(t, root, "stash", "-q", "-u")
 	gitRun(t, root, "checkout", "-q", "--orphan", "side")
 	side := work(t, root, "AXI-001", "side")
 	gitRun(t, root, "checkout", "-q", "main")
 	gitRun(t, root, "stash", "pop", "-q")
-	_, _, err := Submit(root, "AXI-001", claim, side, pass("AXI-001"), rev(t, root))
+	_, _, err = Submit(root, "AXI-001", claim, side, pass("AXI-001"), rev(t, root))
 	wantKind(t, err, KindGit, "non-descendant head")
 	// Submit on a task that is not IN_PROGRESS is an illegal transition.
 	if _, _, err := Submit(root, "AXI-002", "x", head, pass("AXI-002"), rev(t, root)); err == nil {
@@ -309,13 +334,12 @@ func TestDoneRejectsStaleOrInvalidClosure(t *testing.T) {
 	_, err = Done(root, []string{"AXI-001"}, other, "", rev(t, root))
 	wantKind(t, err, KindGit, "integrated SHA off the branch")
 
-	// Evidence artifact removed after review: an invalid artifact does not close.
-	if err := os.Remove(filepath.Join(root, "docs/evidence/AXI-001.md")); err != nil {
-		t.Fatal(err)
-	}
+	// The artifact is re-checked at done against the committed tree: a tracker
+	// whose evidence names a path absent at the head does not close.
+	setTaskState(t, root, "AXI-001", func(task *domain.Task) { task.Evidence[0].Artifact = "docs/evidence/missing.md" })
 	_, err = Done(root, []string{"AXI-001"}, "HEAD", "", rev(t, root))
-	wantKind(t, err, KindInput, "done with missing artifact")
-	gitRun(t, root, "checkout", "--", "docs/evidence/AXI-001.md")
+	wantKind(t, err, KindGate, "done with an artifact absent at the head")
+	setTaskState(t, root, "AXI-001", func(task *domain.Task) { task.Evidence[0].Artifact = "docs/evidence/AXI-001.md" })
 
 	if task := loadTask(t, root, "AXI-001"); task.Status != "REVIEW" {
 		t.Fatalf("rejected closures must leave REVIEW, got %s", task.Status)

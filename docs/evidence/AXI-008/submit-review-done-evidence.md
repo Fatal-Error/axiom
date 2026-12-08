@@ -31,7 +31,7 @@ Dopo lo smoke `python3 scripts/tasks.py validate` sul clone: OK rev 71 (lo stato
 
 - `TestSubmitRejectsInvalidEvidenceAndHeads`: artefatto non committato all'head (5), assoluto, `../`, symlink fuori dal repository, criterio sconosciuto, risultato non ammesso (2), criterio senza evidenza (5), head sconosciuto o non discendente dal base del claim (4), claim obsoleto (3); stato invariato a ogni rifiuto.
 - `TestReviewRejectsOwnerWrongHeadAndType`: owner come reviewer, head revisionato diverso, tipo `self` per STANDARD (5); risultato non ammesso (2); task non in REVIEW; nessuna review registrata.
-- `TestDoneRejectsStaleOrInvalidClosure`: review assente; approvazione superata dal rework e nuovo submit; evidenza FAIL anche se approvata; SHA integrato senza l'head; branch diverso da quello di integrazione; SHA integrato fuori dal branch; artefatto rimosso dopo la review. Ogni rifiuto lascia REVIEW; poi la chiusura valida riesce.
+- `TestDoneRejectsStaleOrInvalidClosure`: review assente; approvazione superata dal rework e nuovo submit; evidenza FAIL anche se approvata; SHA integrato senza l'head; branch diverso da quello di integrazione; SHA integrato fuori dal branch; (round 2) evidenza su percorso assente all'head. Ogni rifiuto lascia REVIEW; poi la chiusura valida riesce.
 
 ## AC02 — rework transitivo, gate completo, dipendenze e integrazione con repo temporanei
 
@@ -39,6 +39,12 @@ Dopo lo smoke `python3 scripts/tasks.py validate` sul clone: OK rev 71 (lo stato
 - `TestGateRequiresCompleteMilestone`: il gate DEEP rifiuta review `block`; con AXI-003 non finito il done del gate è respinto e nomina il task.
 - `TestSubmitReviewDoneFullCycle`: claim→submit→review→done, `integrated_sha` registrato, HEAD invariato (nessuna mutazione Git).
 - Tutti i test usano repository Git temporanei (`t.TempDir`), nessuna credenziale.
+
+## Round 2 (dopo review DEEP CHANGES_REQUESTED, F1 e F2)
+
+- F1: l'artefatto è verificato nell'albero committato all'head (`git ls-tree -z`, solo blob 100644/100755), a submit e a done; il working tree non conta. Nuovi casi in `TestSubmitRejectsInvalidEvidenceAndHeads`: symlink committato con file regolare nel working tree (2), artefatto assente all'head dichiarato (5), directory (2), `docs/../../outside.md` (2). `TestDoneRejectsStaleOrInvalidClosure`: evidenza che nomina un percorso assente all'head non chiude (5).
+- F2: evidenza duplicata per lo stesso criterio respinta (2), caso FAIL+PASS.
+- Comandi: `gofmt -l cmd internal` nessun file; `go vet ./...` exit 0; `go test -race -count=2 ./...` exit 0; `python3 scripts/verify.py` 2/2 PASS.
 
 ## Limitazioni
 
