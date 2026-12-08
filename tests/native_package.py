@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Build a native validation package: the Go test binaries of every package,
+cross-compiled for one platform and bound to the exact source commit.
+
+    python3 tests/native_package.py --goos windows --goarch amd64 --out DIR
+
+The owner runs it on the native machine against a clean checkout of the same
+commit (tests read repository files such as tasks.json and docs/):
+    Windows: powershell -NoProfile -ExecutionPolicy Bypass -File DIR\\run-native.ps1 -RepoRoot C:\\path\\to\\axiom
+    macOS:   sh DIR/run-native.sh /path/to/axiom
+and returns DIR/results/ (report.json and one log per package). AXI-024.
+"""
+import argparse, hashlib, json, os, shutil, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PLATFORMS = {("windows", "amd64"), ("windows", "arm64"), ("darwin", "amd64"), ("darwin", "arm64"),
+             ("linux", "amd64"), ("linux", "arm64")}  # linux: self-test of the runner
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--goos", required=True)
+    ap.add_argument("--goarch", required=True)
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    if (a.goos, a.goarch) not in PLATFORMS:
+        sys.exit(f"ERROR: unsupported platform {a.goos}/{a.goarch}")
+    if git("status", "--porcelain", "--untracked-files=no"):
+        sys.exit("ERROR: tracked changes present: the package must be bound to an exact commit")
+    out = Path(a.out).resolve()
+    if out.exists():
+        sys.exit(f"ERROR: {out} already exists")
+    go = ROOT / ".build" / "toolchain" / "go" / "bin" / "go"
+    go = str(go) if go.exists() else (shutil.which("go") or sys.exit("ERROR: Go toolchain not found"))
+    env = dict(os.environ, GOOS=a.goos, GOARCH=a.goarch, CGO_ENABLED="0", GOTOOLCHAIN="local", GOFLAGS="-mod=readonly")
+    listing = subprocess.run([go, "list", "-f", "{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}} {{.Dir}}{{end}}", "./..."],
+                             cwd=ROOT, env=env, capture_output=True, text=True, check=True).stdout.split("\n")
+    exe = ".exe" if a.goos == "windows" else ""
+    (out / "bin").mkdir(parents=True)
+    binaries = []
+    for line in filter(None, listing):
+        pkg, pkgdir = line.split(" ", 1)
+        rel_dir = Path(pkgdir).relative_to(ROOT).as_posix()
+        name = pkg.replace("/", "-") + ".test" + exe
+        subprocess.run([go, "test", "-c", "-o", str(out / "bin" / name), "./" + rel_dir], cwd=ROOT, env=env, check=True)
+        data = (out / "bin" / name).read_bytes()
+        binaries.append({"package": pkg, "dir": rel_dir, "path": "bin/" + name, "sha256": hashlib.sha256(data).hexdigest()})
+    version = subprocess.run([go, "env", "GOVERSION"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    manifest = {"task": "AXI-024", "source_commit": git("rev-parse", "HEAD"), "source_tree": git("rev-parse", "HEAD^{tree}"),
+                "go": version, "goos": a.goos, "goarch": a.goarch, "binaries": binaries}
+    (out / "manifest.json").write_bytes((json.dumps(manifest, indent=2) + "\n").encode())
+    # the same list as tab-separated text, for the POSIX runner (no JSON parser needed)
+    tsv = "".join(f"{b['dir']}\t{b['path']}\t{b['sha256']}\n" for b in binaries)
+    (out / "binaries.tsv").write_bytes(f"source_commit\t{manifest['source_commit']}\n{tsv}".encode())
+    runner = "run-native.ps1" if a.goos == "windows" else "run-native.sh"
+    shutil.copy2(ROOT / "tests" / "native" / runner, out / runner)
+    print(f"{out}: {len(binaries)} test binaries for {a.goos}/{a.goarch} at {manifest['source_commit'][:12]}")
+
+
+if __name__ == "__main__":
+    main()
