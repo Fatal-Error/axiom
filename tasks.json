@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 85,
+  "revision": 87,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -663,8 +663,16 @@
       "head_sha": "a606101c9600ea8529509bba9c8390bf0fd6c4d8",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T19:09:56Z",
-      "updated_at": "2026-12-08T19:14:04Z",
-      "review": null,
+      "updated_at": "2026-12-08T19:25:44Z",
+      "review": {
+        "type": "deep",
+        "block": "M2-INIT",
+        "reviewer": "deep-reviewer-m2-init-1 (fresh-context subagent)",
+        "result": "APPROVED",
+        "head_sha": "a606101c9600ea8529509bba9c8390bf0fd6c4d8",
+        "summary": "AC01/AC02 verificati (detection per soli nomi, trap fsmonitor con controllo positivo); P3 in followups M2-INIT.",
+        "reviewed_at": "2026-12-08T19:25:44Z"
+      },
       "blocker": null
     },
     {
@@ -690,7 +698,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M2-INIT",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -714,8 +722,16 @@
       "head_sha": "f3d7dfc45ed19be8c7fedf13b441f746308c091b",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T19:14:04Z",
-      "updated_at": "2026-12-08T19:20:16Z",
-      "review": null,
+      "updated_at": "2026-12-08T19:25:44Z",
+      "review": {
+        "type": "deep",
+        "block": "M2-INIT",
+        "reviewer": "deep-reviewer-m2-init-1 (fresh-context subagent)",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "f3d7dfc45ed19be8c7fedf13b441f746308c091b",
+        "summary": "P2-1 bloccante: Render dei template dipende dall'ordine della mappa (progetto con {{...}} rende init non idempotente). P2-2 non bloccante: ambiguità della discovery assenti dal plan di init. P3 in followups.",
+        "reviewed_at": "2026-12-08T19:25:44Z"
+      },
       "blocker": null
     },
     {
