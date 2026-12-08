@@ -1,36 +1,48 @@
 # AXI-007 — Claim e transizioni operative — evidenza
 
-Data: 2026-11-29 · Branch: axiom/m1-lifecycle · Base: b39b884 (AXI-006 DONE)
+Branch `axiom/m1-lifecycle` (ripreso da main 2f6daeb). Tentativo 1 (2026-11-29) interrotto per stop del product owner, conservato in `axiom/m1-lifecycle-suspended` (46d91fb codice, 099563b submit, 8ee4849 sospensione).
 
-## Comandi eseguiti e esito
+## Recupero (2026-12-08)
+
+- Scelta: recupero del codice, non ripartenza da zero. Da b39b884 (base del tentativo) a main nessun file Go è cambiato (solo `scripts/`), quindi `cmd/axiom/main.go`, `internal/lifecycle/`, `internal/store/lock.go` di 8ee4849 si applicano senza conflitti.
+- Scartati: `tasks.json` del branch (rev 64, obsoleto rispetto a main rev 67, scritto dal motore Go con riordino di `review_policy`) e `docs/HANDOFF.md` del branch (superato). Il claim è stato rifatto su main con il tracker vigente (rev 68).
+- Review del tentativo 1 (Carson, fresh context, CHANGES_REQUESTED, mai registrata nel tracker): P2-1 worktree refusal exit 1 → exit 4 (già corretto in 8ee4849, verificato); P2-2 claim su HEAD staccato → rifiutato (8ee4849, verificato); P2-3 guard dipendenti end-to-end → test reopen falliva per fixture DONE senza review, corretto. P3 in `docs/evidence/M1-LIFECYCLE/followups.md`.
+- Correzione aggiuntiva (AC01 "claim obsoleti respinti"): nel tentativo 1 `block`/`release` non verificavano il `claim_id`. Ora richiedono `--claim` uguale al claim vivo (parità con `scripts/tasks.py`, D010); `--expect-revision` obbligatorio per ogni scrittura Go; lock occupato e claim obsoleto → exit 3.
+
+## Comandi eseguiti (Linux x86_64, Go 1.27.4 locale, GOTOOLCHAIN=local GOFLAGS=-mod=readonly)
 
 | Comando | Esito |
 |---|---|
-| `go build ./...` + `go vet ./...` | exit 0 |
-| `go test -race ./internal/lifecycle/ -v` | PASS (7 test) |
-| `go test -race ./...` | PASS (domain + store + lifecycle) |
-| `axiom claim AXI-007 --owner coordinator` | exit 0, envelope JSON schema_version=1; status IN_PROGRESS; attempt 2 (primo tentativo archiviato in previous_attempts — history preservata) |
+| `gofmt -l cmd internal` | nessun file |
+| `go vet ./...` | exit 0 |
+| `go test -race -count=2 ./...` | exit 0 (domain, lifecycle, store) |
+| `python3 scripts/verify.py` | 2/2 PASS |
+| Smoke CLI su clone temporaneo (binario `go build ./cmd/axiom`) | vedi tabella |
 
-## Test (internal/lifecycle/lifecycle_test.go)
+| Caso | Exit |
+|---|---|
+| claim senza `--expect-revision` | 2 |
+| claim con revisione obsoleta | 3 |
+| claim valido | 0 |
+| block senza `--claim` | 2 |
+| block con claim errato | 3 |
+| release con claim vivo | 0 |
+| reopen su task non DONE | 3 |
+| claim da worktree secondario | 4 |
+| claim su HEAD staccato | 4 |
 
-- Claim: transizione TODO→IN_PROGRESS; claim_id (fencing token uuid4) registrato; attempt incrementato; owner/branch/base_sha/claimed_at registrati; revision incrementata.
-- Claim respinge: task non ready (dipendenza non DONE), doppio claim sullo stesso task, task sconosciuto, branch non corrispondente alla branch corrente (git verificato, no lie).
-- Block: IN_PROGRESS/REVIEW→BLOCKED con blocker record {reason, owner, unblock_condition, continue_with, since}; respinge transizioni illegali.
-- Unblock: BLOCKED→TODO; history preservata (previous_attempts archiviato con claim_id vecchio preservato); claim_id/branch/worktree/base_sha/head_sha/integrated_sha/claimed_at/review/blocker/evidence azzerati; respinge se dipendenti non-resettable.
-- Release: IN_PROGRESS→TODO (respinge BLOCKED); history preservata.
-- Reopen: DONE→TODO (respinge non-DONE); history preservata.
-- Git state invariato da claim (HEAD e branch identici prima/dopo — nessuna mutazione git implicita; git solo read-only: rev-parse HEAD, branch --show-current).
-- Guard dependentsNotResettable: dipendente same-block in REVIEW blocca unblock/release/reopen del task.
+Stato Git del clone dopo lo smoke: solo `tasks.json` modificato e `tasks.json.bak` (backup di saveAtomic, ora in `.gitignore`); HEAD invariato.
 
-## R1 — invarianti di transizione
+## AC01 — transizioni illegali e claim obsoleti respinti; history preservata
 
-Transizioni illegali respinte (claim su non-TODO, block su TODO, release su BLOCKED, reopen su non-DONE); history preservata via previous_attempts (attempt, claim_id, status, head_sha, review, evidence, reason, at) — nessun reset silenzioso.
+Test `internal/lifecycle`: `TestClaimRejectsNotReadyAndIllegalTransitions`, `TestReleaseAndReopenHistoryPreserved`, `TestBlockUnblockHistoryPreserved`, `TestStaleClaimRejected` (claim mancante, errato e superato respinti su block e release, stato invariato), `TestGuardDependentsEndToEnd` (release e reopen con dipendente in REVIEW respinti, stato invariato), `TestDependentsNotResettableGuard`. History: ogni reset archivia attempt, claim_id, status, head_sha, review, evidence, reason in `previous_attempts`.
 
-## R2 — controlli Git
+## AC02 — nessuna mutazione Git implicita; worktree e branch verificati
 
-Nessuna mutazione git implicita: claim/block/unblock/release/reopen eseguono solo comandi git read-only (rev-parse HEAD, branch --show-current) e recordano stato; worktree rifiutato via store.Write (AcquireLock primary-checkout check, git-dir == common-dir); branch registrato deve coincidere con la branch corrente (no lie).
+`TestGitStateUnchangedByClaim` (HEAD e branch identici prima/dopo), `TestClaimRejectsBranchMismatch`, `TestClaimRejectsDetachedHead`; smoke CLI casi worktree e HEAD staccato (exit 4). Git invocato solo in lettura tramite `store.GitOut` con ambiente sanitizzato.
 
 ## Limitazioni
 
-- La CLI Go è nuova in M1: il bootstrap Python resta la fonte operativa fino al cutover approvato (AXI-009).
-- Windows/macOS nativi non testati (AXI-024, differito dal product owner).
+- Il bootstrap Python resta il tracker operativo fino al cutover approvato (AXI-009); il motore Go non è usato per lo stato reale del repository.
+- Windows/macOS nativi non verificati (AXI-024, D008).
+- Mappatura errori → exit code per sottostringa del messaggio (pattern preesistente della CLI).

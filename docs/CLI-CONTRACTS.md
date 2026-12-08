@@ -93,3 +93,7 @@ Su fallimento: stdout resta vuoto, errori su stderr come testo `ERROR [code] mes
               "evidence": [{"acceptance_id": "AXI-004-AC01", "artifact": "...", "result": "PASS", "head_sha": "..."}]}]}
 ```
 Chiave sconosciuta → exit 2 (input non valido). Spec estratta dall'anchor `<a id="axi-NNN"></a>`; file requisiti confinati al root (symlink escape respinto).
+
+## Comandi di transizione Go (AXI-007)
+
+`claim <id> --owner O [--branch B] [--worktree W]`, `block <id> --claim C --reason R --unblock U [--owner O] [--continue-with T]`, `unblock <id> --reason R`, `release <id> --claim C --reason R`, `reopen <id> --reason R`. Ogni scrittura richiede `--expect-revision N` (D010). Successo: envelope con `data: {id, status}`. Exit: 2 argomenti mancanti o task sconosciuto; 3 transizione illegale, task non ready, CAS non corrente, lock occupato, claim obsoleto o mancante, dipendenti non azzerabili; 4 branch diverso da quello corrente, HEAD staccato, worktree secondario, repository non risolvibile. Git è solo letto (`rev-parse HEAD`, `branch --show-current`, `rev-parse --git-dir/--git-common-dir`). Il bootstrap Python resta il tracker operativo fino al cutover (AXI-009).

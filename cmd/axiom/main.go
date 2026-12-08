@@ -189,8 +189,10 @@ func parseFlags(fs *flag.FlagSet, argv []string) ([]string, *int, error) {
 		return nil, nil, err
 	}
 	raw := fs.Lookup("expect-revision")
-	if raw == nil || raw.Value.String() == "" {
-		return positional, nil, nil
+	if raw.Value.String() == "" {
+		// every write is compare-and-set (D010): concurrent or resumed agents must not lose updates
+		fmt.Fprintln(os.Stderr, "ERROR: writes require --expect-revision (current revision: `axiom status`)")
+		return nil, nil, errors.New("missing --expect-revision")
 	}
 	n, err := strconv.Atoi(raw.Value.String())
 	if err != nil {
@@ -218,6 +220,8 @@ func mapTransitionError(err error) int {
 		fmt.Fprintln(os.Stderr, "ERROR:", msg)
 		return exitGit
 	case strings.Contains(msg, "revision is"), // CAS mismatch from store.Write
+		strings.Contains(msg, "another writer holds the lock"),
+		strings.Contains(msg, "claim does not match the live claim"),
 		strings.Contains(msg, "expected TODO"),
 		strings.Contains(msg, "expected IN_PROGRESS"),
 		strings.Contains(msg, "expected BLOCKED"),
@@ -248,7 +252,7 @@ func cmdClaim(argv []string) int {
 		return exitBadInput
 	}
 	if len(positional) != 1 {
-		fmt.Fprintln(os.Stderr, "usage: axiom claim [--root DIR] <task-id> --owner NAME [--branch BRANCH] [--worktree PATH] [--expect-revision N]")
+		fmt.Fprintln(os.Stderr, "usage: axiom claim [--root DIR] <task-id> --owner NAME [--branch BRANCH] [--worktree PATH] --expect-revision N")
 		return exitBadInput
 	}
 	t, err := lifecycle.Claim(*root, positional[0], *owner, *branch, *worktree, expectRevision)
@@ -266,19 +270,20 @@ func cmdBlock(argv []string) int {
 	unblock := fs.String("unblock", "", "unblock condition (required)")
 	owner := fs.String("owner", "", "blocker owner")
 	continueWith := fs.String("continue-with", "", "independent work that can proceed")
+	claim := fs.String("claim", "", "live claim_id of the task (required)")
 	positional, expectRevision, err := parseFlags(fs, argv)
 	if err != nil {
 		return exitBadInput
 	}
-	if *reason == "" || *unblock == "" {
-		fmt.Fprintln(os.Stderr, "ERROR: --reason and --unblock are required")
+	if *reason == "" || *unblock == "" || *claim == "" {
+		fmt.Fprintln(os.Stderr, "ERROR: --reason, --unblock and --claim are required")
 		return exitBadInput
 	}
 	if len(positional) != 1 {
-		fmt.Fprintln(os.Stderr, "usage: axiom block [--root DIR] <task-id> --reason R --unblock U [--owner O] [--continue-with C] [--expect-revision N]")
+		fmt.Fprintln(os.Stderr, "usage: axiom block [--root DIR] <task-id> --claim ID --reason R --unblock U [--owner O] [--continue-with C] --expect-revision N")
 		return exitBadInput
 	}
-	t, err := lifecycle.Block(*root, positional[0], *reason, *owner, *unblock, *continueWith, expectRevision)
+	t, err := lifecycle.Block(*root, positional[0], *claim, *reason, *owner, *unblock, *continueWith, expectRevision)
 	if err != nil {
 		return mapTransitionError(err)
 	}
@@ -299,7 +304,7 @@ func cmdUnblock(argv []string) int {
 		return exitBadInput
 	}
 	if len(positional) != 1 {
-		fmt.Fprintln(os.Stderr, "usage: axiom unblock [--root DIR] <task-id> --reason R [--expect-revision N]")
+		fmt.Fprintln(os.Stderr, "usage: axiom unblock [--root DIR] <task-id> --reason R --expect-revision N")
 		return exitBadInput
 	}
 	t, err := lifecycle.Unblock(*root, positional[0], *reason, expectRevision)
@@ -314,19 +319,20 @@ func cmdRelease(argv []string) int {
 	fs := flag.NewFlagSet("release", flag.ContinueOnError)
 	root := fs.String("root", ".", "repository root containing tasks.json")
 	reason := fs.String("reason", "", "reason (required)")
+	claim := fs.String("claim", "", "live claim_id of the task (required)")
 	positional, expectRevision, err := parseFlags(fs, argv)
 	if err != nil {
 		return exitBadInput
 	}
-	if *reason == "" {
-		fmt.Fprintln(os.Stderr, "ERROR: --reason is required")
+	if *reason == "" || *claim == "" {
+		fmt.Fprintln(os.Stderr, "ERROR: --reason and --claim are required")
 		return exitBadInput
 	}
 	if len(positional) != 1 {
-		fmt.Fprintln(os.Stderr, "usage: axiom release [--root DIR] <task-id> --reason R [--expect-revision N]")
+		fmt.Fprintln(os.Stderr, "usage: axiom release [--root DIR] <task-id> --claim ID --reason R --expect-revision N")
 		return exitBadInput
 	}
-	t, err := lifecycle.Release(*root, positional[0], *reason, expectRevision)
+	t, err := lifecycle.Release(*root, positional[0], *claim, *reason, expectRevision)
 	if err != nil {
 		return mapTransitionError(err)
 	}
@@ -347,7 +353,7 @@ func cmdReopen(argv []string) int {
 		return exitBadInput
 	}
 	if len(positional) != 1 {
-		fmt.Fprintln(os.Stderr, "usage: axiom reopen [--root DIR] <task-id> --reason R [--expect-revision N]")
+		fmt.Fprintln(os.Stderr, "usage: axiom reopen [--root DIR] <task-id> --reason R --expect-revision N")
 		return exitBadInput
 	}
 	t, err := lifecycle.Reopen(*root, positional[0], *reason, expectRevision)

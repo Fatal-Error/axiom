@@ -65,6 +65,14 @@ func dependentsNotResettable(t *domain.Tracker, id string) []string {
 	return out
 }
 
+// checkClaim fences owner writes: only the live claim may change its task.
+func checkClaim(task *domain.Task, claimID string) error {
+	if claimID == "" || task.ClaimID == nil || *task.ClaimID != claimID {
+		return fmt.Errorf("%s: claim does not match the live claim (stale or missing; see `axiom status`)", task.ID)
+	}
+	return nil
+}
+
 func resetTask(task *domain.Task, reason string) {
 	stamp := now()
 	task.PreviousAttempts = append(task.PreviousAttempts, domain.PreviousAttempt{
@@ -148,8 +156,9 @@ func Claim(root, taskID, owner, branch, worktree string, expectRevision *int) (*
 	})
 }
 
-// Block transitions IN_PROGRESS or REVIEW→BLOCKED with a blocker record.
-func Block(root, taskID, reason, owner, unblock, continueWith string, expectRevision *int) (*domain.Tracker, error) {
+// Block transitions IN_PROGRESS or REVIEW→BLOCKED with a blocker record;
+// claimID must be the live claim.
+func Block(root, taskID, claimID, reason, owner, unblock, continueWith string, expectRevision *int) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
@@ -164,6 +173,9 @@ func Block(root, taskID, reason, owner, unblock, continueWith string, expectRevi
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
+		}
+		if err := checkClaim(task, claimID); err != nil {
+			return err
 		}
 		if task.Status != "IN_PROGRESS" && task.Status != "REVIEW" {
 			return fmt.Errorf("%s is %s; only IN_PROGRESS or REVIEW can be blocked", taskID, task.Status)
@@ -205,8 +217,9 @@ func Unblock(root, taskID, reason string, expectRevision *int) (*domain.Tracker,
 	})
 }
 
-// Release transitions IN_PROGRESS→TODO, archiving the attempt in history.
-func Release(root, taskID, reason string, expectRevision *int) (*domain.Tracker, error) {
+// Release transitions IN_PROGRESS→TODO, archiving the attempt in history;
+// claimID must be the live claim.
+func Release(root, taskID, claimID, reason string, expectRevision *int) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
@@ -215,6 +228,9 @@ func Release(root, taskID, reason string, expectRevision *int) (*domain.Tracker,
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
+		}
+		if err := checkClaim(task, claimID); err != nil {
+			return err
 		}
 		if task.Status != "IN_PROGRESS" {
 			return fmt.Errorf("%s is %s, expected IN_PROGRESS", taskID, task.Status)

@@ -115,6 +115,15 @@ func loadTask(t *testing.T, root, id string) *domain.Task {
 	return nil
 }
 
+func liveClaim(t *testing.T, root, id string) string {
+	t.Helper()
+	task := loadTask(t, root, id)
+	if task.ClaimID == nil {
+		t.Fatalf("%s has no live claim", id)
+	}
+	return *task.ClaimID
+}
+
 func TestClaimTransitionsAndRecordsFencingToken(t *testing.T) {
 	root := newLifecycleRepo(t)
 	tr, err := Claim(root, "AXI-001", "coordinator", "", "", nil)
@@ -176,7 +185,7 @@ func TestBlockUnblockHistoryPreserved(t *testing.T) {
 	if _, err := Claim(root, "AXI-001", "coordinator", "", "", nil); err != nil {
 		t.Fatalf("claim: %v", err)
 	}
-	if _, err := Block(root, "AXI-001", "waiting on reviewer", "coordinator", "review approved", "", nil); err != nil {
+	if _, err := Block(root, "AXI-001", liveClaim(t, root, "AXI-001"), "waiting on reviewer", "coordinator", "review approved", "", nil); err != nil {
 		t.Fatalf("block: %v", err)
 	}
 	task := loadTask(t, root, "AXI-001")
@@ -218,10 +227,10 @@ func TestReleaseAndReopenHistoryPreserved(t *testing.T) {
 		t.Fatalf("claim: %v", err)
 	}
 	// Illegal: release on REVIEW (not IN_PROGRESS) — claim leaves us at IN_PROGRESS; block then release → reject.
-	if _, err := Block(root, "AXI-001", "r", "coordinator", "u", "", nil); err != nil {
+	if _, err := Block(root, "AXI-001", liveClaim(t, root, "AXI-001"), "r", "coordinator", "u", "", nil); err != nil {
 		t.Fatalf("block: %v", err)
 	}
-	if _, err := Release(root, "AXI-001", "x", nil); err == nil {
+	if _, err := Release(root, "AXI-001", liveClaim(t, root, "AXI-001"), "x", nil); err == nil {
 		t.Fatal("release on BLOCKED task must be rejected")
 	}
 	// Unblock → release (IN_PROGRESS after re-claim) — full cycle.
@@ -231,7 +240,7 @@ func TestReleaseAndReopenHistoryPreserved(t *testing.T) {
 	if _, err := Claim(root, "AXI-001", "coordinator", "", "", nil); err != nil {
 		t.Fatalf("re-claim: %v", err)
 	}
-	if _, err := Release(root, "AXI-001", "superseded", nil); err != nil {
+	if _, err := Release(root, "AXI-001", liveClaim(t, root, "AXI-001"), "superseded", nil); err != nil {
 		t.Fatalf("release: %v", err)
 	}
 	task := loadTask(t, root, "AXI-001")
@@ -374,7 +383,7 @@ func TestGuardDependentsEndToEnd(t *testing.T) {
 		task.ClaimedAt = strPtr("2026-01-01T00:00:00Z")
 	})
 	markDependentReview(t, root)
-	if _, err := Release(root, "AXI-001", "r", nil); err == nil || !strings.Contains(err.Error(), "dependents first") {
+	if _, err := Release(root, "AXI-001", "c1", "r", nil); err == nil || !strings.Contains(err.Error(), "dependents first") {
 		t.Fatalf("release with unresettable dependent must be rejected, got %v", err)
 	}
 	if task := loadTask(t, root, "AXI-001"); task.Status != "IN_PROGRESS" {
@@ -391,6 +400,7 @@ func TestGuardDependentsEndToEnd(t *testing.T) {
 		task.HeadSHA = strPtr("def")
 		task.IntegratedSHA = strPtr("ghi")
 		task.ClaimedAt = strPtr("2026-01-01T00:00:00Z")
+		task.Review = &domain.Review{Type: "block", Block: "M1-CORE", Reviewer: "r", Result: "APPROVED", HeadSHA: "def", Summary: "s", ReviewedAt: "2026-01-01T00:00:00Z"}
 		task.Evidence = []domain.Evidence{{AcceptanceID: "AXI-001-AC01", Artifact: "docs/evidence/x.md", Result: "PASS", HeadSHA: "def"}}
 	})
 	markDependentReview(t, root)
@@ -399,5 +409,35 @@ func TestGuardDependentsEndToEnd(t *testing.T) {
 	}
 	if task := loadTask(t, root, "AXI-001"); task.Status != "DONE" {
 		t.Fatalf("state must be unchanged after rejected reopen, got %s", task.Status)
+	}
+}
+
+// TestStaleClaimRejected: block and release are fenced by the live claim_id; a
+// missing, wrong or superseded claim is refused and the state is unchanged.
+func TestStaleClaimRejected(t *testing.T) {
+	root := newLifecycleRepo(t)
+	if _, err := Claim(root, "AXI-001", "coordinator", "", "", nil); err != nil {
+		t.Fatalf("claim: %v", err)
+	}
+	old := liveClaim(t, root, "AXI-001")
+	for _, bad := range []string{"", "wrong"} {
+		if _, err := Block(root, "AXI-001", bad, "r", "coordinator", "u", "", nil); err == nil || !strings.Contains(err.Error(), "claim does not match") {
+			t.Fatalf("block with claim %q must be rejected, got %v", bad, err)
+		}
+		if _, err := Release(root, "AXI-001", bad, "r", nil); err == nil || !strings.Contains(err.Error(), "claim does not match") {
+			t.Fatalf("release with claim %q must be rejected, got %v", bad, err)
+		}
+	}
+	if task := loadTask(t, root, "AXI-001"); task.Status != "IN_PROGRESS" {
+		t.Fatalf("state must be unchanged after rejected writes, got %s", task.Status)
+	}
+	if _, err := Release(root, "AXI-001", old, "r", nil); err != nil {
+		t.Fatalf("release with live claim: %v", err)
+	}
+	if _, err := Claim(root, "AXI-001", "coordinator", "", "", nil); err != nil {
+		t.Fatalf("re-claim: %v", err)
+	}
+	if _, err := Release(root, "AXI-001", old, "r", nil); err == nil || !strings.Contains(err.Error(), "claim does not match") {
+		t.Fatalf("superseded claim must be rejected, got %v", err)
 	}
 }
