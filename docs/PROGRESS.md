@@ -61,4 +61,4 @@ Tracciabilità: docs/evidence/M3-MICRO/followups.md (FM4/FM5 P3→P2 risolti; nu
 Micro: MT-001 motore (3d89ed4), MT-002 istruzioni/template (beda4ce) DONE; gate MT-003 DEEP; piano 31c41e6429ac approvato dal product owner
 Checks: test_tasks.py 24/24 (6 nuovi); verify.py 2/2; collaudo progetto generato ex novo; clone pulito; review STANDARD MICRO-AUTONOMY fresh-context APPROVED a beda4ce
 Tracciabilità: docs/evidence/M3-MICRO/followups.md (FM16–FM18 P3); autorizzazione solo in `authorized_milestones`; scritture Macro ora con `--expect-revision` e `--claim`
-
+Gate: MT-003 DEEP `reviewer-deep-gate-1` CHANGES_REQUESTED a 6752ae6 (P2: AXI-007 interrotto, cicli improduttivi) → corretto in 334b50e → APPROVED e DONE a 334b50e; micro completed 3/3; follow-up FM16–FM23 (P3). AXI-007/008/009 fuori perimetro autonomo fino a decisione del proprietario (HANDOFF).
