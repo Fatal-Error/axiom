@@ -10,7 +10,7 @@ commit (tests read repository files such as tasks.json and docs/):
     macOS:   sh DIR/run-native.sh /path/to/axiom
 and returns DIR/results/ (report.json and one log per package). AXI-024.
 """
-import argparse, hashlib, json, os, shutil, subprocess, sys
+import argparse, hashlib, io, json, os, shutil, subprocess, sys, tarfile, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,26 +32,33 @@ def main():
         sys.exit(f"ERROR: unsupported platform {a.goos}/{a.goarch}")
     if git("status", "--porcelain", "--untracked-files=no"):
         sys.exit("ERROR: tracked changes present: the package must be bound to an exact commit")
+    commit = git("rev-parse", "HEAD")
     out = Path(a.out).resolve()
     if out.exists():
         sys.exit(f"ERROR: {out} already exists")
     go = ROOT / ".build" / "toolchain" / "go" / "bin" / "go"
     go = str(go) if go.exists() else (shutil.which("go") or sys.exit("ERROR: Go toolchain not found"))
     env = dict(os.environ, GOOS=a.goos, GOARCH=a.goarch, CGO_ENABLED="0", GOTOOLCHAIN="local", GOFLAGS="-mod=readonly")
-    listing = subprocess.run([go, "list", "-f", "{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}} {{.Dir}}{{end}}", "./..."],
-                             cwd=ROOT, env=env, capture_output=True, text=True, check=True).stdout.split("\n")
     exe = ".exe" if a.goos == "windows" else ""
     (out / "bin").mkdir(parents=True)
     binaries = []
-    for line in filter(None, listing):
-        pkg, pkgdir = line.split(" ", 1)
-        rel_dir = Path(pkgdir).relative_to(ROOT).as_posix()
-        name = pkg.replace("/", "-") + ".test" + exe
-        subprocess.run([go, "test", "-c", "-o", str(out / "bin" / name), "./" + rel_dir], cwd=ROOT, env=env, check=True)
-        data = (out / "bin" / name).read_bytes()
-        binaries.append({"package": pkg, "dir": rel_dir, "path": "bin/" + name, "sha256": hashlib.sha256(data).hexdigest()})
+    # Build from an export of the commit, not the work tree: untracked or ignored
+    # files can never end up in binaries attributed to the commit.
+    with tempfile.TemporaryDirectory(prefix="axiom-native-src-") as src:
+        archive = subprocess.run(["git", "archive", "--format=tar", commit], cwd=ROOT, capture_output=True, check=True).stdout
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            tar.extractall(src, filter="data")
+        listing = subprocess.run([go, "list", "-f", "{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}} {{.Dir}}{{end}}", "./..."],
+                                 cwd=src, env=env, capture_output=True, text=True, check=True).stdout.split("\n")
+        for line in filter(None, listing):
+            pkg, pkgdir = line.split(" ", 1)
+            rel_dir = Path(pkgdir).resolve().relative_to(Path(src).resolve()).as_posix()
+            name = pkg.replace("/", "-") + ".test" + exe
+            subprocess.run([go, "test", "-c", "-o", str(out / "bin" / name), "./" + rel_dir], cwd=src, env=env, check=True)
+            data = (out / "bin" / name).read_bytes()
+            binaries.append({"package": pkg, "dir": rel_dir, "path": "bin/" + name, "sha256": hashlib.sha256(data).hexdigest()})
     version = subprocess.run([go, "env", "GOVERSION"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-    manifest = {"task": "AXI-024", "source_commit": git("rev-parse", "HEAD"), "source_tree": git("rev-parse", "HEAD^{tree}"),
+    manifest = {"task": "AXI-024", "source_commit": commit, "source_tree": git("rev-parse", commit + "^{tree}"),
                 "go": version, "goos": a.goos, "goarch": a.goarch, "binaries": binaries}
     (out / "manifest.json").write_bytes((json.dumps(manifest, indent=2) + "\n").encode())
     # the same list as tab-separated text, for the POSIX runner (no JSON parser needed)

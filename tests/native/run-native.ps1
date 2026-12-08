@@ -78,6 +78,7 @@ $report = [ordered]@{
     totals         = $totals
     packages       = $packages.ToArray()
 }
-$report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $results 'report.json') -Encoding UTF8
+# UTF-8 without BOM (Set-Content -Encoding UTF8 adds one in PowerShell 5.1)
+[IO.File]::WriteAllText((Join-Path $results 'report.json'), ($report | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
 Write-Output "${overall}: pass=$($totals.pass) fail=$($totals.fail) skip=$($totals.skip) (results in $results)"
 exit $status
