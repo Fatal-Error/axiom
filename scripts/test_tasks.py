@@ -2,6 +2,7 @@
 """Self-test for scripts/tasks.py on a temporary copy of the backlog (stdlib only)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -75,56 +76,175 @@ class TasksTool(unittest.TestCase):
         self.assertEqual(r.returncode == 0, ok, r.stdout + r.stderr)
         return r.stdout + r.stderr
 
+    def raw(self, *args):
+        return subprocess.run([sys.executable, str(TOOL), "--root", str(self.root), *args],
+                              capture_output=True, text=True, env=ENV)
+
     def task(self, tid):
         return next(t for t in json.loads((self.root / "tasks.json").read_text())["tasks"] if t["id"] == tid)
 
-    def submit(self, tid):
+    def w(self, *args, ok=True):
+        """A Macro write at the current revision, with the live claim for the commands that need it."""
+        rev = json.loads((self.root / "tasks.json").read_text())["revision"]
+        claim = ["--claim", self.task(args[1])["claim_id"]] if args[0] in ("submit", "block", "release") else []
+        return self.run_tool("--expect-revision", str(rev), *claim, *args, ok=ok)
+
+    def submit(self, tid, results=None):
         self.commit(tid)
-        self.run_tool("submit", tid, "--evidence", f"{tid}-AC01", "evidence.md", "PASS",
-                      "--evidence", f"{tid}-AC02", "evidence.md", "PASS")
+        evidence = []
+        for i, ac in enumerate(self.task(tid)["acceptance_criteria"]):
+            evidence += ["--evidence", ac["id"], "evidence.md", (results or {}).get(i, "PASS")]
+        self.w("submit", tid, *evidence)
 
     def test_block_lifecycle(self):
         self.assertIn("OK rev", self.run_tool("validate"))
-        self.run_tool("claim", "AXI-002", "--owner", "dev", ok=False)  # AXI-001 not submitted yet
-        self.run_tool("claim", "AXI-001", "--owner", "dev")
+        self.w("claim", "AXI-002", "--owner", "dev", ok=False)  # AXI-001 not submitted yet
+        self.w("claim", "AXI-001", "--owner", "dev")
         self.submit("AXI-001")
         self.assertIn("provisional AXI-002", self.run_tool("ready"))
-        self.run_tool("claim", "AXI-002", "--owner", "dev")
+        self.w("claim", "AXI-002", "--owner", "dev")
         self.submit("AXI-002")
-        self.run_tool("claim", "AXI-003", "--owner", "dev", ok=False)  # gate needs DONE deps
-        self.run_tool("done", "AXI-001", ok=False)  # block review pending
-        self.run_tool("review", "AXI-001", "--reviewer", "dev", "--result", "APPROVED", "--summary", "x", ok=False)
-        self.run_tool("review", "AXI-001", "AXI-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
-        self.run_tool("done", "AXI-002", ok=False)  # AXI-001 still REVIEW
-        self.run_tool("done", "AXI-002", "AXI-001")
+        self.w("claim", "AXI-003", "--owner", "dev", ok=False)  # gate needs DONE deps
+        self.w("done", "AXI-001", ok=False)  # block review pending
+        self.w("review", "AXI-001", "--reviewer", "dev", "--result", "APPROVED", "--summary", "x", ok=False)
+        self.w("review", "AXI-001", "AXI-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
+        self.w("done", "AXI-002", ok=False)  # AXI-001 still REVIEW
+        self.w("done", "AXI-002", "AXI-001")
         self.assertEqual(self.task("AXI-002")["status"], "DONE")
         self.assertEqual(self.task("AXI-002")["review"]["type"], "block")
         self.assertIn("ready       AXI-003", self.run_tool("ready"))
         self.assertIn("OK rev", self.run_tool("validate"))
 
     def test_rework_and_cas(self):
-        self.run_tool("claim", "AXI-001", "--owner", "dev")
+        self.w("claim", "AXI-001", "--owner", "dev")
         self.submit("AXI-001")
-        self.run_tool("review", "AXI-001", "--reviewer", "rev", "--result", "CHANGES_REQUESTED", "--summary", "fix")
+        self.w("review", "AXI-001", "--reviewer", "rev", "--result", "CHANGES_REQUESTED", "--summary", "fix")
         self.assertEqual(self.task("AXI-001")["status"], "IN_PROGRESS")
-        self.run_tool("--expect-revision", "1", "release", "AXI-001", "--reason", "x", ok=False)
-        self.run_tool("release", "AXI-001", "--reason", "reassign")
+        self.run_tool("--expect-revision", "1", "--claim", self.task("AXI-001")["claim_id"], "release", "AXI-001", "--reason", "x", ok=False)
+        self.w("release", "AXI-001", "--reason", "reassign")
         t = self.task("AXI-001")
         self.assertEqual((t["status"], t["claim_id"], t["attempt"]), ("TODO", None, 1))
         self.assertEqual(len(t["previous_attempts"]), 1)
 
     def test_rejected_dependency_invalidates_dependent_review(self):
-        self.run_tool("claim", "AXI-001", "--owner", "dev")
+        self.w("claim", "AXI-001", "--owner", "dev")
         self.submit("AXI-001")
-        self.run_tool("claim", "AXI-002", "--owner", "dev")
+        self.w("claim", "AXI-002", "--owner", "dev")
         self.submit("AXI-002")
-        self.run_tool("review", "AXI-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
-        out = self.run_tool("review", "AXI-001", "--reviewer", "rev", "--result", "CHANGES_REQUESTED", "--summary", "no")
+        self.w("review", "AXI-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
+        out = self.w("review", "AXI-001", "--reviewer", "rev", "--result", "CHANGES_REQUESTED", "--summary", "no")
         self.assertIn("AXI-002", out)
         self.assertIsNone(self.task("AXI-002")["review"])
         self.submit("AXI-001")  # rework resubmitted
-        self.run_tool("review", "AXI-001", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
-        self.run_tool("done", "AXI-001", "AXI-002", ok=False)  # AXI-002 must be re-reviewed
+        self.w("review", "AXI-001", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
+        self.w("done", "AXI-001", "AXI-002", ok=False)  # AXI-002 must be re-reviewed
+
+
+    def evidence_args(self, tid, result="PASS"):
+        return [x for ac in self.task(tid)["acceptance_criteria"] for x in ("--evidence", ac["id"], "evidence.md", result)]
+
+    def test_conflicts_change_nothing_and_rereading_resolves_them(self):
+        """Missing CAS is refused; stale revision, stale or missing claim and a held lock exit 3 (CONFLICT)
+        without writing; after re-reading `status` the same operation succeeds."""
+        self.w("claim", "AXI-001", "--owner", "dev")
+        self.commit("work")
+        path, claim = self.root / "tasks.json", self.task("AXI-001")["claim_id"]
+        rev, before, ev = json.loads(path.read_text())["revision"], path.read_bytes(), self.evidence_args("AXI-001")
+        self.assertIn("require --expect-revision", self.run_tool("--claim", claim, "submit", "AXI-001", *ev, ok=False))
+        attempts = [("--expect-revision", str(rev - 1), "--claim", claim), ("--expect-revision", str(rev)),
+                    ("--expect-revision", str(rev), "--claim", "stale")]
+        for args in attempts:
+            r = self.raw(*args, "submit", "AXI-001", *ev)
+            self.assertEqual((r.returncode, "CONFLICT" in r.stderr), (3, True), r.stdout + r.stderr)
+        if os.name != "nt":
+            import fcntl
+            name = "axiom-tasks.lock" if "axiom-tasks.lock" in TOOL.read_text() else "tasks.lock"
+            with open(self.root / ".git" / name, "a+b") as handle:
+                fcntl.flock(handle, fcntl.LOCK_EX)
+                r = self.raw("--expect-revision", str(rev), "--claim", claim, "submit", "AXI-001", *ev)
+                self.assertEqual((r.returncode, "CONFLICT" in r.stderr, "lock" in r.stderr), (3, True, True))
+        self.assertEqual(path.read_bytes(), before)
+        status = self.run_tool("status")
+        self.assertIn(f"rev {rev} ", status)
+        self.assertIn(f"claim={claim}", status)
+        self.w("submit", "AXI-001", *ev)
+
+    def test_resume_from_status_alone_and_no_exemption_for_older_claims(self):
+        """A new session resumes knowing only `status`; the claim of the previous holder is refused; a claim
+        written by an older tracker (no fencing then) is protected like any other."""
+        self.w("claim", "AXI-001", "--owner", "dev")
+        old = self.task("AXI-001")["claim_id"]
+        self.w("release", "AXI-001", "--reason", "session lost")
+        self.w("claim", "AXI-001", "--owner", "dev2")
+        self.commit("work")
+        status = self.run_tool("status")
+        rev, claim = re.search(r"^rev (\d+)", status)[1], re.search(r"AXI-001 .*claim=(\S+)", status)[1]
+        ev = self.evidence_args("AXI-001")
+        self.assertEqual(self.raw("--expect-revision", rev, "--claim", old, "submit", "AXI-001", *ev).returncode, 3)
+        self.run_tool("--expect-revision", rev, "--claim", claim, "submit", "AXI-001", *ev)
+        d = json.loads((self.root / "tasks.json").read_text())
+        head = subprocess.run(["git", "-C", str(self.root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        next(t for t in d["tasks"] if t["id"] == "AXI-002").update(
+            status="IN_PROGRESS", owner="old", claim_id="legacy-claim", base_sha=head, claimed_at="2026-01-01T00:00:00Z")
+        (self.root / "tasks.json").write_text(json.dumps(d, indent=2))
+        self.assertIn("claim=legacy-claim", self.run_tool("status"))
+        rev = str(d["revision"])
+        self.assertEqual(self.raw("--expect-revision", rev, "release", "AXI-002", "--reason", "x").returncode, 3)
+        self.run_tool("--expect-revision", rev, "--claim", "legacy-claim", "release", "AXI-002", "--reason", "x")
+
+    def test_interrupted_write_is_resumed_from_status(self):
+        """A claim interrupted before each filesystem mutation leaves a valid tasks.json at the old or the new
+        revision; the next session reads `status` and either continues or repeats the claim."""
+        path = self.root / "tasks.json"
+        before, rev = path.read_bytes(), json.loads(path.read_text())["revision"]
+        for limit in range(1, 50):
+            path.write_bytes(before)
+            r = subprocess.run([sys.executable, "-c", CRASH, str(limit), str(TOOL), "--root", str(self.root),
+                                "--expect-revision", str(rev), "claim", "AXI-001", "--owner", "dev"],
+                               capture_output=True, text=True, env=ENV)
+            self.assertIn(r.returncode, (0, 70), r.stdout + r.stderr)
+            self.assertIn("OK rev", self.run_tool("validate"))
+            now = int(re.search(r"^rev (\d+)", self.run_tool("status"))[1])
+            self.assertIn(now, (rev, rev + 1))
+            if now == rev:  # not written: the claim is still to be made, at the revision just read
+                self.run_tool("--expect-revision", str(now), "claim", "AXI-001", "--owner", "dev")
+            self.assertEqual(self.task("AXI-001")["status"], "IN_PROGRESS")
+            if r.returncode == 0:
+                break
+        self.assertGreater(limit, 2)
+
+    def test_autonomous_sequence_with_blocked_and_owner_gated_tasks(self):
+        """With the standing authorization (authorized_milestones) tasks run one after another with no approval
+        in between; a task waiting for an owner decision or blocked never stops independent ready tasks."""
+        self.assertIn("ready       AXI-025", self.run_tool("ready"))
+        self.w("claim", "AXI-001", "--owner", "coord")
+        self.submit("AXI-001", {1: "NOT_RUN"})  # AC02 is reserved to the owner: not PASS until the owner decides
+        self.w("review", "AXI-001", "--reviewer", "rev", "--result", "APPROVED", "--summary", "AC02 awaits the owner")
+        self.w("done", "AXI-001", ok=False)
+        self.w("claim", "AXI-002", "--owner", "coord")  # provisional, same block
+        self.assertNotIn("AXI-025", self.run_tool("ready"))  # the open block holds every other block back
+        self.w("block", "AXI-001", "--reason", "x", "--unblock", "y", ok=False)  # its provisional dependent first
+        self.w("block", "AXI-002", "--reason", "built on AXI-001", "--unblock", "AXI-001 resumes")
+        self.w("block", "AXI-001", "--reason", "owner decision on AC02", "--unblock", "owner decides AC02",
+               "--continue-with", "AXI-025")
+        self.assertIn("ready       AXI-025", self.run_tool("ready"))  # independent work goes on
+        self.w("claim", "AXI-025", "--owner", "coord")
+        self.submit("AXI-025")
+        self.w("review", "AXI-025", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
+        self.w("done", "AXI-025")
+        self.w("claim", "AXI-003", "--owner", "coord", ok=False)  # the gate of the waiting milestone stays shut
+        self.w("unblock", "AXI-001", "--reason", "owner approved AC02 (recorded by the owner)")
+        self.w("unblock", "AXI-002", "--reason", "AXI-001 resumed")
+        for tid in ("AXI-001", "AXI-002"):
+            self.w("claim", tid, "--owner", "coord")
+            self.submit(tid)
+        self.w("review", "AXI-001", "AXI-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
+        self.w("done", "AXI-001", "AXI-002")
+        self.w("claim", "AXI-003", "--owner", "coord")
+        self.submit("AXI-003")
+        self.w("review", "AXI-003", "--reviewer", "rev2", "--result", "APPROVED", "--summary", "gate ok")
+        self.w("done", "AXI-003")
+        self.assertIn("M0:3/3", self.run_tool("status"))
 
 
 def microtask(tid, mode, block, deps):
@@ -153,7 +273,14 @@ class MicroMode(unittest.TestCase):
 
     def micro(self, *args, ok=True, cas=True):
         rev = ["--expect-revision", str(self.data()["revision"])] if cas else []
+        if args and args[0] == "approve" and "--fingerprint" not in args:
+            args += ("--fingerprint", self.fingerprint())  # the plan as shown to the user by validate
         return self.run_tool("--micro", *rev, *args, ok=ok)
+
+    def fingerprint(self):
+        r = subprocess.run([sys.executable, str(self.tool), "--root", str(self.root), "--micro", "validate"],
+                           capture_output=True, text=True, env=ENV)
+        return re.search(r"fingerprint ([0-9a-f]{12})", r.stdout + r.stderr)[1]
 
     def plan(self, gate=True):
         d = self.data()
@@ -360,7 +487,7 @@ class MicroMode(unittest.TestCase):
             self.assertGreater(self.data()["revision"], stale)
             self.plan()
             self.assertIn(f"expected {stale}", self.run_tool("--micro", "--expect-revision", str(stale), "approve",
-                                                             "--by", "u", "--summary", "stale", ok=False))
+                                                             "--by", "u", "--summary", "stale", "--fingerprint", self.fingerprint(), ok=False))
             self.micro("approve", "--by", "u", "--summary", "ok")
 
         self.micro("new", cas=False)
@@ -401,7 +528,7 @@ class MicroMode(unittest.TestCase):
                 self.run_tool("--micro", "new", "--cancel", "rerun")
             self.assertGreater(self.data()["revision"], stale)
             self.assertIn(f"expected {stale}", self.run_tool("--micro", "--expect-revision", str(stale), "approve",
-                                                             "--by", "u", "--summary", "stale", ok=False))
+                                                             "--by", "u", "--summary", "stale", "--fingerprint", self.fingerprint(), ok=False))
 
         self.assertGreater(self.interrupted(check, "--micro", "new", "--cancel", "corrupted"), 5)
 
@@ -426,7 +553,8 @@ class MicroMode(unittest.TestCase):
             self.assertGreater(self.data()["revision"], saved)
 
         self.assertGreater(self.interrupted(check, "--micro", "--expect-revision", str(before),
-                                            "approve", "--by", "u", "--summary", "again"), 3)
+                                            "approve", "--by", "u", "--summary", "again",
+                                            "--fingerprint", self.fingerprint()), 3)
 
     def test_events_symlink_is_never_written_through(self):
         """FM4: a symlink planted as events.jsonl refuses the write; nothing outside .axiom/ is touched."""
@@ -466,13 +594,14 @@ class MicroMode(unittest.TestCase):
 
     def test_macro_evidence_rules_unchanged(self):
         self.micro("new", cas=False)
-        self.run_tool("claim", "AXI-001", "--owner", "dev")
+        self.task = lambda tid: TasksTool.task(self, tid)
+        TasksTool.w(self, "claim", "AXI-001", "--owner", "dev")
         self.commit("x")
-        self.run_tool("submit", "AXI-001", "--evidence", "AXI-001-AC01", self.evidence("m.md"), "PASS", ok=False)
-        self.run_tool("submit", "AXI-001", "--evidence", "AXI-001-AC01", "evidence.md", "PASS", ok=False)  # not committed
+        TasksTool.w(self, "submit", "AXI-001", "--evidence", "AXI-001-AC01", self.evidence("m.md"), "PASS", ok=False)
+        TasksTool.w(self, "submit", "AXI-001", "--evidence", "AXI-001-AC01", "evidence.md", "PASS", ok=False)  # uncommitted
         self.commit("evidence")
-        self.run_tool("submit", "AXI-001", "--evidence", "AXI-001-AC01", "evidence.md", "PASS",
-                      "--evidence", "AXI-001-AC02", "evidence.md", "PASS")
+        TasksTool.w(self, "submit", "AXI-001", "--evidence", "AXI-001-AC01", "evidence.md", "PASS",
+                    "--evidence", "AXI-001-AC02", "evidence.md", "PASS")
         self.assertNotIn("sha256", json.loads((self.root / "tasks.json").read_text())["tasks"][0]["evidence"][0])
 
     @unittest.skipIf(os.name == "nt", "POSIX flock probe")
@@ -483,6 +612,8 @@ class MicroMode(unittest.TestCase):
         with open(self.root / ".git" / name, "a+b") as handle:
             fcntl.flock(handle, fcntl.LOCK_EX)
             self.assertIn("lock", self.micro("new", "--cancel", "x", ok=False))
+            r = self.raw("--micro", "--expect-revision", str(self.data()["revision"]), "new", "--cancel", "x")
+            self.assertEqual((r.returncode, "CONFLICT" in r.stderr), (3, True), r.stderr)
 
     def test_gate_validates_the_whole_work(self):
         """Review F1: the final validation must see every other microtask."""
@@ -538,6 +669,70 @@ class MicroMode(unittest.TestCase):
         self.micro("new", "--cancel", "again")
         self.assertFalse((outside / "planted").exists())
         self.assertFalse((self.root / ".axiom" / ".gitignore").is_symlink())
+
+    def raw(self, *args):
+        return subprocess.run([sys.executable, str(self.tool), "--root", str(self.root), *args],
+                              capture_output=True, text=True, env=ENV)
+
+    def test_approve_needs_the_fingerprint_shown_to_the_user(self):
+        self.micro("new", cas=False)
+        self.plan()
+        fp, rev = self.fingerprint(), str(self.data()["revision"])
+        wrong = ("0" if fp[0] != "0" else "1") * 12
+        for extra in ((), ("--fingerprint", ""), ("--fingerprint", fp[:11]), ("--fingerprint", wrong)):
+            self.run_tool("--micro", "--expect-revision", rev, "approve", "--by", "u", "--summary", "x", *extra, ok=False)
+        self.run_tool("--micro", "--expect-revision", rev, "approve", "--by", "u", "--summary", "x", "--fingerprint", fp)
+        with open(self.root / ".axiom" / "request.md", "a") as h:
+            h.write("changed scope\n")
+        new = self.fingerprint()  # shown even while the changed plan refuses every write
+        self.assertNotEqual(new, fp)
+        self.micro("approve", "--by", "u", "--summary", "old plan", "--fingerprint", fp, ok=False)
+        self.micro("approve", "--by", "u", "--summary", "new plan", "--fingerprint", new)
+
+    def test_one_approval_runs_the_work_past_a_blocked_microtask(self):
+        """One approval authorizes every microtask; one waiting for a user decision is blocked without stopping
+        the independent one; the gate waits for it; a new process resumes from `--micro status` alone."""
+        self.micro("new", cas=False)
+        d = self.data()
+        d["tasks"] = [microtask("MT-001", "STANDARD", "A", []), microtask("MT-002", "FAST", None, []),
+                      microtask("MT-003", "DEEP", "FINAL", ["MT-001", "MT-002"])]
+        d["milestones"][0]["task_count"] = 3
+        d["execution_policy"]["gates"] = {"MICRO": "MT-003"}
+        (self.root / ".axiom" / "tasks.json").write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
+        with open(self.root / ".axiom" / "request.md", "a", encoding="utf-8") as h:
+            h.write("".join(f'\n<a id="mt-00{i}"></a>\nstep {i}\n' for i in (1, 2, 3)))
+        self.micro("approve", "--by", "user", "--summary", "plan ok")
+        self.micro("claim", "MT-001", "--owner", "dev")
+        self.submit("MT-001", self.evidence("1.md"))
+        self.micro("--claim", self.claim_id("MT-001"), "block", "MT-001", "--reason", "needs a user decision",
+                   "--unblock", "user decides", "--continue-with", "MT-002")
+        self.micro("claim", "MT-002", "--owner", "dev")
+        self.submit("MT-002", self.evidence("2.md"))
+        self.micro("done", "MT-002")
+        self.micro("claim", "MT-003", "--owner", "dev", ok=False)  # the gate waits for the blocked microtask
+        self.micro("unblock", "MT-001", "--reason", "user decided")
+        self.micro("claim", "MT-001", "--owner", "dev")
+        old_claim, old_rev = self.claim_id("MT-001"), self.data()["revision"]
+        self.micro("--claim", old_claim, "release", "MT-001", "--reason", "session lost")
+        self.micro("claim", "MT-001", "--owner", "dev2")
+        # a new session knows only `--micro status`
+        status = self.micro("status", cas=False)
+        rev, claim = re.search(r"^rev (\d+)", status)[1], re.search(r"MT-001 .*claim=(\S+)", status)[1]
+        self.commit("MT-001 again")
+        ev = ["submit", "MT-001", "--evidence", "MT-001-AC01", self.evidence("1b.md"), "PASS"]
+        for stale in (("--expect-revision", str(old_rev), "--claim", claim), ("--expect-revision", rev, "--claim", old_claim)):
+            r = self.raw("--micro", *stale, *ev)
+            self.assertEqual((r.returncode, "CONFLICT" in r.stderr), (3, True), r.stdout + r.stderr)
+        self.run_tool("--micro", "--expect-revision", rev, "--claim", claim, *ev)
+        self.micro("review", "MT-001", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
+        self.micro("done", "MT-001")
+        self.micro("claim", "MT-003", "--owner", "dev2")
+        self.submit("MT-003", self.evidence("3.md"))
+        self.micro("review", "MT-003", "--reviewer", "rev", "--result", "APPROVED", "--summary", "matches request")
+        self.micro("done", "MT-003")
+        self.assertIn("micro completed", self.micro("status", cas=False))
+        commands = [json.loads(line)["command"] for line in (self.root / ".axiom" / "events.jsonl").read_text().splitlines()]
+        self.assertEqual(commands.count("approve"), 1)
 
     def test_generated_project_and_dogfooding_on_axiom_clone(self):
         """AC03: the tracker generated by axiom.py and the committed Axiom tracker both run a full Micro work."""

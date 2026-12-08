@@ -3,12 +3,16 @@
 
 Commands: validate, status, ready, brief, claim, submit, review, done, block,
 unblock, release, reopen; with --micro also new and approve (single-request
-work in .axiom/). Rules: docs/DEVELOPMENT-PROTOCOL.md. Every write takes
-an exclusive lock, re-validates the whole file, increments `revision` and
-replaces tasks.json atomically. Nothing here commits, merges or pushes.
+work in .axiom/). Rules: docs/DEVELOPMENT-PROTOCOL.md. Every write needs
+--expect-revision (submit, block and release also --claim), takes an exclusive
+lock, re-validates the whole file, increments `revision` and replaces
+tasks.json atomically. A lock, revision or claim that is no longer current
+exits 3 (CONFLICT): re-read status and re-evaluate; nothing is retried here.
+Nothing here commits, merges or pushes.
 """
 import argparse
 import contextlib
+import errno
 import os
 if os.name == "nt":
     import msvcrt
@@ -37,7 +41,9 @@ MICRO_REQUEST = ".axiom/request.md"
 # fields whose change after `approve` means a new plan, so a new approval
 PLAN_FIELDS = ("id", "milestone", "title", "priority", "dependencies", "specification", "deliverable",
                "acceptance_criteria", "execution_mode", "mode_rationale", "review_block")
-OWNER_COMMANDS = ("submit", "block", "release")  # need --claim in Micro mode
+OWNER_COMMANDS = ("submit", "block", "release")  # need --claim: only the live claim may change its task
+# lock already held: EAGAIN/EWOULDBLOCK (POSIX), EACCES/EDEADLOCK (Windows msvcrt, untested: AXI-024)
+LOCK_BUSY = {errno.EAGAIN, errno.EWOULDBLOCK, errno.EACCES, getattr(errno, "EDEADLOCK", errno.EDEADLK)}
 MICRO_GITIGNORE = """# Axiom Micro: current work is local operational data, not history (D009).
 # This file ignores itself too; `git add -f .axiom/.gitignore` to version it.
 .gitignore
@@ -64,6 +70,15 @@ def number(task_id):
 
 def fail(message):
     raise SystemExit(f"ERROR {message}")
+
+
+def conflict(message, micro=False):
+    """State moved under the caller (CLI contract exit 3). Never retried here with the new revision: the caller
+    re-reads status and decides again whether the operation still applies, so no concurrent change is overwritten."""
+    status = "tasks.py --micro status" if micro else "tasks.py status"
+    print(f"CONFLICT {message}: re-read `{status}`, re-evaluate the operation on the new state, then retry",
+          file=sys.stderr)
+    raise SystemExit(3)
 
 
 def git(root, *args, check=True):
@@ -171,7 +186,7 @@ def check_evidence(root, t):
 
 
 @contextlib.contextmanager
-def locked(root):
+def locked(root, micro=False):
     root = Path(root).resolve()
     git_dir = Path(root, git(root, "rev-parse", "--git-common-dir").stdout.strip()).resolve()
     if Path(root, git(root, "rev-parse", "--git-dir").stdout.strip()).resolve() != git_dir:
@@ -188,8 +203,10 @@ def locked(root):
                 msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
             else:
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            fail("another tasks.py write holds the lock or locking failed")
+        except OSError as error:
+            if error.errno in LOCK_BUSY:
+                conflict("another tasks.py write holds the lock", micro)
+            fail(f"locking failed: {error}")
         try:
             yield
         finally:
@@ -219,7 +236,8 @@ def validate(b, baseline=True):
     spec = (b.root / d["requirements_source"]).read_bytes()
     if b.micro:  # a draft has no baseline yet; an approved plan must match its approval fingerprint
         if baseline and d["authorized_milestones"] and fingerprint(b) != d["requirements_sha256"]:
-            err("Micro request or plan changed since approval: get user approval again, then `--micro approve`")
+            err(f"Micro request or plan changed since approval (new fingerprint {fingerprint(b)[:12]}): "
+                "get user approval again, then `--micro approve`")
     elif hashlib.sha256(spec).hexdigest() != d["requirements_sha256"]:
         err("requirements baseline changed: sha256 mismatch (coordinator must review and resync)")
     spec_text = spec.decode("utf-8")
@@ -382,7 +400,7 @@ def cmd_status(b, args):
         if t["status"] in ACTIVE + ("BLOCKED",):
             print(f"{t['status']:11} {t['id']} {t.get('execution_mode')} block={t.get('review_block')} owner={t['owner']}"
                   + (f" blocker={t['blocker'].get('reason')}" if t.get("blocker") else "")
-                  + (f" claim={t['claim_id']}" if b.micro else ""))
+                  + f" claim={t['claim_id']}")
     for kind, t in ready(b)[:5]:
         print(f"{kind:11} {t['id']} {t['execution_mode']} block={t['review_block']} {t['title']}")
     if b.micro:
@@ -455,19 +473,22 @@ def log_event(root, revision, command, message):
 
 
 def write(args, action):
-    with locked(args.root):
+    status = "tasks.py --micro status" if args.micro else "tasks.py status"
+    with locked(args.root, args.micro):
         b = Backlog(args.root, args.micro)
-        # Micro: agents may run concurrently and outlive a reset, so every write is compare-and-set
-        if args.micro and args.expect_revision is None:
-            fail("--micro writes require --expect-revision (current revision: `tasks.py --micro status`)")
-        if args.expect_revision is not None and args.expect_revision != b.data["revision"]:
-            fail(f"revision is {b.data['revision']}, expected {args.expect_revision}")
+        # agents may run concurrently, be resumed or outlive a reset: every write is compare-and-set
+        if args.expect_revision is None:
+            fail(f"writes require --expect-revision (current revision: `{status}`)")
+        if args.expect_revision != b.data["revision"]:
+            conflict(f"revision is {b.data['revision']}, expected {args.expect_revision}", args.micro)
         tid = getattr(args, "id", None)
         if args.claim is not None and not tid:
             fail(f"--claim applies to single-task commands, not {args.cmd}")
-        if tid and (args.claim is not None or (args.micro and args.cmd in OWNER_COMMANDS)):
+        # no exemption for claims written by older trackers: their claim_id is shown by `status`
+        if tid and (args.claim is not None or args.cmd in OWNER_COMMANDS):
             if args.claim is None or args.claim != b.task(tid).get("claim_id"):
-                fail(f"{tid}: --claim does not match the live claim (stale or missing)")
+                conflict(f"{tid}: --claim does not match the live claim (stale or missing; `{status}` shows it)",
+                         args.micro)
         errors = validate(b, baseline=args.cmd != "approve")
         if errors:
             fail("invalid state before write: " + "; ".join(errors))
@@ -645,8 +666,9 @@ def do_approve(b, args):
         missing = sorted({t["id"] for t in d["tasks"] if t["milestone"] == m["id"]} - {gate} - ancestors(b, gate))
         if missing:
             fail(f"gate {gate} must depend (directly or transitively) on every other microtask: missing {missing}")
-    if args.fingerprint and not fingerprint(b).startswith(args.fingerprint):
-        fail("the plan on disk differs from the one the user approved (fingerprint mismatch)")
+    if len(args.fingerprint) < 12 or not fingerprint(b).startswith(args.fingerprint):
+        fail("the plan on disk differs from the one the user approved (fingerprint mismatch; "
+             "give at least the 12 characters printed by `--micro validate`)")
     d["authorized_milestones"] = [m["id"] for m in d["milestones"]]
     d["requirements_sha256"] = fingerprint(b)
     return f"plan approved by {args.by}: {args.summary} (fingerprint {d['requirements_sha256'][:12]})"
@@ -713,7 +735,7 @@ def micro_new(args):
     root = Path(args.root).resolve()
     folder = micro_dir(root)
     folder.mkdir(exist_ok=True)
-    with locked(root):
+    with locked(root, micro=True):
         raw, events = micro_read(folder, "tasks.json"), micro_read(folder, "events.jsonl")
         revision, previous = 0, "none"
         if raw is not None:
@@ -726,8 +748,10 @@ def micro_new(args):
                     fail("unreadable .axiom/tasks.json: fix it or use `--micro new --cancel REASON`")
                 revision, state = 0, None
             if state:
+                if args.expect_revision is None:
+                    fail(f"--expect-revision is required (current revision {revision})")
                 if args.expect_revision != revision:
-                    fail(f"revision is {revision}, expected {args.expect_revision} (--expect-revision is required)")
+                    conflict(f"revision is {revision}, expected {args.expect_revision}", micro=True)
                 completed = state == "completed"
                 if not completed and not args.cancel:
                     fail(f"Micro work still active ({state}): complete it or use `--micro new --cancel REASON`")
@@ -764,9 +788,9 @@ def micro_new(args):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
-    p.add_argument("--expect-revision", type=int, help="compare-and-set guard for writes (required with --micro)")
+    p.add_argument("--expect-revision", type=int, help="compare-and-set guard, required for every write")
     p.add_argument("--micro", action="store_true", help="act on the single Micro work in .axiom/ instead of tasks.json")
-    p.add_argument("--claim", help="claim_id fencing for task writes (required with --micro for submit/block/release)")
+    p.add_argument("--claim", help="claim_id fencing for task writes (required for submit/block/release)")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("validate", "status", "ready"):
         sub.add_parser(name)
@@ -806,7 +830,8 @@ def main(argv=None):
     s = sub.add_parser("approve", help="--micro: record the user's approval of the current plan")
     s.add_argument("--by", required=True, help="who approved")
     s.add_argument("--summary", required=True)
-    s.add_argument("--fingerprint", help="prefix shown by `--micro validate` for the plan the user approved")
+    s.add_argument("--fingerprint", required=True,
+                   help="prefix (12+ characters) shown by `--micro validate` for the plan the user approved")
     args = p.parse_args(argv)
     if args.cmd in ("new", "approve") and not args.micro:
         fail(f"{args.cmd} requires --micro")
