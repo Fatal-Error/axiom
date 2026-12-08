@@ -151,6 +151,33 @@ Run `scripts/tasks.py validate` after changing the backlog.
 
 The generated verification script initially validates the tracker. Extend it with your project's actual build, test, lint, and other required checks. Axiom does not automatically infer or execute a complete project-specific test suite.
 
+### Micro mode: a single request
+
+For one request from an issue tracker or from the user, without editing the backlog, add `--micro`. The agent writes a plan, you approve it, and then the same tracker rules apply. The current work lives in `.axiom/`, is ignored by Git and keeps no history.
+
+```bash
+python3 scripts/tasks.py --micro new                      # draft; refused while another work is active
+# agent: request + microtasks in .axiom/request.md and .axiom/tasks.json, final DEEP gate
+python3 scripts/tasks.py --micro validate
+python3 scripts/tasks.py --micro --expect-revision N approve --by you --summary "plan ok"   # after your approval
+python3 scripts/tasks.py --micro status                   # resume after a closed session
+```
+
+Every Micro write needs `--expect-revision`; `submit`, `block` and `release` also need `--claim`. Uncommitted evidence is accepted only under `.axiom/evidence/` and checked by SHA-256. Full rules: `docs/DEVELOPMENT-PROTOCOL.md` (Micro mode).
+
+### Updating an already initialized project
+
+`axiom.py init` never overwrites files, so existing projects keep their old tracker. To get Micro mode:
+
+```bash
+cd /path/to/project
+git status --short                                   # start clean
+python3 -c 'import sys; sys.path.insert(0, "/path/to/axiom"); import axiom; open("scripts/tasks.py", "w", encoding="utf-8").write(axiom.generic_tasks_py())'
+python3 scripts/tasks.py validate && python3 scripts/verify.py
+```
+
+Then copy the "Micro mode" sections of the generated `docs/DEVELOPMENT-PROTOCOL.md` and `docs/DEFINITION-OF-DONE.md` (run `axiom.py init` in an empty directory to obtain them) into your docs and add the Micro line to your `AGENTS.md`. Review the diff and commit explicitly. The Macro backlog format is unchanged.
+
 ## Working with AI agents
 
 Open your project in your preferred coding agent and instruct it to follow the repository's governance rules. For example:

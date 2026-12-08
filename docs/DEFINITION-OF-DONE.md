@@ -6,3 +6,6 @@ Go: targeted unit/integration tests, gofmt, go vet and go test when toolchain av
 ## Chiusura review e finding (D007)
 
 Un task non si chiude con finding P0/P1 aperti, né con finding P2 che compromettono requisiti, criteri di accettazione, sicurezza, correttezza o invarianti. Finding P3 non bloccanti sono registrati come follow-up (task/commit/review) e non bloccano la chiusura; i finding P2 non bloccanti restano debito tecnico documentato. La corrispondenza tra codice integrato e commit effettivamente approvato è obbligatoria: il merge integra solo il contenuto approvato.
+
+## Micro mode (D009)
+In Micro mode, evidence may stay uncommitted only under `.axiom/evidence/`, bound to the submitted head and to the SHA-256 recorded at submit and rechecked at review and done; this is the only exception to "evidence stored in repository". Micro work is complete when its final validation gate is DONE.

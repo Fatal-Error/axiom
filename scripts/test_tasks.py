@@ -105,5 +105,232 @@ class TasksTool(unittest.TestCase):
         self.run_tool("done", "AXI-001", "AXI-002", ok=False)  # AXI-002 must be re-reviewed
 
 
+def microtask(tid, mode, block, deps):
+    t = {"id": tid, "milestone": "MICRO", "title": tid, "priority": "P1", "dependencies": deps,
+         "specification": f".axiom/request.md#{tid.lower()}", "deliverable": "x",
+         "acceptance_criteria": [{"id": f"{tid}-AC01", "description": "x"}], "execution_mode": mode,
+         "mode_rationale": "test", "review_block": block, "status": "TODO", "attempt": 0, "evidence": []}
+    t.update({k: None for k in ("owner", "claim_id", "branch", "worktree", "base_sha", "head_sha",
+                                "integrated_sha", "claimed_at", "updated_at", "review", "blocker")})
+    return t
+
+
+class MicroMode(unittest.TestCase):
+    """Micro mode: one request-sized work in .axiom/, driven by the same engine (AXI-025)."""
+    setUp, tearDown, git, commit = TasksTool.setUp, TasksTool.tearDown, TasksTool.git, TasksTool.commit
+    tool = TOOL
+
+    def run_tool(self, *args, ok=True):
+        r = subprocess.run([sys.executable, str(self.tool), "--root", str(self.root), *args],
+                           capture_output=True, text=True, env=ENV)
+        self.assertEqual(r.returncode == 0, ok, r.stdout + r.stderr)
+        return r.stdout + r.stderr
+
+    def data(self):
+        return json.loads((self.root / ".axiom" / "tasks.json").read_text(encoding="utf-8"))
+
+    def micro(self, *args, ok=True, cas=True):
+        rev = ["--expect-revision", str(self.data()["revision"])] if cas else []
+        return self.run_tool("--micro", *rev, *args, ok=ok)
+
+    def plan(self, gate=True):
+        d = self.data()
+        d["tasks"] = [microtask("MT-001", "FAST", None, []), microtask("MT-002", "DEEP", "FINAL", ["MT-001"])]
+        d["milestones"][0]["task_count"] = 2
+        d["execution_policy"]["gates"] = {"MICRO": "MT-002"} if gate else {}
+        (self.root / ".axiom" / "tasks.json").write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
+        with open(self.root / ".axiom" / "request.md", "a", encoding="utf-8") as h:
+            h.write('\nPROJ-1: add a thing.\n\n<a id="mt-001"></a>\nbuild it\n\n<a id="mt-002"></a>\nvalidate vs request\n')
+
+    def claim_id(self, tid):
+        return next(t for t in self.data()["tasks"] if t["id"] == tid)["claim_id"]
+
+    def evidence(self, name, text="ok\n"):
+        (self.root / ".axiom" / "evidence" / name).write_text(text)
+        return f".axiom/evidence/{name}"
+
+    def submit(self, tid, artifact, ok=True):
+        self.commit(tid)
+        return self.micro("--claim", self.claim_id(tid), "submit", tid, "--evidence", f"{tid}-AC01", artifact, "PASS", ok=ok)
+
+    def complete(self):
+        """new -> plan -> approve -> FAST microtask -> DEEP gate reviewed -> completed."""
+        self.micro("new", cas=False)
+        self.plan()
+        self.micro("approve", "--by", "user", "--summary", "plan ok")
+        self.micro("claim", "MT-001", "--owner", "dev")
+        self.submit("MT-001", self.evidence("mt1.md"))
+        self.micro("done", "MT-001")
+        self.micro("claim", "MT-002", "--owner", "dev")
+        self.submit("MT-002", self.evidence("mt2.md"))
+        self.micro("review", "MT-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "matches request")
+        self.micro("done", "MT-002")
+        self.assertIn("micro completed", self.micro("status", cas=False))
+
+    def test_lifecycle_and_macro_untouched(self):
+        macro = (self.root / "tasks.json").read_bytes()
+        self.run_tool("--micro", "status", ok=False)  # nothing started
+        self.run_tool("new", ok=False)  # needs --micro
+        self.micro("new", cas=False)
+        status = subprocess.run(["git", "-C", str(self.root), "status", "--porcelain", "--untracked-files=all", "--", ".axiom"],
+                                capture_output=True, text=True, env=ENV).stdout
+        self.assertEqual(status, "")  # operational data ignored by default
+        self.assertIn("micro draft 0/0", self.run_tool("status"))  # macro status points at the Micro work
+        self.micro("new", ok=False)  # an empty draft is already active work
+        self.plan(gate=False)
+        self.assertIn("micro draft", self.micro("validate", cas=False))
+        self.assertEqual(self.micro("ready", cas=False), "")
+        self.micro("claim", "MT-001", "--owner", "dev", ok=False)  # not approved
+        self.micro("approve", "--by", "user", "--summary", "x", ok=False)  # final validation gate missing
+        d = self.data()
+        d["execution_policy"]["gates"] = {"MICRO": "MT-002"}
+        (self.root / ".axiom" / "tasks.json").write_text(json.dumps(d))
+        self.run_tool("--micro", "approve", "--by", "user", "--summary", "x", ok=False)  # CAS is mandatory
+        self.micro("approve", "--by", "user", "--summary", "plan ok")
+        self.assertIn("ready       MT-001", self.micro("ready", cas=False))
+        self.micro("claim", "MT-001", "--owner", "dev")
+        self.commit("MT-001")
+        self.micro("submit", "MT-001", "--evidence", "MT-001-AC01", self.evidence("mt1.md"), "PASS", ok=False)  # no --claim
+        self.submit("MT-001", self.evidence("mt1.md"))
+        self.assertEqual(len(next(t for t in self.data()["tasks"] if t["id"] == "MT-001")["evidence"][0]["sha256"]), 64)
+        self.micro("done", "MT-001")
+        self.micro("claim", "MT-002", "--owner", "dev")
+        self.submit("MT-002", self.evidence("mt2.md"))
+        self.evidence("mt2.md", "tampered\n")
+        self.micro("review", "MT-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "x", ok=False)
+        self.evidence("mt2.md")
+        self.micro("review", "MT-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "matches request")
+        self.evidence("mt2.md", "tampered\n")
+        self.micro("done", "MT-002", ok=False)  # integrity checked again at final validation
+        self.evidence("mt2.md")
+        self.micro("done", "MT-002")
+        self.assertIn("micro completed", self.micro("status", cas=False))
+        events = [json.loads(line) for line in (self.root / ".axiom" / "events.jsonl").read_text().splitlines()]
+        self.assertEqual([e["command"] for e in events],
+                         ["new", "approve", "claim", "submit", "done", "claim", "submit", "review", "done"])
+        old = self.data()["revision"]
+        self.micro("new")  # completed work can be replaced without --cancel
+        self.assertGreater(self.data()["revision"], old)
+        self.assertEqual(list((self.root / ".axiom" / "evidence").iterdir()), [])
+        self.assertEqual(self.data()["tasks"], [])
+        self.assertEqual((self.root / "tasks.json").read_bytes(), macro)
+        self.assertIn("OK rev", self.run_tool("validate"))
+
+    def test_plan_change_needs_new_approval(self):
+        self.micro("new", cas=False)
+        self.plan()
+        self.micro("approve", "--by", "user", "--summary", "v1")
+        d = self.data()
+        d["tasks"][0]["acceptance_criteria"][0]["description"] = "something else"
+        (self.root / ".axiom" / "tasks.json").write_text(json.dumps(d))
+        self.assertIn("changed since approval", self.micro("claim", "MT-001", "--owner", "dev", ok=False))
+        self.micro("validate", cas=False, ok=False)
+        self.micro("approve", "--by", "user", "--summary", "v2")
+        self.micro("claim", "MT-001", "--owner", "dev")
+        with open(self.root / ".axiom" / "request.md", "a") as h:
+            h.write("scope creep\n")
+        self.micro("--claim", self.claim_id("MT-001"), "release", "MT-001", "--reason", "x", ok=False)
+
+    def test_reset_guards_and_stale_agents(self):
+        self.micro("new", cas=False)
+        self.plan()
+        self.micro("approve", "--by", "user", "--summary", "ok")
+        self.micro("claim", "MT-001", "--owner", "dev")
+        old_claim, old_rev = self.claim_id("MT-001"), self.data()["revision"]
+        self.micro("new", "--cancel", "dropped", ok=False)  # live claim
+        self.micro("--claim", "wrong", "release", "MT-001", "--reason", "cancel", ok=False)
+        self.micro("--claim", old_claim, "release", "MT-001", "--reason", "cancel")
+        self.run_tool("--micro", "--expect-revision", str(old_rev), "new", "--cancel", "x", ok=False)  # stale CAS
+        self.micro("new", "--cancel", "dropped by the user")
+        self.assertIn("cancelled: dropped by the user", (self.root / ".axiom" / "events.jsonl").read_text())
+        self.plan()
+        self.micro("approve", "--by", "user", "--summary", "next work")
+        self.micro("claim", "MT-001", "--owner", "dev2")
+        self.commit("next")
+        artifact = self.evidence("e.md")
+        # an agent of the previous work: its revision and its claim are both stale
+        self.run_tool("--micro", "--expect-revision", str(old_rev), "--claim", old_claim, "submit", "MT-001",
+                      "--evidence", "MT-001-AC01", artifact, "PASS", ok=False)
+        self.micro("--claim", old_claim, "submit", "MT-001", "--evidence", "MT-001-AC01", artifact, "PASS", ok=False)
+        self.assertEqual(self.data()["tasks"][0]["owner"], "dev2")
+
+    def test_interrupted_or_broken_reset_is_recoverable(self):
+        self.complete()
+        # crash after wiping evidence and request but before tasks.json was replaced
+        shutil.rmtree(self.root / ".axiom" / "evidence")
+        (self.root / ".axiom" / "request.md").unlink()
+        self.micro("new")
+        self.assertEqual(self.data()["tasks"], [])
+        self.assertIn("micro draft", self.micro("validate", cas=False))
+        (self.root / ".axiom" / "tasks.json").write_text("{broken")
+        self.run_tool("--micro", "new", ok=False)
+        self.run_tool("--micro", "new", "--cancel", "draft unreadable")
+        self.assertIn("micro draft", self.micro("validate", cas=False))
+
+    def test_evidence_paths(self):
+        self.micro("new", cas=False)
+        self.plan()
+        self.micro("approve", "--by", "user", "--summary", "ok")
+        self.micro("claim", "MT-001", "--owner", "dev")
+        (self.root / "loose.md").write_text("x")
+        for bad in ("loose.md", ".axiom/evidence/../request.md", ".axiom/evidence/missing.md", "/etc/hostname"):
+            self.submit("MT-001", bad, ok=False)
+        outside = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, outside)
+        (outside / "x.md").write_text("x")
+        try:
+            os.symlink(self.root / "docs" / "DECISIONS.md", self.root / ".axiom" / "evidence" / "in.md")
+            os.symlink(outside / "x.md", self.root / ".axiom" / "evidence" / "out.md")
+        except OSError:
+            self.skipTest("symlinks unavailable")
+        self.submit("MT-001", ".axiom/evidence/in.md", ok=False)  # target inside the repo but outside evidence/
+        self.submit("MT-001", ".axiom/evidence/out.md", ok=False)
+        shutil.rmtree(self.root / ".axiom" / "evidence")
+        os.symlink(outside, self.root / ".axiom" / "evidence")
+        self.submit("MT-001", ".axiom/evidence/x.md", ok=False)  # evidence dir itself redirected
+
+    def test_macro_evidence_rules_unchanged(self):
+        self.micro("new", cas=False)
+        self.run_tool("claim", "AXI-001", "--owner", "dev")
+        self.commit("x")
+        self.run_tool("submit", "AXI-001", "--evidence", "AXI-001-AC01", self.evidence("m.md"), "PASS", ok=False)
+        self.run_tool("submit", "AXI-001", "--evidence", "AXI-001-AC01", "evidence.md", "PASS", ok=False)  # not committed
+        self.commit("evidence")
+        self.run_tool("submit", "AXI-001", "--evidence", "AXI-001-AC01", "evidence.md", "PASS",
+                      "--evidence", "AXI-001-AC02", "evidence.md", "PASS")
+        self.assertNotIn("sha256", json.loads((self.root / "tasks.json").read_text())["tasks"][0]["evidence"][0])
+
+    @unittest.skipIf(os.name == "nt", "POSIX flock probe")
+    def test_concurrent_writer_is_refused(self):
+        import fcntl
+        self.micro("new", cas=False)
+        name = "axiom-tasks.lock" if "axiom-tasks.lock" in self.tool.read_text() else "tasks.lock"
+        with open(self.root / ".git" / name, "a+b") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            self.assertIn("lock", self.micro("new", "--cancel", "x", ok=False))
+
+    def test_generated_project_and_dogfooding_on_axiom_clone(self):
+        """AC03: the tracker generated by axiom.py and the committed Axiom tracker both run a full Micro work."""
+        base = self.root
+        try:
+            project = base / "generated"
+            subprocess.run([sys.executable, str(REPO / "axiom.py"), "init", str(project)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True, env=ENV)
+            subprocess.run(["git", "-C", str(project), "add", "--", "."], check=True, env=ENV)
+            subprocess.run(["git", "-C", str(project), "commit", "-q", "-m", "init"], check=True, env=ENV)
+            self.root, self.tool = project, project / "scripts" / "tasks.py"
+            self.complete()
+            clone = base / "axiom-clone"
+            subprocess.run(["git", "clone", "-q", str(REPO), str(clone)], check=True, env=ENV, capture_output=True)
+            self.root, self.tool = clone, clone / "scripts" / "tasks.py"
+            self.git("checkout", "-q", "-B", "main")
+            macro = (self.root / "tasks.json").read_bytes()
+            self.complete()
+            self.assertEqual((self.root / "tasks.json").read_bytes(), macro)
+            self.assertIn("OK rev", self.run_tool("validate"))
+
+        finally:
+            self.root = base  # tearDown removes the original temporary repository
+
 if __name__ == "__main__":
     unittest.main()

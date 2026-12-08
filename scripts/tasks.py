@@ -2,7 +2,8 @@
 """Deterministic backlog tool for tasks.json (Python standard library only).
 
 Commands: validate, status, ready, brief, claim, submit, review, done, block,
-unblock, release, reopen. Rules: docs/DEVELOPMENT-PROTOCOL.md. Every write takes
+unblock, release, reopen; with --micro also new and approve (single-request
+work in .axiom/). Rules: docs/DEVELOPMENT-PROTOCOL.md. Every write takes
 an exclusive lock, re-validates the whole file, increments `revision` and
 replaces tasks.json atomically. Nothing here commits, merges or pushes.
 """
@@ -16,9 +17,11 @@ else:
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -29,6 +32,25 @@ ACTIVE = ("IN_PROGRESS", "REVIEW")
 PRIORITY = {"P0": 0, "P1": 1, "P2": 2}
 CLAIM_FIELDS = ("owner", "claim_id", "branch", "worktree", "base_sha", "head_sha",
                 "integrated_sha", "claimed_at", "review", "blocker")
+MICRO_REQUEST = ".axiom/request.md"
+# fields whose change after `approve` means a new plan, so a new approval
+PLAN_FIELDS = ("id", "milestone", "title", "priority", "dependencies", "specification", "deliverable",
+               "acceptance_criteria", "execution_mode", "mode_rationale", "review_block")
+OWNER_COMMANDS = ("submit", "block", "release")  # need --claim in Micro mode
+MICRO_GITIGNORE = """# Axiom Micro: current work is local operational data, not history (D009).
+# This file ignores itself too; `git add -f .axiom/.gitignore` to version it.
+.gitignore
+request.md
+tasks.json
+events.jsonl
+evidence/
+.tasks.*.tmp
+"""
+MICRO_REQUEST_MD = """# Micro request
+
+Paste the original request verbatim (issue key, link, text). Then add one section per microtask,
+each starting with its HTML anchor and its acceptance criteria. See docs/DEVELOPMENT-PROTOCOL.md (Micro mode).
+"""
 
 
 def now():
@@ -58,11 +80,35 @@ def resolve(root, rev):
     return git(root, "rev-parse", "--verify", f"{rev}^{{commit}}").stdout.strip()
 
 
+def micro_dir(root):
+    path = Path(root) / ".axiom"
+    if path.is_symlink():
+        fail(".axiom must be a real directory, not a symlink")
+    return path
+
+
+def dump(path, data, mode=0o644):
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tasks.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
 class Backlog:
-    def __init__(self, root):
+    def __init__(self, root, micro=False):
         self.root = Path(root)
-        self.path = self.root / "tasks.json"
+        self.micro = micro
+        self.path = (micro_dir(root) if micro else self.root) / "tasks.json"
+        if micro and not self.path.is_file():
+            fail("no Micro work in .axiom/: start one with `tasks.py --micro new`")
         self.data = json.loads(self.path.read_text(encoding="utf-8"))
+        if micro and self.data["requirements_source"] != MICRO_REQUEST:
+            fail(f"Micro requirements_source must be {MICRO_REQUEST}")
         self.tasks = {t["id"]: t for t in self.data["tasks"]}
         self.policy = self.data["execution_policy"]
 
@@ -76,12 +122,44 @@ class Backlog:
         if errors:
             fail("refusing to write an invalid state:\n  " + "\n  ".join(errors))
         self.data["revision"] += 1
-        mode = self.path.stat().st_mode & 0o777
-        fd, tmp = tempfile.mkstemp(dir=self.root, prefix=".tasks.", suffix=".tmp")
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps(self.data, indent=2, ensure_ascii=False) + "\n")
-        os.chmod(tmp, mode)
-        os.replace(tmp, self.path)
+        dump(self.path, self.data, self.path.stat().st_mode & 0o777)
+
+
+def fingerprint(b):
+    """Approval fingerprint of a Micro plan: request text plus every plan field, not the live state."""
+    d = b.data
+    plan = {"policy": d["execution_policy"], "milestones": d["milestones"],
+            "tasks": [{k: t.get(k) for k in PLAN_FIELDS} for t in d["tasks"]]}
+    h = hashlib.sha256((b.root / d["requirements_source"]).read_bytes())
+    h.update(json.dumps(plan, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+    return h.hexdigest()
+
+
+def micro_state(d):
+    tasks = d["tasks"]
+    done = sum(t["status"] == "DONE" for t in tasks)
+    if tasks and done == len(tasks):
+        return "completed"
+    return ("approved" if d["authorized_milestones"] else "draft") + f" {done}/{len(tasks)} DONE"
+
+
+def local_evidence(root, artifact):
+    """Micro evidence file allowed uncommitted: lexically and really inside .axiom/evidence/, else None."""
+    root = Path(root).resolve()
+    base = root / ".axiom" / "evidence"
+    if not Path(os.path.normpath(root / artifact)).is_relative_to(base):
+        return None
+    real = (root / artifact).resolve()
+    if base.resolve() != base or not real.is_relative_to(base) or not real.is_file():
+        fail(f"evidence {artifact} is missing or escapes .axiom/evidence/")
+    return real
+
+
+def check_evidence(root, t):
+    for e in t["evidence"]:
+        path = "sha256" in e and local_evidence(root, e["artifact"])
+        if "sha256" in e and (not path or digest(path) != e["sha256"]):
+            fail(f"{t['id']}: evidence {e['artifact']} changed since submit (sha256 mismatch)")
 
 
 @contextlib.contextmanager
@@ -124,14 +202,17 @@ def covered(task, results):
     return [ac["id"] for ac in task["acceptance_criteria"] if ac["id"] not in ids]
 
 
-def validate(b):
+def validate(b, baseline=True):
     d, errors = b.data, []
     err = errors.append
     tasks = d["tasks"]
     if len(b.tasks) != len(tasks):
         err("duplicate task ids")
     spec = (b.root / d["requirements_source"]).read_bytes()
-    if hashlib.sha256(spec).hexdigest() != d["requirements_sha256"]:
+    if b.micro:  # a draft has no baseline yet; an approved plan must match its approval fingerprint
+        if baseline and d["authorized_milestones"] and fingerprint(b) != d["requirements_sha256"]:
+            err("Micro request or plan changed since approval: get user approval again, then `--micro approve`")
+    elif hashlib.sha256(spec).hexdigest() != d["requirements_sha256"]:
         err("requirements baseline changed: sha256 mismatch (coordinator must review and resync)")
     spec_text = spec.decode("utf-8")
     counts = {m["id"]: m["task_count"] for m in d["milestones"]}
@@ -275,7 +356,8 @@ def cmd_validate(b, args):
     for e in errors:
         print(f"ERROR {e}")
     if not errors:
-        print(f"OK rev {b.data['revision']}: {len(b.tasks)} tasks, graph acyclic, requirements sha256 match, policy invariants hold")
+        print(f"OK rev {b.data['revision']}: {len(b.tasks)} tasks, graph acyclic, requirements sha256 match, policy invariants hold"
+              + (f" | micro {micro_state(b.data)}" if b.micro else ""))
     return 1 if errors else 0
 
 
@@ -292,6 +374,14 @@ def cmd_status(b, args):
                   + (f" blocker={t['blocker'].get('reason')}" if t.get("blocker") else ""))
     for kind, t in ready(b)[:5]:
         print(f"{kind:11} {t['id']} {t['execution_mode']} block={t['review_block']} {t['title']}")
+    if b.micro:
+        print(f"micro {micro_state(b.data)}")
+    elif (b.root / ".axiom" / "tasks.json").exists():  # recovery hint: Micro work in progress
+        try:
+            m = Backlog(b.root, micro=True)
+            print(f"micro {micro_state(m.data)} rev {m.data['revision']} (see `tasks.py --micro status`)")
+        except (SystemExit, ValueError, KeyError, OSError):
+            print("micro unreadable .axiom/tasks.json (see `tasks.py --micro status`)")
     return 0
 
 
@@ -343,16 +433,31 @@ def reset(t, reason):
     t["updated_at"] = now()
 
 
+def log_event(root, revision, command, message):
+    with open(micro_dir(root) / "events.jsonl", "a", encoding="utf-8") as handle:
+        handle.write(json.dumps({"at": now(), "revision": revision, "command": command, "message": message},
+                                ensure_ascii=False) + "\n")
+
+
 def write(args, action):
     with locked(args.root):
-        b = Backlog(args.root)
+        b = Backlog(args.root, args.micro)
+        # Micro: agents may run concurrently and outlive a reset, so every write is compare-and-set
+        if args.micro and args.expect_revision is None:
+            fail("--micro writes require --expect-revision (current revision: `tasks.py --micro status`)")
         if args.expect_revision is not None and args.expect_revision != b.data["revision"]:
             fail(f"revision is {b.data['revision']}, expected {args.expect_revision}")
-        errors = validate(b)
+        tid = getattr(args, "id", None)
+        if tid and (args.claim is not None or (args.micro and args.cmd in OWNER_COMMANDS)):
+            if args.claim is None or args.claim != b.task(tid).get("claim_id"):
+                fail(f"{tid}: --claim does not match the live claim (stale or missing)")
+        errors = validate(b, baseline=args.cmd != "approve")
         if errors:
             fail("invalid state before write: " + "; ".join(errors))
         message = action(b, args)
         b.save()
+        if b.micro:
+            log_event(b.root, b.data["revision"], args.cmd, message)
     print(f"{message} (rev {b.data['revision']})")
     return 0
 
@@ -401,9 +506,13 @@ def do_submit(b, args):
         path = (root / artifact).resolve()
         if Path(artifact).is_absolute() or not path.is_relative_to(root) or not path.is_file():
             fail(f"invalid evidence artifact {artifact}")
-        if git(root, "cat-file", "-e", f"{head}:{path.relative_to(root).as_posix()}", check=False).returncode:
+        entry = {"acceptance_id": ac, "artifact": artifact, "result": result, "head_sha": head}
+        local = b.micro and local_evidence(root, artifact)
+        if local:  # uncommitted Micro evidence: integrity rests on this hash, checked at review and done
+            entry["sha256"] = digest(local)
+        elif git(root, "cat-file", "-e", f"{head}:{path.relative_to(root).as_posix()}", check=False).returncode:
             fail(f"evidence artifact {artifact} not committed at submitted head")
-        t["evidence"].append({"acceptance_id": ac, "artifact": artifact, "result": result, "head_sha": head})
+        t["evidence"].append(entry)
     t.update(status="REVIEW", head_sha=head, review=None, updated_at=now())
     hit = invalidate_dependents(b, t)
     return f"submitted {t['id']} head={head[:12]}" + (f"; re-review needed for {hit}" if hit else "")
@@ -421,6 +530,8 @@ def do_review(b, args):
             fail(f"{tid}: review type {kind} not allowed for {t['execution_mode']}")
         if args.head and resolve(args.root, args.head) != t["head_sha"]:
             fail(f"{tid}: reviewed head differs from submitted head {t['head_sha'][:12]}; resubmit first")
+        if args.result == "APPROVED":
+            check_evidence(args.root, t)
         t["review"] = {"type": kind, "block": t["review_block"], "reviewer": args.reviewer, "result": args.result,
                        "head_sha": t["head_sha"], "summary": args.summary, "reviewed_at": now()}
         t["updated_at"] = now()
@@ -451,6 +562,7 @@ def do_done(b, args):
             fail(f"{tid}: dependencies not DONE: {open_deps}")
         if covered(t, ("PASS",)):
             fail(f"{tid}: no PASS evidence for {covered(t, ('PASS',))}")
+        check_evidence(args.root, t)
         if t["id"] in b.policy["gates"].values():
             busy = [o["id"] for o in b.data["tasks"]
                     if o["milestone"] == t["milestone"] and o["id"] != tid and o["status"] != "DONE"]
@@ -491,10 +603,93 @@ def make_reset(expected):
     return action
 
 
+def do_approve(b, args):
+    d = b.data
+    if not d["tasks"] or any(m["id"] not in b.policy["gates"] for m in d["milestones"]):
+        fail("approve needs microtasks and, per milestone, a DEEP gate validating the result against the request")
+    d["authorized_milestones"] = [m["id"] for m in d["milestones"]]
+    d["requirements_sha256"] = fingerprint(b)
+    return f"plan approved by {args.by}: {args.summary} (fingerprint {d['requirements_sha256'][:12]})"
+
+
+def micro_skeleton(root, revision):
+    try:
+        branch = json.loads((root / "tasks.json").read_text(encoding="utf-8"))["execution_policy"]["integration_branch"]
+    except (OSError, ValueError, KeyError):
+        branch = "main"
+    return {
+        "schema_version": 2, "project": f"{root.name} (micro)", "revision": revision,
+        "requirements_source": MICRO_REQUEST, "requirements_sha256": "", "state_owner": "coordinator",
+        "allowed_statuses": ["TODO", "IN_PROGRESS", "REVIEW", "BLOCKED", "DONE"],
+        "authorized_milestones": [], "post_release_milestones": [],
+        "execution_policy": {
+            "initial_task": None, "priority_order": ["P0", "P1", "P2"], "dependency_required_status": "DONE",
+            "review_policy": {"DEEP": "independent deep", "FAST": "self + gate", "STANDARD": "independent block"},
+            "release_approval_required": True, "release_task": None, "protocol": "docs/DEVELOPMENT-PROTOCOL.md",
+            "protocol_version": 2, "default_agent_topology": "single coordinator; fresh reviewer when required",
+            "provisional_start": "same review block only", "max_open_blocks": 1, "gates": {},
+            "integration_branch": branch},
+        "milestones": [{"id": "MICRO", "task_count": 0}],
+        "tasks": [],
+    }
+
+
+def micro_new(args):
+    """Start the next Micro work. tasks.json is replaced last, so an interrupted reset is finished by rerunning it."""
+    root = Path(args.root).resolve()
+    folder = micro_dir(root)
+    folder.mkdir(exist_ok=True)
+    with locked(root):
+        revision, previous = 0, "none"
+        if (folder / "tasks.json").exists():
+            try:
+                old = Backlog(root, micro=True)
+            except (ValueError, KeyError, SystemExit):  # hand-edited draft broken beyond reading: only an explicit cancel resets it
+                old = None
+                if not args.cancel:
+                    fail("unreadable .axiom/tasks.json: fix it or use `--micro new --cancel REASON`")
+            if old:
+                revision = old.data["revision"]
+                if args.expect_revision != revision:
+                    fail(f"revision is {revision}, expected {args.expect_revision} (--expect-revision is required)")
+                completed = micro_state(old.data) == "completed"
+                if not completed and not args.cancel:
+                    fail(f"Micro work still active ({micro_state(old.data)}): complete it or use `--micro new --cancel REASON`")
+                live = [t["id"] for t in old.data["tasks"] if t["status"] in ACTIVE + ("BLOCKED",)]
+                if live:
+                    fail(f"live claims on {live}: release IN_PROGRESS, block then unblock REVIEW, unblock BLOCKED first")
+                previous = "completed" if completed else "cancelled"
+            else:
+                previous = "cancelled"
+        evidence = folder / "evidence"
+        if evidence.is_symlink() or evidence.is_file():
+            evidence.unlink()
+        elif evidence.exists():
+            shutil.rmtree(evidence)
+        evidence.mkdir()
+        for name in ("request.md", "events.jsonl"):
+            (folder / name).unlink(missing_ok=True)  # never write through a planted symlink
+        (folder / "request.md").write_text(MICRO_REQUEST_MD, encoding="utf-8")
+        if not (folder / ".gitignore").exists():
+            (folder / ".gitignore").write_text(MICRO_GITIGNORE, encoding="utf-8")
+        # revisions never repeat across works, so a stale --expect-revision cannot match the next one
+        revision = max(revision + 1, int(time.time()))
+        reason = f": {args.cancel}" if previous == "cancelled" else ""
+        message = f"new Micro work (previous: {previous}{reason})"
+        (folder / "events.jsonl").write_text(json.dumps(
+            {"at": now(), "revision": revision, "command": "new", "message": message}, ensure_ascii=False) + "\n",
+            encoding="utf-8")
+        dump(folder / "tasks.json", micro_skeleton(root, revision))
+    print(f"{message} (rev {revision})")
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
-    p.add_argument("--expect-revision", type=int, help="compare-and-set guard for writes")
+    p.add_argument("--expect-revision", type=int, help="compare-and-set guard for writes (required with --micro)")
+    p.add_argument("--micro", action="store_true", help="act on the single Micro work in .axiom/ instead of tasks.json")
+    p.add_argument("--claim", help="claim_id fencing for task writes (required with --micro for submit/block/release)")
     sub = p.add_subparsers(dest="cmd", required=True)
     for name in ("validate", "status", "ready"):
         sub.add_parser(name)
@@ -529,14 +724,24 @@ def main(argv=None):
         s = sub.add_parser(name)
         s.add_argument("id")
         s.add_argument("--reason", required=True)
+    s = sub.add_parser("new", help="--micro: start the next Micro work (resets .axiom/)")
+    s.add_argument("--cancel", metavar="REASON", help="explicitly cancel the active Micro work")
+    s = sub.add_parser("approve", help="--micro: record the user's approval of the current plan")
+    s.add_argument("--by", required=True, help="who approved")
+    s.add_argument("--summary", required=True)
     args = p.parse_args(argv)
+    if args.cmd in ("new", "approve") and not args.micro:
+        fail(f"{args.cmd} requires --micro")
+    if args.cmd == "new":
+        return micro_new(args)
     if args.cmd == "review" and args.head and len(args.ids) > 1:
         fail("--head applies to single-task reviews")
     readers = {"validate": cmd_validate, "status": cmd_status, "ready": cmd_ready, "brief": cmd_brief}
     if args.cmd in readers:
-        return readers[args.cmd](Backlog(args.root), args)
+        return readers[args.cmd](Backlog(args.root, args.micro), args)
     writers = {"claim": do_claim, "submit": do_submit, "review": do_review, "done": do_done, "block": do_block,
-               "unblock": make_reset("BLOCKED"), "release": make_reset("IN_PROGRESS"), "reopen": make_reset("DONE")}
+               "unblock": make_reset("BLOCKED"), "release": make_reset("IN_PROGRESS"), "reopen": make_reset("DONE"),
+               "approve": do_approve}
     return write(args, writers[args.cmd])
 
 

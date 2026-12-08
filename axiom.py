@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 
 AGENTS_MD = """# {project} — Agent instructions
 
-`tasks.json` is the sole live status source; never edit it manually for normal transitions. Use `python3 scripts/tasks.py` (or `py -3 scripts/tasks.py` on Windows) and `scripts/verify.py` with the same interpreter. Reconcile `git status --short --branch`, validate, status and brief before work. One coordinator; separate fresh-context reviewer when required — never self-review as independent. Explicit staging only (no `git add -A`). No push, publication or release without approval. Do not close a task if test or reviewer is unavailable. Follow FAST low / STANDARD medium / DEEP high; escalate reasoning only when needed. Update PROGRESS and HANDOFF briefly. Stop at explicit scope boundary or actual blocker.
+`tasks.json` is the sole live status source; never edit it manually for normal transitions. Use `python3 scripts/tasks.py` (or `py -3 scripts/tasks.py` on Windows) and `scripts/verify.py` with the same interpreter. Reconcile `git status --short --branch`, validate, status and brief before work. One coordinator; separate fresh-context reviewer when required — never self-review as independent. Explicit staging only (no `git add -A`). No push, publication or release without approval. Do not close a task if test or reviewer is unavailable. Follow FAST low / STANDARD medium / DEEP high; escalate reasoning only when needed. Update PROGRESS and HANDOFF briefly. Stop at explicit scope boundary or actual blocker. Single requests (issue tracker or user) use Micro mode (`scripts/tasks.py --micro`, see docs/DEVELOPMENT-PROTOCOL.md): plan in `.axiom/`, explicit user approval before `approve`, same claim/review/done rules.
 """
 
 CLAUDE_MD = """@AGENTS.md
@@ -58,11 +58,20 @@ One coordinator, one writer checkout; review by risk. FAST: low, scripted self c
 
 ## State
 TODO → IN_PROGRESS → REVIEW → DONE; active → BLOCKED; rejection → IN_PROGRESS; release/unblock/reopen → TODO with history. Commands documented by `scripts/tasks.py --help`. `submit --evidence AC ARTIFACT PASS` repeated per criterion; `review ID --reviewer NAME --result APPROVED --summary ... --head SHA`; `done ID --integrated SHA`. Bootstrap is not a security boundary: coordinator must enforce review independence and actual execution.
+
+## Micro mode (single request)
+For one request (issue tracker key or user text) without touching the Macro backlog. One Micro work per project, local to this checkout, ignored by Git, no history: `.axiom/request.md` (requirements source), `.axiom/tasks.json` (backlog schema), `.axiom/events.jsonl`, `.axiom/evidence/`. Add `--micro` to every tracker command; every Micro write needs `--expect-revision` (see `--micro status`); `submit`, `block` and `release` also need `--claim <claim_id>` printed by `claim`.
+1. `tasks.py --micro new` starts a draft. Refused while the current work is active (an empty draft included) unless `--cancel REASON`, and refused while tasks hold claims (release IN_PROGRESS, block then unblock REVIEW, unblock BLOCKED). It wipes the previous work; if interrupted, run it again.
+2. Analyse the codebase. In `request.md` paste the request verbatim, then one section per microtask: `<a id="mt-001"></a>`, spec, acceptance criteria. In `tasks.json` add the microtasks (fields as in the backlog, IDs `MT-NNN`, milestone `MICRO`, `task_count` updated). The last one validates the result against the original request: DEEP, alone in its review block, set as `execution_policy.gates.MICRO`. Check with `--micro validate`.
+3. Present the plan and wait for the user's explicit approval; only then run `--micro approve --by <user> --summary ...`. A draft cannot be claimed.
+4. Execute with the normal loop (claim, submit, review, done). Uncommitted evidence is accepted only under `.axiom/evidence/`; its SHA-256 is recorded at submit and checked at review and done. Evidence elsewhere must be committed.
+5. Any change to `request.md` or to the plan (tasks, criteria, dependencies, policy) blocks every write until the user approves again and `approve` is rerun.
+6. The work is completed when every microtask is DONE, gate included; the next `new` replaces it. History lives in the issue tracker and Git. `git clean -x`, a fresh clone or deleting `.axiom/` loses the current work.
 """
 
 DEFINITION_OF_DONE_MD = """# Definition of Done — {project}
 
-Every task: dependencies DONE at closure, criteria matched to current SHA, evidence stored in repository, actual test commands/exit codes/limitations recorded, required checks rerun at integration, no unresolved mandatory failure, scope and security impact reviewed, documentation updated, independent review according to mode, integration SHA recorded and tracker DONE. No PASS based solely on inspection where execution is required. No fabricated evidence. Gate audits all tasks in milestone, FAST included; owner approvals only where explicitly required.
+Every task: dependencies DONE at closure, criteria matched to current SHA, evidence stored in repository, actual test commands/exit codes/limitations recorded, required checks rerun at integration, no unresolved mandatory failure, scope and security impact reviewed, documentation updated, independent review according to mode, integration SHA recorded and tracker DONE. No PASS based solely on inspection where execution is required. No fabricated evidence. Gate audits all tasks in milestone, FAST included; owner approvals only where explicitly required. Micro mode: evidence may stay uncommitted only under `.axiom/evidence/`, bound to the submitted head and to the SHA-256 checked at review and done.
 """
 
 DECISIONS_MD = """# Decisions — {project}
