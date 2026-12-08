@@ -68,3 +68,9 @@ Branch: axiom/m1-lifecycle (2f6daeb..); AXI-007 recuperato dal tentativo sospeso
 Checks: gofmt, go vet, go test -race ./... exit 0; verify.py 2/2; smoke CLI su clone temporaneo
 Review: DEEP fresh-context round 1 CHANGES_REQUESTED (F1–F3 P2) → corretti → round 2 APPROVED (P2-A non bloccante, P3 in followups)
 Next: AXI-009 gate M1
+
+### 2026-12-08 M1-GATE — AXI-009 DONE (M1 completata)
+Branch: axiom/m1-gate; integrato cf82bfb (fast-forward)
+Checks: go test -race, vet, gofmt; verify.py 2/2; tests/parity.py (37 passi, nessuna deviazione inattesa); tests/migration_trial.py (15 controlli PASS)
+Review: DEEP fresh-context APPROVED (P2 non bloccante G1, P3 G2–G9 in docs/evidence/M1-GATE/followups.md)
+Next: M2 AXI-010

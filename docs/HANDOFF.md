@@ -90,3 +90,9 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - Branch `axiom/m1-lifecycle-suspended` conservato (recupero verificato; eliminazione solo su decisione del proprietario).
 - Follow-up: docs/evidence/M1-LIFECYCLE/followups.md. **P2-A da risolvere entro il cutover AXI-009** (done Go con FAIL+PASS scritti da altri writer); F1/F2 presenti anche nel tracker Python live (`scripts/tasks.py`), da correggere con lavorazione dedicata (D009).
 - Prossimo: AXI-009 (gate M1, DEEP). Nessun push.
+
+## 2026-12-08 — Gate M1 DONE (AXI-009)
+
+- main cf82bfb + chiusura; M1 6/6. Review DEEP del gate APPROVED (deep-gate-reviewer-m1-1). `tests/parity.py` e `tests/migration_trial.py` ripetibili (`--ref <commit>`).
+- Nessun cutover: `scripts/tasks.py` resta il tracker operativo. Precondizioni del cutover in docs/evidence/AXI-009/gate-evidence.md e follow-up M1-GATE (G1: AXI-005-AC02 FAIL+PASS storico da gestire senza riscrivere la history).
+- Prossimo: M2 (AXI-010 ready); AXI-024 richiede macchine native del proprietario. Nessun push.
