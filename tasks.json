@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 89,
+  "revision": 90,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -639,7 +639,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M2-INIT",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 1,
       "evidence": [
         {
@@ -661,9 +661,9 @@
       "worktree": null,
       "base_sha": "edc6ac0588c8faf4162498c777eb020b142c9102",
       "head_sha": "a606101c9600ea8529509bba9c8390bf0fd6c4d8",
-      "integrated_sha": null,
+      "integrated_sha": "728893a5f777b796e2c212ef8c75c04bb9ce301c",
       "claimed_at": "2026-12-08T19:09:56Z",
-      "updated_at": "2026-12-08T19:25:44Z",
+      "updated_at": "2026-12-08T19:30:14Z",
       "review": {
         "type": "deep",
         "block": "M2-INIT",
@@ -698,7 +698,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M2-INIT",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 1,
       "evidence": [
         {
@@ -720,9 +720,9 @@
       "worktree": null,
       "base_sha": "a606101c9600ea8529509bba9c8390bf0fd6c4d8",
       "head_sha": "02ac9e1ff13d8138c985e4c6e0f89368add424dd",
-      "integrated_sha": null,
+      "integrated_sha": "728893a5f777b796e2c212ef8c75c04bb9ce301c",
       "claimed_at": "2026-12-08T19:14:04Z",
-      "updated_at": "2026-12-08T19:30:13Z",
+      "updated_at": "2026-12-08T19:30:14Z",
       "review": {
         "type": "deep",
         "block": "M2-INIT",
