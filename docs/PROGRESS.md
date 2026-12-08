@@ -53,6 +53,6 @@ Checks: test_tasks.py 15/15; verify.py 2/2; review STANDARD MICRO-FM fresh-conte
 Tracciabilità: docs/evidence/M3-MICRO/followups.md (FM1/FM2 P3→P2 risolti; nuovi P3 FM5/FM6)
 
 ### 2026-12-08 Micro FM4/FM5 — events.jsonl atomico (fuori backlog Macro)
-Micro: MT-001 FM4+FM5 (20ebc36) DONE integrato su main; gate MT-002 DEEP; AXI-025 non riaperto
+Micro: MT-001 FM4+FM5 (20ebc36) DONE; gate MT-002 DEEP APPROVED e DONE a 4afbfec (micro completed 2/2); AXI-025 non riaperto
 Checks: test_tasks.py 18/18; verify.py 2/2; 3 nuovi test falliscono su 669b257; review STANDARD MICRO-EV fresh-context APPROVED a 20ebc36
 Tracciabilità: docs/evidence/M3-MICRO/followups.md (FM4/FM5 P3→P2 risolti; nuovi P3 FM9–FM11); fsync/power-loss esclusi (product owner)

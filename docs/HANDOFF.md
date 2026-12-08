@@ -66,4 +66,4 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 ## 2026-12-08 — Micro FM4/FM5
 
 - MT-001 20ebc36 su main: `events.jsonl` sostituito atomicamente, prima di `tasks.json`, mai attraverso symlink; `new` non lo cancella più. Tracker stabile 669b257 per MT-001 (D009).
-- Follow-up aperti: docs/evidence/M3-MICRO/followups.md (FM3, FM6–FM11). Nessun push.
+- Gate MT-002 4afbfec, lavorazione completata 2/2. Follow-up aperti: docs/evidence/M3-MICRO/followups.md (FM3, FM6–FM15). Nessun push.
