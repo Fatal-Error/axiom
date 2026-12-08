@@ -12,6 +12,7 @@ import (
 
 	"axiom/internal/domain"
 	"axiom/internal/lifecycle"
+	"axiom/internal/project"
 )
 
 // Exit codes from docs/CLI-CONTRACTS.md (stable, machine-readable).
@@ -44,7 +45,7 @@ func main() {
 func run(argv []string) int {
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: validate status ready brief claim submit review done block unblock release reopen")
+		fmt.Fprintln(os.Stderr, "commands: validate status ready brief detect claim submit review done block unblock release reopen")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -58,6 +59,8 @@ func run(argv []string) int {
 		return cmdReady(rest)
 	case "brief":
 		return cmdBrief(rest)
+	case "detect":
+		return cmdDetect(rest)
 	case "claim":
 		return cmdClaim(rest)
 	case "submit":
@@ -469,5 +472,28 @@ func cmdDone(argv []string) int {
 		return mapTransitionError(err)
 	}
 	printWrite("done", t, positional, nil)
+	return exitOK
+}
+
+// cmdDetect reports what init would find, read-only: no project file is opened
+// and no project code runs. The proposed config leaves ambiguous fields empty.
+func cmdDetect(argv []string) int {
+	fs := flag.NewFlagSet("detect", flag.ContinueOnError)
+	root := fs.String("root", ".", "directory inside the repository to inspect")
+	name := fs.String("project", "", "project name for the proposed config (default: root directory name)")
+	if err := fs.Parse(argv); err != nil || fs.NArg() != 0 {
+		return exitBadInput
+	}
+	d, err := project.Detect(*root)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitGit
+	}
+	if *name == "" {
+		*name = filepath.Base(d.Root)
+	}
+	cfg, open := project.ProposeConfig(d, *name)
+	printJSON(envelope{SchemaVersion: 1, Command: "detect", Data: map[string]interface{}{
+		"discovery": d, "proposed_config": cfg, "open_fields": open}})
 	return exitOK
 }
