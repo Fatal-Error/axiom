@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -290,6 +291,45 @@ class MicroMode(unittest.TestCase):
         (folder / "tasks.json").unlink()
         os.symlink(folder / "elsewhere.json", folder / "tasks.json")  # not a regular file: refused, not "absent"
         self.assertIn("not a regular file", self.run_tool("--micro", "new", "--cancel", "x", ok=False))
+
+    def test_revision_monotonic_when_previous_state_is_lost(self):
+        """FM1: a work whose revision outran the clock, then lost or corrupted its tasks.json."""
+        folder = self.root / ".axiom"
+
+        def outrun_clock():  # as if many writes happened in few seconds; recorded in events.jsonl by the claim
+            d = self.data()
+            d["revision"] = int(time.time()) + 10 ** 6
+            (folder / "tasks.json").write_text(json.dumps(d))
+            self.micro("claim", "MT-001", "--owner", "dev")
+            return self.data()["revision"]
+
+        def assert_fenced(stale):
+            self.assertGreater(self.data()["revision"], stale)
+            self.plan()
+            self.assertIn(f"expected {stale}", self.run_tool("--micro", "--expect-revision", str(stale), "approve",
+                                                             "--by", "u", "--summary", "stale", ok=False))
+            self.micro("approve", "--by", "u", "--summary", "ok")
+
+        self.micro("new", cas=False)
+        self.plan()
+        self.micro("approve", "--by", "u", "--summary", "ok")
+        stale = outrun_clock()
+        (folder / "tasks.json").write_text("{broken")
+        self.run_tool("--micro", "new", "--cancel", "corrupted")
+        assert_fenced(stale)
+        stale = outrun_clock()
+        (folder / "tasks.json").unlink()
+        self.run_tool("--micro", "new")
+        assert_fenced(stale)
+        # without a revision in tasks.json, an unparseable event leaves no safe bound: refuse, wipe nothing
+        with open(folder / "events.jsonl", "a") as h:
+            h.write('{"revision": tru\n')
+        (folder / "tasks.json").write_text("[]")
+        self.assertIn("events.jsonl line", self.run_tool("--micro", "new", "--cancel", "x", ok=False))
+        self.assertTrue((folder / "request.md").read_text().endswith("validate vs request\n"))
+        (folder / "events.jsonl").chmod(0)
+        if not os.access(folder / "events.jsonl", os.R_OK):
+            self.assertIn("cannot read .axiom/events.jsonl", self.run_tool("--micro", "new", "--cancel", "x", ok=False))
 
     def test_evidence_paths(self):
         self.micro("new", cas=False)

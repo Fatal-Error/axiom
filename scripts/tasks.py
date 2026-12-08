@@ -679,14 +679,35 @@ def micro_read(folder, name):
         fail(f"cannot read .axiom/{name} ({error}): fix access and retry; `new` never resets what it cannot read")
 
 
+def previous_revision(raw, events):
+    """Highest revision the previous work recorded, so revisions never repeat across works (FM1).
+    tasks.json bounds every event; without its revision an unparseable event leaves no safe bound."""
+    def revision_of(doc):
+        try:
+            rev = json.loads(doc)["revision"]
+        except (TypeError, ValueError, KeyError):
+            return None
+        return rev if type(rev) is int else None
+    known = None if raw is None else revision_of(raw)
+    revisions = [known or 0]
+    for index, line in enumerate((events or b"").splitlines(), 1):
+        rev = revision_of(line) if line.strip() else 0
+        if rev is None and known is None:
+            fail(f"cannot establish the previous revision: .axiom/tasks.json has none and .axiom/events.jsonl "
+                 f"line {index} is malformed; fix or remove that line and retry")
+        revisions.append(rev or 0)
+    return max(revisions)
+
+
 def micro_new(args):
     """Start the next Micro work. tasks.json is replaced last, so an interrupted reset is finished by rerunning it."""
     root = Path(args.root).resolve()
     folder = micro_dir(root)
     folder.mkdir(exist_ok=True)
     with locked(root):
+        raw, events = micro_read(folder, "tasks.json"), micro_read(folder, "events.jsonl")
         revision, previous = 0, "none"
-        if micro_read(folder, "tasks.json") is not None:
+        if raw is not None:
             try:
                 old = Backlog(root, micro=True).data
                 revision, state = int(old["revision"]), micro_state(old)
@@ -706,6 +727,7 @@ def micro_new(args):
                 previous = "completed" if completed else "cancelled"
             else:
                 previous = "cancelled"
+        floor = previous_revision(raw, events)
         evidence = folder / "evidence"
         if evidence.is_symlink() or evidence.is_file():
             evidence.unlink()
@@ -720,7 +742,7 @@ def micro_new(args):
         if not (folder / ".gitignore").exists():
             (folder / ".gitignore").write_text(MICRO_GITIGNORE, encoding="utf-8")
         # revisions never repeat across works, so a stale --expect-revision cannot match the next one
-        revision = max(revision + 1, int(time.time()))
+        revision = max(floor + 1, int(time.time()))
         reason = f": {args.cancel}" if previous == "cancelled" else ""
         message = f"new Micro work (previous: {previous}{reason})"
         (folder / "events.jsonl").write_text(json.dumps(
