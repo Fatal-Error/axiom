@@ -48,3 +48,11 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
   - `manifest.json`, `README.md` (istruzioni semplici; prerequisito: Git for Windows >= 2.28, nessuna installazione runtime)
 - Stato: AC02 OPEN — nessuna PASS dichiarata prima dell'esecuzione reale su Windows.
 - Prossimo passo: product owner esegue il pacchetto sulla macchina Windows e restituisce report.json/report.md; coordinator verifica le evidenze, registra l'esito di AC02 (submit), chiude AXI-005/AXI-006, poi AXI-007/008 e gate AXI-009.
+
+## 2026-12-08 — AXI-025 Modalità Micro (DONE)
+
+- main: 9aacb57 + commit di chiusura; tracker rev 67; M3 1/6.
+- Modalità Micro disponibile: `python3 scripts/tasks.py --micro new|validate|approve|status|…` (regole in docs/DEVELOPMENT-PROTOCOL.md, sezione Micro mode). Stato in `.axiom/` locale e ignorato da Git.
+- Regola di self-hosting: un task che modifica il tracker usa la versione al proprio base_sha (`git show <base>:scripts/tasks.py | python3 - --root . <cmd>`).
+- Follow-up P3: docs/evidence/M3-MICRO/followups.md (FM1–FM4). Windows/macOS non verificati (AXI-024).
+- Prossimo passo: usare `--micro` per una funzionalità reale nel repository Axiom (dogfooding); AXI-007 e AXI-024 ready nel backlog Macro.

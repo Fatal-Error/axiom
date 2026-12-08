@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 61,
+  "revision": 67,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -1154,19 +1154,46 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Integrità dello stato del tracker, concorrenza e sicurezza dei percorsi delle evidenze",
       "review_block": "M3-MICRO",
-      "status": "TODO",
-      "attempt": 0,
-      "evidence": [],
-      "owner": null,
-      "claim_id": null,
-      "branch": null,
+      "status": "DONE",
+      "attempt": 1,
+      "evidence": [
+        {
+          "acceptance_id": "AXI-025-AC01",
+          "artifact": "docs/evidence/AXI-025/verification.md",
+          "result": "PASS",
+          "head_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80"
+        },
+        {
+          "acceptance_id": "AXI-025-AC02",
+          "artifact": "docs/evidence/AXI-025/verification.md",
+          "result": "PASS",
+          "head_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80"
+        },
+        {
+          "acceptance_id": "AXI-025-AC03",
+          "artifact": "docs/evidence/AXI-025/verification.md",
+          "result": "PASS",
+          "head_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80"
+        }
+      ],
+      "owner": "coordinator",
+      "claim_id": "fb9e3c89-7082-4626-8660-46192267fd88",
+      "branch": "axiom/m3-micro",
       "worktree": null,
-      "base_sha": null,
-      "head_sha": null,
-      "integrated_sha": null,
-      "claimed_at": null,
-      "updated_at": null,
-      "review": null,
+      "base_sha": "9a1ff1fcffae17a0ba620439308e271d91267ca1",
+      "head_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80",
+      "integrated_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80",
+      "claimed_at": "2026-12-08T15:43:17Z",
+      "updated_at": "2026-12-08T16:02:35Z",
+      "review": {
+        "type": "deep",
+        "block": "M3-MICRO",
+        "reviewer": "deepcheck-subagent",
+        "result": "APPROVED",
+        "head_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80",
+        "summary": "APPROVED a 9aacb57 (range 9a1ff1f..9aacb57). F1 risolto: approve richiede che il gate DEEP dipenda transitivamente da ogni microtask; done del gate rifiuta head privo degli integrated_sha. F2/F3/F6 risolti, F4/F5/F7 risolti o documentati; Macro senza regressioni; test_tasks 13/13, verify 2/2 in repo e clone pulito. P3 follow-up: revision ripetibile se lo stato precedente è illeggibile o cancellato; except ampio in micro_new include OSError.",
+        "reviewed_at": "2026-12-08T16:02:13Z"
+      },
       "blocker": null
     }
   ]

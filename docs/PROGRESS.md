@@ -37,3 +37,12 @@ Review: nessuno — codice già approvato non ri-revisionato (D007)
 Decisions/compat: D007 mantenuta; nessuna PASS dichiarata prima dell'esecuzione reale su Windows
 Uncommitted state: docs/PROGRESS.md + docs/HANDOFF.md modificati (note di sessione)
 Next: product owner esegue il pacchetto sulla macchina Windows; report restituito → coordinator verifica e registra AC02, poi AXI-006 done, AXI-007/008, gate AXI-009
+
+### 2026-12-08 M3-MICRO — AXI-025 DONE (Modalità Micro in Axiom Lite)
+Tasks: AXI-025 DONE (DEEP, block M3-MICRO); registrato nel backlog (9a1ff1f, D009) prima dello sviluppo
+Branch: axiom/m3-micro 9a1ff1f..9aacb57; integrated 9aacb57 (fast-forward su main)
+Checks: test_tasks.py 13/13 (3 Macro + 10 Micro, incluso dogfooding su clone Axiom); verify.py 2/2; go test invariato; procedura di aggiornamento progetti verificata
+Review: deepcheck-subagent (fresh context) DEEP CHANGES_REQUESTED (F1 gate non vincolato) → corretto → APPROVED a 9aacb57; follow-up P3 in docs/evidence/M3-MICRO/followups.md
+Decisions/compat: D009; tracker governato dalla versione stabile al base_sha (git show 9a1ff1f:scripts/tasks.py | python3 -); plugin project-review-gate disattivato localmente (.claude/settings.local.json, non versionato)
+Uncommitted state: none
+Next: dogfooding reale — prossima funzionalità con `tasks.py --micro`; restano ready AXI-007 (M1) e AXI-024 (M3)
