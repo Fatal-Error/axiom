@@ -18,3 +18,7 @@ Richiesta del product owner; governata in modalità Micro (`.axiom/`, MT-001 FM2
 - Follow-up P3 residui della review (non bloccanti, codice approvato invariato):
   - FM5 (P3): `new` cancella events.jsonl e lo riscrive poco dopo; un crash in quella finestra, con tasks.json malformato, fa perdere il floor e la ripetizione di `new --cancel` riparte dall'orologio. Correzione proposta: riscrittura atomica di events.jsonl (temp + `os.replace`), insieme a FM4.
   - FM6 (P3): events.jsonl symlink o non regolare ora rifiuta `new` (prima veniva sostituito); va rimosso a mano, il messaggio lo indica.
+- Gate MT-003: review DEEP indipendente (fresh-context subagent) APPROVED a e1fff86, integrato su main; lavorazione Micro completata 3/3. P3 del gate (non bloccanti):
+  - FM7 (P3): D009 non disciplina i claim provvisori impilati (base_sha di MT-002 = head di MT-001 non ancora revisionato); scelta applicata: tracker stabile 0af1397 fino a review e integrazione. Chiarire il testo di D009.
+  - FM8 (P3): `tasks.json` con JSON annidato patologico genera RecursionError (non più recuperabile con `--cancel`); fail-safe, nessuna scrittura; recupero: rimuovere a mano tasks.json (il floor di events.jsonl resta).
+  - FM5 riprodotto anche al gate.

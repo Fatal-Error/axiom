@@ -61,4 +61,4 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 
 - Lavorazione Micro in `.axiom/` (locale, non versionata): FM2 d4939a4, FM1 3e021df su main; backlog Macro invariato, AXI-025 resta DONE.
 - Tracker: stabile 0af1397 per i microtask che lo modificano (D009); il gate usa il tracker integrato.
-- Follow-up: docs/evidence/M3-MICRO/followups.md (FM3, FM4, FM5, FM6 aperti, P3/fuori perimetro). Nessun push.
+- Follow-up: docs/evidence/M3-MICRO/followups.md (FM3–FM8 aperti, P3/fuori perimetro). Lavorazione completata 3/3, gate e1fff86. Nessun push.
