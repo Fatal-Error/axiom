@@ -83,3 +83,10 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 
 - Restrizione di perimetro su AXI-007, AXI-008 e AXI-009 **rimossa** dal product owner: tornano nell'esecuzione autonoma (criteri di accettazione e dipendenze invariati; `authorized_milestones` invariato).
 - Decisione del proprietario sul tentativo interrotto: riprendere il lavoro di `axiom/m1-lifecycle` se tecnicamente valido. Il branch originale è conservato come `axiom/m1-lifecycle-suspended` (8ee4849) fino a recupero verificato.
+
+## 2026-12-08 — M1-LIFECYCLE DONE (AXI-007, AXI-008)
+
+- AXI-007 recuperato da `axiom/m1-lifecycle-suspended` (codice Go invariato su main dal base, tracker del branch scartato); AXI-008 implementato. Review DEEP fresh-context: round 1 CHANGES_REQUESTED (F1 artefatto sul working tree, F2 evidenze duplicate, F3 worktree non verificato) → corretti → round 2 APPROVED. Integrati su main per fast-forward.
+- Branch `axiom/m1-lifecycle-suspended` conservato (recupero verificato; eliminazione solo su decisione del proprietario).
+- Follow-up: docs/evidence/M1-LIFECYCLE/followups.md. **P2-A da risolvere entro il cutover AXI-009** (done Go con FAIL+PASS scritti da altri writer); F1/F2 presenti anche nel tracker Python live (`scripts/tasks.py`), da correggere con lavorazione dedicata (D009).
+- Prossimo: AXI-009 (gate M1, DEEP). Nessun push.

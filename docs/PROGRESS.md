@@ -62,3 +62,9 @@ Micro: MT-001 motore (3d89ed4), MT-002 istruzioni/template (beda4ce) DONE; gate 
 Checks: test_tasks.py 24/24 (6 nuovi); verify.py 2/2; collaudo progetto generato ex novo; clone pulito; review STANDARD MICRO-AUTONOMY fresh-context APPROVED a beda4ce
 Tracciabilità: docs/evidence/M3-MICRO/followups.md (FM16–FM18 P3); autorizzazione solo in `authorized_milestones`; scritture Macro ora con `--expect-revision` e `--claim`
 Gate: MT-003 DEEP `reviewer-deep-gate-1` CHANGES_REQUESTED a 6752ae6 (P2: AXI-007 interrotto, cicli improduttivi) → corretto in 334b50e → APPROVED e DONE a 334b50e; micro completed 3/3; follow-up FM16–FM23 (P3). AXI-007/008/009 fuori perimetro autonomo fino a decisione del proprietario (HANDOFF).
+
+### 2026-12-08 M1-LIFECYCLE — AXI-007, AXI-008 DONE
+Branch: axiom/m1-lifecycle (2f6daeb..); AXI-007 recuperato dal tentativo sospeso, AXI-008 nuovo; integrati su main (fast-forward)
+Checks: gofmt, go vet, go test -race ./... exit 0; verify.py 2/2; smoke CLI su clone temporaneo
+Review: DEEP fresh-context round 1 CHANGES_REQUESTED (F1–F3 P2) → corretti → round 2 APPROVED (P2-A non bloccante, P3 in followups)
+Next: AXI-009 gate M1
