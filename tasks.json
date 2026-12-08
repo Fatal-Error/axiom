@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 88,
+  "revision": 89,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -722,8 +722,16 @@
       "head_sha": "02ac9e1ff13d8138c985e4c6e0f89368add424dd",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T19:14:04Z",
-      "updated_at": "2026-12-08T19:26:41Z",
-      "review": null,
+      "updated_at": "2026-12-08T19:30:13Z",
+      "review": {
+        "type": "deep",
+        "block": "M2-INIT",
+        "reviewer": "deep-reviewer-m2-init-2 (fresh-context subagent)",
+        "result": "APPROVED",
+        "head_sha": "02ac9e1ff13d8138c985e4c6e0f89368add424dd",
+        "summary": "Round 2: P2-1 e P2-2 corretti e testati; rollback reale verificato; nessun bloccante. P3: residui in .axiom/backup se fallisce il primo journal; ordinamento chiavi Render opzionale.",
+        "reviewed_at": "2026-12-08T19:30:13Z"
+      },
       "blocker": null
     },
     {
