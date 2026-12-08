@@ -56,3 +56,9 @@ Tracciabilità: docs/evidence/M3-MICRO/followups.md (FM1/FM2 P3→P2 risolti; nu
 Micro: MT-001 FM4+FM5 (20ebc36) DONE; gate MT-002 DEEP APPROVED e DONE a 4afbfec (micro completed 2/2); AXI-025 non riaperto
 Checks: test_tasks.py 18/18; verify.py 2/2; 3 nuovi test falliscono su 669b257; review STANDARD MICRO-EV fresh-context APPROVED a 20ebc36
 Tracciabilità: docs/evidence/M3-MICRO/followups.md (FM4/FM5 P3→P2 risolti; nuovi P3 FM9–FM11); fsync/power-loss esclusi (product owner)
+
+### 2026-12-08 Micro autonomia operativa (fuori backlog Macro, D010)
+Micro: MT-001 motore (3d89ed4), MT-002 istruzioni/template (beda4ce) DONE; gate MT-003 DEEP; piano 31c41e6429ac approvato dal product owner
+Checks: test_tasks.py 24/24 (6 nuovi); verify.py 2/2; collaudo progetto generato ex novo; clone pulito; review STANDARD MICRO-AUTONOMY fresh-context APPROVED a beda4ce
+Tracciabilità: docs/evidence/M3-MICRO/followups.md (FM16–FM18 P3); autorizzazione solo in `authorized_milestones`; scritture Macro ora con `--expect-revision` e `--claim`
+

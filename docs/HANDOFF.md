@@ -69,3 +69,10 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 
 - MT-001 20ebc36 su main: `events.jsonl` sostituito atomicamente, prima di `tasks.json`, mai attraverso symlink; `new` non lo cancella più. Tracker stabile 669b257 per MT-001 (D009).
 - Gate MT-002 4afbfec, lavorazione completata 2/2. Follow-up aperti: docs/evidence/M3-MICRO/followups.md (FM3, FM6–FM15). Nessun push.
+
+## 2026-12-08 — Micro autonomia operativa (D010)
+
+- main: beda4ce (MT-001 3d89ed4, MT-002 beda4ce) + gate MT-003; backlog Macro invariato, tracker rev 67, ready AXI-007 e AXI-024 (M0–M3 autorizzate in `authorized_milestones`).
+- Regole: DEVELOPMENT-PROTOCOL sezione Autonomy (identica nel template). Ogni scrittura del tracker: `--expect-revision`; `submit`/`block`/`release`: `--claim` (in `status`); CONFLICT = uscita 3, rileggere e rivalutare. Self-hosting: `git show <base_sha>:scripts/tasks.py | python3 - --root . --expect-revision N [--claim ID] <cmd>`.
+- Follow-up: docs/evidence/M3-MICRO/followups.md FM16–FM18 (P3). Nessun push.
+

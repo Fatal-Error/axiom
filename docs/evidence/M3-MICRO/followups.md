@@ -41,3 +41,13 @@ Richiesta del product owner; governata in modalità Micro (`.axiom/`, MT-001 FM4
   - FM13 (P3): `log_event` usa `micro_read`: un `events.jsonl` non leggibile blocca ogni scrittura Micro (fail-safe) con il messaggio "`new` never resets what it cannot read" anche per `claim`/`approve`; da trattare con FM6/FM11.
   - FM14 (P3, preesistente): `.axiom/tasks.json` symlink verso un file esterno viene letto come stato vivo; la scrittura successiva sostituisce il link dentro `.axiom/` (confinamento delle scritture rispettato, solo la lettura segue il link).
   - FM15 (P3): AXI-025-AC02 citato per il confinamento di `events.jsonl` per analogia (riguarda le evidenze); la severità P2 di FM4(b) regge comunque come sicurezza (D007).
+
+## Autonomia operativa — lavorazione Micro (2026-12-08)
+
+Richiesta del product owner dopo l'audit dell'autonomia; governata in modalità Micro (`.axiom/`, piano 31c41e6429ac: MT-001 motore 3d89ed4, MT-002 istruzioni e template beda4ce, MT-003 gate DEEP), non nel backlog Macro (invariato). Decisione D010. Tracker governante (D009): stabile 6d2f182 per MT-001/MT-002, integrato beda4ce per il gate.
+
+- Review STANDARD indipendente (blocco MICRO-AUTONOMY, fresh-context subagent `reviewer-standard-1`): APPROVED a beda4ce, criteri e vincoli dell'approvazione soddisfatti. Follow-up P3 (non bloccanti, codice approvato invariato):
+  - FM16 (P3): "rules it introduces apply to tasks claimed after that" (DEVELOPMENT-PROTOCOL, D009) e "D009: vale per i task acquisiti dopo l'integrazione" (D010) si possono leggere come esenzione generale per i task acquisiti prima, in contrasto con il motore (nessuna esenzione) e il README. Limite temporaneo, non permanente. Riformulare: solo il task che modifica il tracker resta sul tracker al proprio base_sha fino a done; ogni altra scrittura usa il tracker integrato.
+  - FM17 (P3): il criterio di progresso delle correzioni non coglie i round che risolvono un finding introducendone un altro bloccante. Aggiungere "e i finding bloccanti aperti diminuiscono; un nuovo finding bloccante causato dalla correzione precedente conta come nessun progresso" (identico in protocollo e template).
+  - FM18 (P3): voci storiche in PROGRESS ("non autorizzata in questa sessione") e HANDOFF (comando di self-hosting senza `--expect-revision`); sono log datati, non istruzioni operative.
+
