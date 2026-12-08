@@ -100,6 +100,17 @@ class Dist(unittest.TestCase):
         self.assertTrue(target.parent.is_dir(), "uninstall must not remove the user's bin directory")
         self.assertIn("not installed", self.run_sh("--uninstall").stdout)
 
+    def test_distribution_built_on_windows_installs(self):
+        """SHA256SUMS with CRLF line endings and a path containing a backslash still verify."""
+        dist = self.tmp / "crlf\\dist"
+        shutil.copytree(self.dist, dist)
+        sums = dist / "SHA256SUMS"
+        sums.write_bytes(sums.read_bytes().replace(b"\n", b"\r\n"))
+        prefix = self.home / "bin"
+        p = self.run_sh("--prefix", str(prefix), dist=dist)
+        self.assertEqual(0, p.returncode, p.stderr)
+        self.assertTrue((prefix / "axiom").is_file())
+
     def test_refusals_leave_everything_untouched(self):
         prefix = self.home / "bin"
         prefix.mkdir()
@@ -111,6 +122,14 @@ class Dist(unittest.TestCase):
         p = self.run_sh("--prefix", str(prefix), dist=bad)
         self.assertEqual(1, p.returncode)
         self.assertIn("checksum mismatch", p.stderr)
+        self.assertEqual([], list(prefix.iterdir()))
+        # missing entry in SHA256SUMS
+        sums = bad / "SHA256SUMS"
+        original = sums.read_bytes()
+        sums.write_bytes(b"".join(l for l in original.splitlines(True) if f"{self.os}-{self.arch}/".encode() not in l))
+        p = self.run_sh("--prefix", str(prefix), dist=bad)
+        self.assertEqual(1, p.returncode)
+        self.assertIn("not listed in SHA256SUMS", p.stderr)
         self.assertEqual([], list(prefix.iterdir()))
         # root refused by default (id faked)
         fake = self.tmp / "fakebin"

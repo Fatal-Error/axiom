@@ -43,11 +43,13 @@ def main():
     version = a.version or default_version()
     if not version or any(c.isspace() or c in "'\"\\" for c in version):
         sys.exit("ERROR: invalid --version")
-    targets = [t for t in a.targets.split(",") if t]
+    targets = list(dict.fromkeys(t for t in a.targets.split(",") if t))  # dedup, order kept
     unknown = [t for t in targets if t not in TARGETS]
     if unknown or not targets:
         sys.exit(f"ERROR: unknown targets {unknown}; supported: {', '.join(TARGETS)}")
     out = Path(a.out).resolve()
+    if out.exists() and not out.is_dir():
+        sys.exit(f"ERROR: {out} exists and is not a directory")
     if out.exists() and any(out.iterdir()):
         sys.exit(f"ERROR: {out} exists and is not empty; choose a new --out")  # never mixes or deletes old builds
     out.mkdir(parents=True, exist_ok=True)
@@ -63,9 +65,10 @@ def main():
             sys.exit(f"ERROR: build {t} failed:\n{p.stdout}{p.stderr}")
         sums.append(f"{sha256(out / rel)}  {rel}")
     for name in ("install.sh", "install.ps1"):
-        shutil.copy2(ROOT / "install" / name, out / name)
-    (out / "VERSION").write_text(version + "\n")
-    (out / "SHA256SUMS").write_text("\n".join(sums) + "\n")
+        shutil.copy2(ROOT / "install" / name, out / name)  # line endings fixed by .gitattributes
+    # LF on every OS: a distribution built on Windows must install on Linux/macOS
+    (out / "VERSION").write_bytes((version + "\n").encode())
+    (out / "SHA256SUMS").write_bytes(("\n".join(sums) + "\n").encode())
     print(f"{out}: {version}, {len(targets)} targets")
 
 

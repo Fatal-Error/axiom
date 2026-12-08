@@ -25,17 +25,25 @@ Branch `axiom/m2-dist`. Codice: `scripts/dist.py`, `install/install.sh`, `instal
 Procedura (dalla distribuzione costruita con `scripts/dist.py`, copiata sulla macchina; nessun download):
 
 Windows (PowerShell utente non elevato, cwd dentro un repository Git qualsiasi):
-1. `git status --porcelain` → annotare.
+1. `git status --porcelain` e `(Get-ItemProperty HKCU:\Environment).Path` → annotare. Ripetere i passi 2–6 anche con un PATH utente di **una sola voce** (caso tipico di un utente nuovo: `%USERPROFILE%\AppData\Local\Microsoft\WindowsApps`).
 2. `powershell -ExecutionPolicy Bypass -File <dist>\install.ps1 -AddToPath` → exit 0, `installed ...\Programs\Axiom\axiom.exe`.
 3. Nuovo terminale: `axiom version` → JSON con la versione della distribuzione; `(Get-ItemProperty HKCU:\Environment).Path` contiene il prefisso.
 4. Manomettere una copia della distribuzione (aggiungere un byte a `windows-amd64\axiom.exe`) e rilanciare con `-Dist <copia>` → exit 1, `checksum mismatch`.
 5. Da PowerShell elevata: `install.ps1` → exit 2, `refusing to run elevated`.
-6. `install.ps1 -Uninstall` → `removed ...`, voce rimossa dal PATH utente, directory rimossa.
+6. `install.ps1 -Uninstall` → `removed ...`, voce rimossa dal PATH utente, directory rimossa; `(Get-ItemProperty HKCU:\Environment).Path` identico al valore del passo 1 (voci separate da `;`, nessuna concatenazione).
 7. `git status --porcelain` identico al punto 1.
 
 macOS (Terminal, utente normale, cwd in un repository Git): `sh <dist>/install.sh` → installato in `~/.local/bin/axiom`; `~/.local/bin/axiom version`; `sh <dist>/install.sh --uninstall`; oppure direttamente `python3 tests/test_dist.py -v` con Go locale.
 
 Registrare comandi, exit code, SHA del commit e versione in questo file.
+
+## Pre-review indipendente (prima della smoke nativa)
+
+Reviewer fresh-context STANDARD su 539ace5: CHANGES_REQUESTED, corretto prima della consegna al proprietario.
+- P1 `install.ps1`: un PATH utente di una sola voce tornava come stringa (`return @(...)` srotolato) e `-AddToPath` concatenava le due voci. Corretto con `@(Get-UserPathEntries)`; passo dedicato nella smoke Windows (non eseguibile qui).
+- P2 distribuzione costruita su Windows inutilizzabile su Linux/macOS (CRLF in `install.sh` e `SHA256SUMS`). Corretto: `*.sh text eol=lf`, `VERSION`/`SHA256SUMS` scritti in LF, `install.sh` tollera CRLF; test `test_distribution_built_on_windows_installs`.
+- P3 corretti: hash calcolato sulla copia installata (entrambi gli installer), `sha256sum` da stdin (percorsi con backslash), target duplicati, `--out` file, messaggio per `XDG_BIN_HOME` relativo, PowerShell a 32 bit su Windows a 64 bit, prefisso relativo al drive, `Test-Axiom` eseguito da `%SystemRoot%`, test per voce mancante in `SHA256SUMS`. Documentati: riproducibilità solo a parità di toolchain e ambiente; binario Axiom senza `version`; differenza sulla directory vuota.
+- P3 aperti: trap EXIT non eseguita da dash su SIGINT (file temporaneo innocuo nel prefisso); voci `%VAR%` equivalenti al prefisso non riconosciute; nessun test Go unitario di `axiom version` e `tests/test_dist.py` non è in `scripts/verify.py` (richiede Go).
 
 ## Limitazioni
 

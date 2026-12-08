@@ -26,7 +26,7 @@ while [ $# -gt 0 ]; do
     *) usage ;;
   esac
 done
-case $prefix in /*) ;; *) die "--prefix must be an absolute path" 2 ;; esac
+case $prefix in /*) ;; *) die "the prefix (--prefix or XDG_BIN_HOME) must be an absolute path" 2 ;; esac
 case $dist in /*) ;; *) dist=$(pwd)/$dist ;; esac
 cd / # nothing below reads or writes the caller's directory
 
@@ -67,16 +67,16 @@ src=$dist/$rel
 [ -f "$dist/SHA256SUMS" ] || die "$dist/SHA256SUMS not found"
 
 if command -v sha256sum >/dev/null 2>&1; then
-  actual=$(sha256sum "$src" | cut -d' ' -f1)
+  hash() { sha256sum < "$1" | cut -d' ' -f1; } # stdin: no filename escaping in the output
 elif command -v shasum >/dev/null 2>&1; then
-  actual=$(shasum -a 256 "$src" | cut -d' ' -f1)
+  hash() { shasum -a 256 < "$1" | cut -d' ' -f1; }
 else
   die "no sha256sum or shasum available to verify the binary"
 fi
-expected=$(awk -v f="$rel" '$2 == f { print $1 }' "$dist/SHA256SUMS")
+# tr: a SHA256SUMS written with CRLF line endings is read the same
+expected=$(tr -d '\r' < "$dist/SHA256SUMS" | awk -v f="$rel" '$2 == f { print $1 }')
 [ -n "$expected" ] || die "$rel is not listed in SHA256SUMS"
 [ "$(printf '%s\n' "$expected" | wc -l | tr -d ' ')" = 1 ] || die "$rel is listed more than once in SHA256SUMS"
-[ "$actual" = "$expected" ] || die "checksum mismatch for $rel: expected $expected, got $actual"
 
 if [ -L "$target" ] || { [ -e "$target" ] && [ ! -f "$target" ]; }; then
   die "$target exists and is not a regular file: not replaced"
@@ -89,6 +89,8 @@ mkdir -p -- "$prefix"
 tmp=$(mktemp "$prefix/.axiom-install.XXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
 cp -- "$src" "$tmp"
+actual=$(hash "$tmp") # the copy that will be installed is the one verified
+[ "$actual" = "$expected" ] || die "checksum mismatch for $rel: expected $expected, got $actual"
 chmod 755 "$tmp"
 is_axiom "$tmp" || die "the verified binary does not run on this machine"
 mv -f -- "$tmp" "$target"

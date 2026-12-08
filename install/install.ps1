@@ -26,11 +26,14 @@ function Fail([string]$Message, [int]$Code = 1) {
 }
 
 function Test-Axiom([string]$Path) {
+    Push-Location -LiteralPath $env:SystemRoot # never runs from the caller's directory
     try {
         $out = & $Path version 2>$null | Out-String
         return ($LASTEXITCODE -eq 0) -and ($out -match '"command": "version"')
     } catch {
         return $false
+    } finally {
+        Pop-Location
     }
 }
 
@@ -49,7 +52,7 @@ function Set-UserPathEntries([string[]]$Entries) {
     [Environment]::SetEnvironmentVariable('AXIOM_INSTALL_REFRESH', $null, 'User')
 }
 
-if (-not [IO.Path]::IsPathRooted($Prefix)) { Fail '-Prefix must be an absolute path' 2 }
+if ($Prefix -notmatch '^([A-Za-z]:\\|\\\\)') { Fail '-Prefix must be an absolute path (C:\... or \\server\...)' 2 }
 if (-not [IO.Path]::IsPathRooted($Dist)) { $Dist = Join-Path (Get-Location).ProviderPath $Dist }
 $Prefix = [IO.Path]::GetFullPath($Prefix).TrimEnd('\')
 $Dist = [IO.Path]::GetFullPath($Dist)
@@ -71,7 +74,7 @@ if ($Uninstall) {
     } else {
         Write-Output "axiom is not installed in $Prefix"
     }
-    $entries = Get-UserPathEntries
+    $entries = @(Get-UserPathEntries) # @(): a single entry would otherwise come back as a bare string
     $kept = @($entries | Where-Object { $_.TrimEnd('\') -ne $Prefix })
     if ($kept.Count -ne $entries.Count) {
         Set-UserPathEntries $kept
@@ -83,10 +86,12 @@ if ($Uninstall) {
     exit 0
 }
 
-switch ($env:PROCESSOR_ARCHITECTURE) {
+# 32-bit PowerShell on 64-bit Windows reports x86 here and the real architecture in PROCESSOR_ARCHITEW6432.
+$machine = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+switch ($machine) {
     'AMD64' { $arch = 'amd64' }
     'ARM64' { $arch = 'arm64' }
-    default { Fail "unsupported architecture $($env:PROCESSOR_ARCHITECTURE)" }
+    default { Fail "unsupported architecture $machine" }
 }
 $rel = "windows-$arch/axiom.exe"
 $src = Join-Path $Dist ($rel -replace '/', '\')
@@ -100,8 +105,6 @@ $expected = @(Get-Content -LiteralPath $sums | ForEach-Object {
 })
 if ($expected.Count -eq 0) { Fail "$rel is not listed in SHA256SUMS" }
 if ($expected.Count -gt 1) { Fail "$rel is listed more than once in SHA256SUMS" }
-$actual = (Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($actual -ne $expected[0]) { Fail "checksum mismatch for ${rel}: expected $($expected[0]), got $actual" }
 
 $existing = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
 if ($null -ne $existing) {
@@ -112,25 +115,31 @@ if ($null -ne $existing) {
 }
 New-Item -ItemType Directory -Force -Path $Prefix | Out-Null
 $tmp = Join-Path $Prefix ('.axiom-install-' + [Guid]::NewGuid().ToString('N') + '.exe')
+$actual = ''
 $runs = $false
 try {
     Copy-Item -LiteralPath $src -Destination $tmp
-    $runs = Test-Axiom $tmp
-    if ($runs) { Move-Item -LiteralPath $tmp -Destination $target -Force }
+    # the copy that will be installed is the one verified
+    $actual = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actual -eq $expected[0]) {
+        $runs = Test-Axiom $tmp
+        if ($runs) { Move-Item -LiteralPath $tmp -Destination $target -Force }
+    }
 } finally {
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
 }
+if ($actual -ne $expected[0]) { Fail "checksum mismatch for ${rel}: expected $($expected[0]), got $actual" }
 if (-not $runs) { Fail 'the verified binary does not run on this machine' }
 $version = 'unknown version'
 $versionFile = Join-Path $Dist 'VERSION'
 if (Test-Path -LiteralPath $versionFile) { $version = (Get-Content -LiteralPath $versionFile -TotalCount 1) }
 Write-Output "installed $target ($version)"
 
-$entries = Get-UserPathEntries
+$entries = @(Get-UserPathEntries)
 if ($entries | Where-Object { $_.TrimEnd('\') -eq $Prefix }) {
     # already on the user PATH
 } elseif ($AddToPath) {
-    Set-UserPathEntries ($entries + $Prefix)
+    Set-UserPathEntries (@($entries) + $Prefix)
     Write-Output "added $Prefix to the user PATH (open a new terminal to use 'axiom')"
 } else {
     Write-Output "note: $Prefix is not on the user PATH; rerun with -AddToPath or add it yourself"
