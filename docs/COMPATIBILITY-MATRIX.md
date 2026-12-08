@@ -2,7 +2,7 @@
 
 Reference: `reference/memento/tasks.py` (snapshot originale, non modificato) vs `scripts/tasks.py` (bootstrap Axiom).
 Linee riferite a `scripts/tasks.py`; equivalente reference in parentesi.
-Nota: il bootstrap è transitorio (vedi `docs/BOOTSTRAP.md`); la parità con Go (M1) resta da verificare in AXI-004..008.
+Nota: il bootstrap è transitorio (vedi `docs/BOOTSTRAP.md`); la parità con il motore Go è verificata da `tests/parity.py` (AXI-009, deviazioni esplicite in docs/evidence/AXI-009/gate-evidence.md).
 
 ## Comandi
 
