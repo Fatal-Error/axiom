@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -38,6 +39,9 @@ func printJSON(v interface{}) {
 	_ = enc.Encode(v)
 }
 
+// version is set at build time by scripts/dist.py (-ldflags -X main.version=...).
+var version = "dev"
+
 func main() {
 	os.Exit(run(os.Args[1:]))
 }
@@ -45,7 +49,7 @@ func main() {
 func run(argv []string) int {
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: validate status ready brief detect init claim submit review done block unblock release reopen")
+		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init claim submit review done block unblock release reopen")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -79,6 +83,14 @@ func run(argv []string) int {
 		return cmdRelease(rest)
 	case "reopen":
 		return cmdReopen(rest)
+	case "version":
+		if len(rest) != 0 {
+			fmt.Fprintln(os.Stderr, "usage: axiom version")
+			return exitBadInput
+		}
+		printJSON(envelope{SchemaVersion: 1, Command: "version", Data: map[string]string{
+			"version": version, "go": runtime.Version(), "os": runtime.GOOS, "arch": runtime.GOARCH}})
+		return exitOK
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command %q\n", cmd)
 		return exitBadInput
