@@ -1,0 +1,27 @@
+// Package templates embeds the files `axiom init` generates.
+package templates
+
+import (
+	"embed"
+	"strings"
+)
+
+// Version identifies the template set; recorded in .axiom/manifest.json.
+const Version = "0.1.0"
+
+//go:embed files/*
+var files embed.FS
+
+// Render returns the named template with every {{key}} replaced by vars[key].
+// Values are inserted verbatim: callers escape them for the target format.
+func Render(name string, vars map[string]string) (string, error) {
+	raw, err := files.ReadFile("files/" + name)
+	if err != nil {
+		return "", err
+	}
+	text := string(raw)
+	for k, v := range vars {
+		text = strings.ReplaceAll(text, "{{"+k+"}}", v)
+	}
+	return text, nil
+}

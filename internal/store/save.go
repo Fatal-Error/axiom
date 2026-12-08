@@ -144,3 +144,6 @@ func saveAtomic(root string, t *domain.Tracker) error {
 	}
 	return nil
 }
+
+// SyncDir flushes a directory entry after a rename (no-op where unsupported).
+func SyncDir(dir string) error { return syncDir(dir) }

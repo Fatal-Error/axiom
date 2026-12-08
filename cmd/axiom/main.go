@@ -45,7 +45,7 @@ func main() {
 func run(argv []string) int {
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: validate status ready brief detect claim submit review done block unblock release reopen")
+		fmt.Fprintln(os.Stderr, "commands: validate status ready brief detect init claim submit review done block unblock release reopen")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -61,6 +61,8 @@ func run(argv []string) int {
 		return cmdBrief(rest)
 	case "detect":
 		return cmdDetect(rest)
+	case "init":
+		return cmdInit(rest)
 	case "claim":
 		return cmdClaim(rest)
 	case "submit":
@@ -495,5 +497,57 @@ func cmdDetect(argv []string) int {
 	cfg, open := project.ProposeConfig(d, *name)
 	printJSON(envelope{SchemaVersion: 1, Command: "detect", Data: map[string]interface{}{
 		"discovery": d, "proposed_config": cfg, "open_fields": open}})
+	return exitOK
+}
+
+// cmdInit plans (--plan, writes nothing) or applies (--apply) the Axiom scaffold.
+// Headless only: no prompts; ambiguities need explicit flags.
+func cmdInit(argv []string) int {
+	fs := flag.NewFlagSet("init", flag.ContinueOnError)
+	root := fs.String("root", ".", "directory inside the repository to initialize")
+	plan := fs.Bool("plan", false, "show what would be written; write nothing")
+	apply := fs.Bool("apply", false, "write the scaffold")
+	name := fs.String("project", "", "project name (default: existing config, else root directory name)")
+	branch := fs.String("integration-branch", "", "integration branch (required when ambiguous)")
+	adapters := fs.String("adapters", "", "comma-separated agent adapters to generate: claude, copilot, gemini (empty: none)")
+	if err := fs.Parse(argv); err != nil || fs.NArg() != 0 || *plan == *apply {
+		fmt.Fprintln(os.Stderr, "usage: axiom init [--root DIR] (--plan | --apply) [--project N] [--integration-branch B] [--adapters a,b]")
+		return exitBadInput
+	}
+	opts := project.InitOptions{Project: *name, IntegrationBranch: *branch}
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "adapters" {
+			opts.AdaptersSet = true
+		}
+	})
+	if *adapters != "" {
+		opts.Adapters = strings.Split(*adapters, ",")
+	}
+	p, err := project.PlanInit(*root, opts)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		if errors.Is(err, project.ErrInput) {
+			return exitBadInput
+		}
+		if strings.Contains(err.Error(), "not a git repository") {
+			return exitGit
+		}
+		return exitError
+	}
+	data := map[string]interface{}{"plan": p}
+	if len(p.Conflicts) > 0 {
+		printJSON(envelope{SchemaVersion: 1, Command: "init", Data: data})
+		fmt.Fprintln(os.Stderr, "ERROR: conflicts, nothing written:", strings.Join(p.Conflicts, "; "))
+		return exitState
+	}
+	if *apply {
+		res, err := project.ApplyInit(p)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "ERROR:", err)
+			return exitError
+		}
+		data["result"] = res
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "init", Data: data})
 	return exitOK
 }

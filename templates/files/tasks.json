@@ -1,0 +1,28 @@
+{
+  "schema_version": 2,
+  "project": {{project_json}},
+  "revision": 1,
+  "requirements_source": "docs/TASKS.md",
+  "requirements_sha256": "{{requirements_sha256}}",
+  "state_owner": "coordinator",
+  "allowed_statuses": ["TODO", "IN_PROGRESS", "REVIEW", "BLOCKED", "DONE"],
+  "authorized_milestones": [],
+  "post_release_milestones": [],
+  "execution_policy": {
+    "initial_task": null,
+    "priority_order": ["P0", "P1", "P2"],
+    "dependency_required_status": "DONE",
+    "review_policy": {"DEEP": "independent deep", "FAST": "self + gate", "STANDARD": "independent block"},
+    "release_approval_required": true,
+    "release_task": null,
+    "protocol": "docs/DEVELOPMENT-PROTOCOL.md",
+    "protocol_version": 2,
+    "default_agent_topology": "single coordinator; fresh reviewer when required",
+    "provisional_start": "same review block only",
+    "max_open_blocks": 1,
+    "gates": {},
+    "integration_branch": {{integration_branch_json}}
+  },
+  "milestones": [],
+  "tasks": []
+}
