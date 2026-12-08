@@ -22,3 +22,17 @@ Richiesta del product owner; governata in modalità Micro (`.axiom/`, MT-001 FM2
   - FM7 (P3): D009 non disciplina i claim provvisori impilati (base_sha di MT-002 = head di MT-001 non ancora revisionato); scelta applicata: tracker stabile 0af1397 fino a review e integrazione. Chiarire il testo di D009.
   - FM8 (P3): `tasks.json` con JSON annidato patologico genera RecursionError (non più recuperabile con `--cancel`); fail-safe, nessuna scrittura; recupero: rimuovere a mano tasks.json (il floor di events.jsonl resta).
   - FM5 riprodotto anche al gate.
+
+## Risoluzione FM4/FM5 — lavorazione Micro (2026-12-08)
+
+Richiesta del product owner; governata in modalità Micro (`.axiom/`, MT-001 FM4+FM5, MT-002 gate DEEP), non nel backlog Macro; AXI-025 resta DONE. Tracker governante (D009): stabile 669b257 per MT-001, integrato 20ebc36 per il gate. Esclusi dal perimetro con accettazione del product owner: fsync e durabilità a perdita di alimentazione.
+
+- Rivalutazione severità rispetto ad AXI-025-AC01 (D007). Dopo FM1 `events.jsonl` è la fonte del floor delle revision quando `tasks.json` è perso o malformato, quindi non è più informativo.
+  - FM5 → P2: un `new` interrotto tra la cancellazione e la riscrittura di `events.jsonl`, con `tasks.json` malformato, perdeva il floor; contraddice "idempotente se interrotto" e "revision monotona tra lavorazioni".
+  - FM4 → P2: (a) l'evento scritto dopo `tasks.json` poteva restare indietro di una revision (stessa clausola di AC01 se `tasks.json` va poi perso); (b) l'append seguiva un symlink piantato e scriveva fuori da `.axiom/` (confinamento, AXI-025-AC02).
+- Correzione congiunta, 20ebc36: `replace_file` (temp + `os.replace`) condiviso da `tasks.json` ed `events.jsonl`; `events.jsonl` non regolare rifiuta la scrittura; l'evento è registrato dopo la validazione e prima di `tasks.json` (un evento delimita le revision, non prova la scrittura: `tasks.json` è autorevole, riga nel protocollo Micro); `new` sostituisce `events.jsonl` invece di cancellarlo.
+- Test con interruzione prima di ogni mutazione del filesystem: `test_interrupted_reset_keeps_revisions_monotonic` (FM5), `test_events_never_lag_behind_tasks_json` e `test_events_symlink_is_never_written_through` (FM4). I tre falliscono sul tracker 669b257 e passano su 20ebc36; test_tasks.py 18/18, verify.py 2/2.
+- Review STANDARD indipendente (blocco MICRO-EV, fresh-context subagent): APPROVED a 20ebc36. Follow-up P3 (non bloccanti, codice approvato invariato):
+  - FM9 (P3): la docstring di `previous_revision` ("tasks.json bounds every event") non è più esatta: `events.jsonl` può essere avanti; con una riga di `events.jsonl` manomessa a N+1 e `tasks.json` valido a N, `new` può riusare N+1, revision mai vista da alcun agente. Correzione: riformulare la docstring.
+  - FM10 (P3): un'interruzione prima di `tasks.json` lascia un evento "fantasma" e il retry ripete la stessa revision in `events.jsonl`; leggibilità per l'utente, il codice non se ne serve (documentato nel protocollo).
+  - FM11 (P3): `events.jsonl` ora sempre 0o644; byte non UTF-8 di righe manomesse diventano U+FFFD alla riscrittura; su Windows un file tenuto aperto può far fallire la sostituzione (PermissionError non gestito, prima di `tasks.json`, stato consistente). Windows non verificato (AXI-024).

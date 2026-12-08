@@ -62,3 +62,8 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - Lavorazione Micro in `.axiom/` (locale, non versionata): FM2 d4939a4, FM1 3e021df su main; backlog Macro invariato, AXI-025 resta DONE.
 - Tracker: stabile 0af1397 per i microtask che lo modificano (D009); il gate usa il tracker integrato.
 - Follow-up: docs/evidence/M3-MICRO/followups.md (FM3–FM8 aperti, P3/fuori perimetro). Lavorazione completata 3/3, gate e1fff86. Nessun push.
+
+## 2026-12-08 — Micro FM4/FM5
+
+- MT-001 20ebc36 su main: `events.jsonl` sostituito atomicamente, prima di `tasks.json`, mai attraverso symlink; `new` non lo cancella più. Tracker stabile 669b257 per MT-001 (D009).
+- Follow-up aperti: docs/evidence/M3-MICRO/followups.md (FM3, FM6–FM11). Nessun push.
