@@ -1,6 +1,8 @@
-# Handoff — Axiom M1-CORE (2026-11-29)
+# Handoff — Axiom
 
-## Stato
+Stato corrente: `python3 scripts/tasks.py status` (autorevole). Le sezioni seguono l'ordine cronologico: la più recente è in fondo.
+
+## Stato al 2026-11-29 (storico, superato dal tracker)
 
 - main: b92ab90 (fast-forward da axiom/m1-core; AXI-004 DONE a b071689)
 - Tracker: rev 57; M0 3/3, M1 1/6 (AXI-004 DONE)

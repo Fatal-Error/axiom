@@ -137,11 +137,11 @@ python3 scripts/tasks.py brief TASK-001
 python3 scripts/tasks.py --help
 ```
 
-`TASK-001` is an illustrative identifier; replace it with a task from your own backlog. Consult the CLI help for the supported mutation commands and their required arguments.
+`TASK-001` is an illustrative identifier; replace it with a task from your own backlog. Consult the CLI help for the supported mutation commands and their required arguments. Every write needs `--expect-revision N` (the `rev` printed by `status`); `submit`, `block` and `release` also need `--claim ID` (printed by `claim` and shown by `status`). A write that lost a race exits 3 with `CONFLICT`: re-read `status`, check the operation still makes sense, then retry.
 
 ### Define your backlog
 
-Add task specifications to `docs/TASKS.md` using anchored sections and matching entries in `tasks.json`. Define dependencies, milestones, and acceptance criteria, then update the requirements fingerprint as described in:
+Add task specifications to `docs/TASKS.md` using anchored sections and matching entries in `tasks.json`. Define dependencies, milestones, and acceptance criteria; list in `authorized_milestones` the milestones you authorize agents to execute (the standing authorization, changed only by you), then update the requirements fingerprint as described in:
 
 ```bash
 python3 /path/to/axiom/axiom.py --help
@@ -158,16 +158,16 @@ For one request from an issue tracker or from the user, without editing the back
 ```bash
 python3 scripts/tasks.py --micro new                      # draft; later works: --micro --expect-revision N new
 # agent: request + microtasks in .axiom/request.md and .axiom/tasks.json, final DEEP gate
-python3 scripts/tasks.py --micro validate                 # prints the plan fingerprint F
-python3 scripts/tasks.py --micro --expect-revision N approve --by you --summary "plan ok" --fingerprint F   # after your approval of plan F
+python3 scripts/tasks.py --micro validate                 # prints the plan fingerprint F (12 characters)
+python3 scripts/tasks.py --micro --expect-revision N approve --by you --summary "plan ok" --fingerprint F   # mandatory; after your approval of plan F
 python3 scripts/tasks.py --micro status                   # resume after a closed session
 ```
 
-Every Micro write needs `--expect-revision`; `submit`, `block` and `release` also need `--claim`. Uncommitted evidence is accepted only under `.axiom/evidence/` and checked by SHA-256. Full rules: `docs/DEVELOPMENT-PROTOCOL.md` (Micro mode).
+Your approval authorizes every microtask: the agent then works through them and the final gate without asking again. As in Macro, every write needs `--expect-revision`; `submit`, `block` and `release` also need `--claim`. Uncommitted evidence is accepted only under `.axiom/evidence/` and checked by SHA-256. Full rules: `docs/DEVELOPMENT-PROTOCOL.md` (Micro mode).
 
 ### Updating an already initialized project
 
-`axiom.py init` never overwrites files, so existing projects keep their old tracker. To get Micro mode:
+`axiom.py init` never overwrites files, so existing projects keep their old tracker. To get Micro mode and the current protocol:
 
 ```bash
 cd /path/to/project
@@ -176,13 +176,15 @@ python3 -c 'import sys; sys.path.insert(0, "/path/to/axiom"); import axiom; open
 python3 scripts/tasks.py validate && python3 scripts/verify.py
 ```
 
-Then copy the "Micro mode" sections of the generated `docs/DEVELOPMENT-PROTOCOL.md` and `docs/DEFINITION-OF-DONE.md` (run `axiom.py init` in an empty directory to obtain them) into your docs and add the Micro line to your `AGENTS.md`. Review the diff and commit explicitly. The Macro backlog format is unchanged.
+Then copy the "Autonomy", "Findings and review closure (D007)" and "Micro mode" sections of the generated `docs/DEVELOPMENT-PROTOCOL.md`, the generated `docs/DEFINITION-OF-DONE.md`, `AGENTS.md` and `CLAUDE.md` (run `axiom.py init` in an empty directory to obtain them) into your files, keeping your project-specific rules. Review the diff and commit explicitly. The `tasks.json` format is unchanged, but the new tracker is stricter: every write needs `--expect-revision` and `submit`, `block` and `release` need `--claim` (shown by `status` as `claim=`, also for claims made before the update), so update any script that calls it.
 
 ## Working with AI agents
 
 Open your project in your preferred coding agent and instruct it to follow the repository's governance rules. For example:
 
-> Read AGENTS.md and the development protocol. Inspect the task tracker, select a ready task, and implement it according to its acceptance criteria. Record verification evidence and respect the required review process before completing it.
+> Read AGENTS.md and the development protocol. Work through the ready tasks of the authorized milestones one after another, as the protocol's Autonomy section describes: implement each against its acceptance criteria, record verification evidence, have it independently reviewed when required, integrate it and close it, then continue with the next ready task until none remain.
+
+The authorization is in `tasks.json` (`authorized_milestones`), so the agent does not ask again between tasks or after an interruption; it stops on its own only for decisions reserved to you.
 
 When switching agents or starting a fresh session, the repository remains the source of truth.
 

@@ -1,3 +1,3 @@
 @AGENTS.md
 
-Follow the shared Axiom protocol. Use fresh-context reviewer when required; report unavailability truthfully.
+Follow the shared protocol. When a review is due, start the fresh-context reviewer yourself (for example a sub-agent), without asking the user; if none can run, block the task and report it truthfully.

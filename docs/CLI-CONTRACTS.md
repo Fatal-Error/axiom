@@ -14,6 +14,8 @@ Stato: contratto di bootstrap M0. La CLI Go completa è M1; questo documento fis
 | 5 | review/gate non soddisfatti (evidenza mancante, review pending, gate incompleto) |
 | 6 | toolchain/ambiente mancante o non autorizzato |
 
+Tracker Lite (`scripts/tasks.py`, D010): errori 1, argomenti 2 (argparse), conflitti 3 — lock occupato, revisione o claim non più correnti — con `CONFLICT` su stderr; nessuna ripetizione automatica.
+
 Le code 1–6 sono stabili per automazione; testo umano su stderr, dati JSON su stdout. Nessuna code di successo diversa da 0.
 
 ## Output JSON (envelope versionato)

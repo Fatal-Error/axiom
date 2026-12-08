@@ -70,4 +70,4 @@ Nota: il bootstrap è transitorio (vedi `docs/BOOTSTRAP.md`); la parità con Go 
 
 ## Limiti noti del bootstrap (da M1, vedi BOOTSTRAP.md)
 
-Lock Windows non testato; no multi-process tests nativi; no crash durability; no claim fencing; no strict schema; no cumulative review range esatto; no evidence provenance forte; no migration.
+Lock Windows non testato; no multi-process tests nativi; no crash durability; claim fencing e CAS obbligatori dal 2026-12-08 (D010, solo Python Lite; CLI Go in sola lettura); no strict schema; no cumulative review range esatto; no evidence provenance forte; no migration.

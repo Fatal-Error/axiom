@@ -7,4 +7,4 @@
 - **M4 — UX terminale:** 3 task; gate AXI-020. 
 - **M5 — Aggiornamenti e release:** 3 task; gate AXI-023. 
 
-M0–M3 autorizzati come perimetro di sviluppo, non come autorizzazione a release o modifiche di sistema. M4–M5 richiedono conferma successiva. MVP al gate AXI-017: riprendere Gatling dopo prova e approvazione. Nessuna stima temporale senza audit M0. Lavorare per blocchi; fermarsi ai gate solo per decisioni esplicitamente richieste o blocker reali.
+Il perimetro autorizzato è solo `authorized_milestones` in `tasks.json`: lo amplia il proprietario (decisione in DECISIONS.md); autorizzare una milestone non autorizza release o modifiche di sistema. MVP al gate AXI-017: riprendere Gatling dopo prova e approvazione. Nessuna stima temporale senza audit M0. Lavorare per blocchi; fermarsi ai gate solo per decisioni esplicitamente richieste; un blocker ferma il task, non le attività indipendenti (DEVELOPMENT-PROTOCOL, Autonomy).
