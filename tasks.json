@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 72,
+  "revision": 74,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -458,20 +458,20 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M1-LIFECYCLE",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
       "evidence": [
         {
           "acceptance_id": "AXI-007-AC01",
           "artifact": "docs/evidence/AXI-007/lifecycle-evidence.md",
           "result": "PASS",
-          "head_sha": "1add00065aa620e32a3dd38b40925527bbc514a0"
+          "head_sha": "bfccd0608c85159a87464d46631f07e59c79f470"
         },
         {
           "acceptance_id": "AXI-007-AC02",
           "artifact": "docs/evidence/AXI-007/lifecycle-evidence.md",
           "result": "PASS",
-          "head_sha": "1add00065aa620e32a3dd38b40925527bbc514a0"
+          "head_sha": "bfccd0608c85159a87464d46631f07e59c79f470"
         }
       ],
       "owner": "coordinator",
@@ -479,19 +479,11 @@
       "branch": "axiom/m1-lifecycle",
       "worktree": null,
       "base_sha": "2f6daebfd1872e8bc87097062b9df94f56dcf5eb",
-      "head_sha": "1add00065aa620e32a3dd38b40925527bbc514a0",
+      "head_sha": "bfccd0608c85159a87464d46631f07e59c79f470",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T18:34:50Z",
-      "updated_at": "2026-12-08T18:49:29Z",
-      "review": {
-        "type": "deep",
-        "block": "M1-LIFECYCLE",
-        "reviewer": "deep-reviewer-m1-lifecycle-1 (fresh-context subagent)",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "1add00065aa620e32a3dd38b40925527bbc514a0",
-        "summary": "P2 bloccanti: F1 artefatto verificato sul working tree e non sul blob all'head (symlink committato chiude il task); F2 evidenze duplicate per criterio (FAIL+PASS chiude); F3 --worktree registrato senza verifica. F4 P2 non bloccante (--head opzionale). P3 in followups.",
-        "reviewed_at": "2026-12-08T18:49:29Z"
-      },
+      "updated_at": "2026-12-08T18:51:22Z",
+      "review": null,
       "blocker": null
     },
     {
@@ -517,20 +509,20 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M1-LIFECYCLE",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
       "evidence": [
         {
           "acceptance_id": "AXI-008-AC01",
           "artifact": "docs/evidence/AXI-008/submit-review-done-evidence.md",
           "result": "PASS",
-          "head_sha": "e02ec9fa0c7bbfad17b5bc47543adb33dc527a45"
+          "head_sha": "10fe9b982de721999d4053fba65cbdafe0f0bc5a"
         },
         {
           "acceptance_id": "AXI-008-AC02",
           "artifact": "docs/evidence/AXI-008/submit-review-done-evidence.md",
           "result": "PASS",
-          "head_sha": "e02ec9fa0c7bbfad17b5bc47543adb33dc527a45"
+          "head_sha": "10fe9b982de721999d4053fba65cbdafe0f0bc5a"
         }
       ],
       "owner": "coordinator",
@@ -538,10 +530,10 @@
       "branch": "axiom/m1-lifecycle",
       "worktree": null,
       "base_sha": "bb09571355227c31ffc6f5e443769dedcff3570c",
-      "head_sha": "e02ec9fa0c7bbfad17b5bc47543adb33dc527a45",
+      "head_sha": "10fe9b982de721999d4053fba65cbdafe0f0bc5a",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T18:37:55Z",
-      "updated_at": "2026-12-08T18:49:29Z",
+      "updated_at": "2026-12-08T18:51:22Z",
       "review": null,
       "blocker": null
     },
