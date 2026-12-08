@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 74,
+  "revision": 76,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -482,8 +482,16 @@
       "head_sha": "bfccd0608c85159a87464d46631f07e59c79f470",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T18:34:50Z",
-      "updated_at": "2026-12-08T18:51:22Z",
-      "review": null,
+      "updated_at": "2026-12-08T18:56:04Z",
+      "review": {
+        "type": "deep",
+        "block": "M1-LIFECYCLE",
+        "reviewer": "deep-reviewer-m1-lifecycle-2 (fresh-context subagent)",
+        "result": "APPROVED",
+        "head_sha": "bfccd0608c85159a87464d46631f07e59c79f470",
+        "summary": "Round 2: F1-F3 risolti; AC01/AC02 verificati su codice e test; nessun finding bloccante. P2-A non bloccante (done Go su evidenze duplicate scritte da altri writer) e P3 in followups.",
+        "reviewed_at": "2026-12-08T18:56:04Z"
+      },
       "blocker": null
     },
     {
@@ -533,8 +541,16 @@
       "head_sha": "10fe9b982de721999d4053fba65cbdafe0f0bc5a",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T18:37:55Z",
-      "updated_at": "2026-12-08T18:51:22Z",
-      "review": null,
+      "updated_at": "2026-12-08T18:56:04Z",
+      "review": {
+        "type": "deep",
+        "block": "M1-LIFECYCLE",
+        "reviewer": "deep-reviewer-m1-lifecycle-2 (fresh-context subagent)",
+        "result": "APPROVED",
+        "head_sha": "10fe9b982de721999d4053fba65cbdafe0f0bc5a",
+        "summary": "Round 2: F1-F3 risolti; AC01/AC02 verificati su codice e test; nessun finding bloccante. P2-A non bloccante (done Go su evidenze duplicate scritte da altri writer) e P3 in followups.",
+        "reviewed_at": "2026-12-08T18:56:04Z"
+      },
       "blocker": null
     },
     {
