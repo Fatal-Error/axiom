@@ -8,11 +8,11 @@ import (
 	"strings"
 )
 
-// gitOut runs git -C root and returns trimmed stdout. Git override variables
+// GitOut runs git -C root and returns trimmed stdout. Git override variables
 // (GIT_DIR, GIT_WORK_TREE, ...) are stripped from the child environment so a
 // leaked override cannot re-point git at another checkout and bypass the
-// primary-checkout check.
-func gitOut(root string, args ...string) (string, error) {
+// primary-checkout check. Read-only: never pass mutation arguments.
+func GitOut(root string, args ...string) (string, error) {
 	cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
 	cmd.Env = sanitizedEnv()
 	var stderr strings.Builder
@@ -29,11 +29,11 @@ func gitOut(root string, args ...string) (string, error) {
 // shares the common dir, so the lock file lives in the common dir while the
 // state file is per-checkout — that would unify locks without unifying state.
 func gitDir(root string) (gitDirPath, commonDirPath string, err error) {
-	gitDirRaw, err := gitOut(root, "rev-parse", "--git-dir")
+	gitDirRaw, err := GitOut(root, "rev-parse", "--git-dir")
 	if err != nil {
 		return "", "", err
 	}
-	commonRaw, err := gitOut(root, "rev-parse", "--git-common-dir")
+	commonRaw, err := GitOut(root, "rev-parse", "--git-common-dir")
 	if err != nil {
 		return "", "", err
 	}

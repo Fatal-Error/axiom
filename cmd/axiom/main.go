@@ -7,15 +7,21 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 
 	"axiom/internal/domain"
+	"axiom/internal/lifecycle"
 )
 
 // Exit codes from docs/CLI-CONTRACTS.md (stable, machine-readable).
 const (
-	exitOK       = 0
-	exitError    = 1
-	exitBadInput = 2
+	exitOK         = 0
+	exitError      = 1
+	exitBadInput   = 2
+	exitState      = 3
+	exitGit        = 4
+	exitReviewGate = 5
 )
 
 type envelope struct {
@@ -38,7 +44,7 @@ func main() {
 func run(argv []string) int {
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: validate status ready brief")
+		fmt.Fprintln(os.Stderr, "commands: validate status ready brief claim block unblock release reopen")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -52,6 +58,16 @@ func run(argv []string) int {
 		return cmdReady(rest)
 	case "brief":
 		return cmdBrief(rest)
+	case "claim":
+		return cmdClaim(rest)
+	case "block":
+		return cmdBlock(rest)
+	case "unblock":
+		return cmdUnblock(rest)
+	case "release":
+		return cmdRelease(rest)
+	case "reopen":
+		return cmdReopen(rest)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command %q\n", cmd)
 		return exitBadInput
@@ -142,5 +158,202 @@ func cmdBrief(argv []string) int {
 		return exitError
 	}
 	printJSON(envelope{SchemaVersion: 1, Command: "brief", Revision: t.Revision, Data: data})
+	return exitOK
+}
+
+// parsePositional extracts positional args from an argv that mixes flags and
+// positionals (e.g. `claim AXI-007 --owner x`): Go's flag package stops at the
+// first non-flag argument, so we loop to recover the rest.
+func parsePositional(fs *flag.FlagSet, argv []string) ([]string, error) {
+	var positional []string
+	for len(argv) > 0 {
+		if err := fs.Parse(argv); err != nil {
+			return nil, err
+		}
+		args := fs.Args()
+		if len(args) == 0 {
+			break
+		}
+		positional = append(positional, args[0])
+		argv = args[1:]
+	}
+	return positional, nil
+}
+
+// parseFlags parses intermixed flags and positionals, returning the positional
+// args and the optional --expect-revision value (nil when absent).
+func parseFlags(fs *flag.FlagSet, argv []string) ([]string, *int, error) {
+	fs.String("expect-revision", "", "compare-and-set guard for writes")
+	positional, err := parsePositional(fs, argv)
+	if err != nil {
+		return nil, nil, err
+	}
+	raw := fs.Lookup("expect-revision")
+	if raw == nil || raw.Value.String() == "" {
+		return positional, nil, nil
+	}
+	n, err := strconv.Atoi(raw.Value.String())
+	if err != nil {
+		return nil, nil, fmt.Errorf("invalid --expect-revision %q", raw.Value.String())
+	}
+	return positional, &n, nil
+}
+
+// mapTransitionError maps lifecycle errors to stable exit codes:
+// bad input → 2, state not allowed (illegal transition / not ready / CAS) → 3, git/repo → 4.
+func mapTransitionError(err error) int {
+	if err == nil {
+		return exitOK
+	}
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "unknown task"):
+		fmt.Fprintln(os.Stderr, "ERROR:", msg)
+		return exitBadInput
+	case strings.Contains(msg, "does not match current branch"),
+		strings.Contains(msg, "cannot resolve HEAD"),
+		strings.Contains(msg, "cannot resolve current branch"),
+		strings.Contains(msg, "writers require the primary checkout"),
+		strings.Contains(msg, "cannot resolve git directories"):
+		fmt.Fprintln(os.Stderr, "ERROR:", msg)
+		return exitGit
+	case strings.Contains(msg, "revision is"), // CAS mismatch from store.Write
+		strings.Contains(msg, "expected TODO"),
+		strings.Contains(msg, "expected IN_PROGRESS"),
+		strings.Contains(msg, "expected BLOCKED"),
+		strings.Contains(msg, "expected DONE"),
+		strings.Contains(msg, "is not ready"),
+		strings.Contains(msg, "only IN_PROGRESS or REVIEW can be blocked"),
+		strings.Contains(msg, "block, release or reopen dependents first"):
+		fmt.Fprintln(os.Stderr, "ERROR:", msg)
+		return exitState
+	default:
+		fmt.Fprintln(os.Stderr, "ERROR:", msg)
+		return exitError
+	}
+}
+
+func cmdClaim(argv []string) int {
+	fs := flag.NewFlagSet("claim", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root containing tasks.json")
+	owner := fs.String("owner", "", "claim owner (required)")
+	branch := fs.String("branch", "", "recorded branch (must match current branch)")
+	worktree := fs.String("worktree", "", "separate worktree path (only when really used)")
+	positional, expectRevision, err := parseFlags(fs, argv)
+	if err != nil {
+		return exitBadInput
+	}
+	if *owner == "" {
+		fmt.Fprintln(os.Stderr, "ERROR: --owner is required")
+		return exitBadInput
+	}
+	if len(positional) != 1 {
+		fmt.Fprintln(os.Stderr, "usage: axiom claim [--root DIR] <task-id> --owner NAME [--branch BRANCH] [--worktree PATH] [--expect-revision N]")
+		return exitBadInput
+	}
+	t, err := lifecycle.Claim(*root, positional[0], *owner, *branch, *worktree, expectRevision)
+	if err != nil {
+		return mapTransitionError(err)
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "claim", Revision: t.Revision, Data: map[string]interface{}{"id": positional[0], "status": t.TaskByID()[positional[0]].Status}})
+	return exitOK
+}
+
+func cmdBlock(argv []string) int {
+	fs := flag.NewFlagSet("block", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root containing tasks.json")
+	reason := fs.String("reason", "", "blocker reason (required)")
+	unblock := fs.String("unblock", "", "unblock condition (required)")
+	owner := fs.String("owner", "", "blocker owner")
+	continueWith := fs.String("continue-with", "", "independent work that can proceed")
+	positional, expectRevision, err := parseFlags(fs, argv)
+	if err != nil {
+		return exitBadInput
+	}
+	if *reason == "" || *unblock == "" {
+		fmt.Fprintln(os.Stderr, "ERROR: --reason and --unblock are required")
+		return exitBadInput
+	}
+	if len(positional) != 1 {
+		fmt.Fprintln(os.Stderr, "usage: axiom block [--root DIR] <task-id> --reason R --unblock U [--owner O] [--continue-with C] [--expect-revision N]")
+		return exitBadInput
+	}
+	t, err := lifecycle.Block(*root, positional[0], *reason, *owner, *unblock, *continueWith, expectRevision)
+	if err != nil {
+		return mapTransitionError(err)
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "block", Revision: t.Revision, Data: map[string]interface{}{"id": positional[0], "status": t.TaskByID()[positional[0]].Status}})
+	return exitOK
+}
+
+func cmdUnblock(argv []string) int {
+	fs := flag.NewFlagSet("unblock", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root containing tasks.json")
+	reason := fs.String("reason", "", "reason (required)")
+	positional, expectRevision, err := parseFlags(fs, argv)
+	if err != nil {
+		return exitBadInput
+	}
+	if *reason == "" {
+		fmt.Fprintln(os.Stderr, "ERROR: --reason is required")
+		return exitBadInput
+	}
+	if len(positional) != 1 {
+		fmt.Fprintln(os.Stderr, "usage: axiom unblock [--root DIR] <task-id> --reason R [--expect-revision N]")
+		return exitBadInput
+	}
+	t, err := lifecycle.Unblock(*root, positional[0], *reason, expectRevision)
+	if err != nil {
+		return mapTransitionError(err)
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "unblock", Revision: t.Revision, Data: map[string]interface{}{"id": positional[0], "status": t.TaskByID()[positional[0]].Status}})
+	return exitOK
+}
+
+func cmdRelease(argv []string) int {
+	fs := flag.NewFlagSet("release", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root containing tasks.json")
+	reason := fs.String("reason", "", "reason (required)")
+	positional, expectRevision, err := parseFlags(fs, argv)
+	if err != nil {
+		return exitBadInput
+	}
+	if *reason == "" {
+		fmt.Fprintln(os.Stderr, "ERROR: --reason is required")
+		return exitBadInput
+	}
+	if len(positional) != 1 {
+		fmt.Fprintln(os.Stderr, "usage: axiom release [--root DIR] <task-id> --reason R [--expect-revision N]")
+		return exitBadInput
+	}
+	t, err := lifecycle.Release(*root, positional[0], *reason, expectRevision)
+	if err != nil {
+		return mapTransitionError(err)
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "release", Revision: t.Revision, Data: map[string]interface{}{"id": positional[0], "status": t.TaskByID()[positional[0]].Status}})
+	return exitOK
+}
+
+func cmdReopen(argv []string) int {
+	fs := flag.NewFlagSet("reopen", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root containing tasks.json")
+	reason := fs.String("reason", "", "reason (required)")
+	positional, expectRevision, err := parseFlags(fs, argv)
+	if err != nil {
+		return exitBadInput
+	}
+	if *reason == "" {
+		fmt.Fprintln(os.Stderr, "ERROR: --reason is required")
+		return exitBadInput
+	}
+	if len(positional) != 1 {
+		fmt.Fprintln(os.Stderr, "usage: axiom reopen [--root DIR] <task-id> --reason R [--expect-revision N]")
+		return exitBadInput
+	}
+	t, err := lifecycle.Reopen(*root, positional[0], *reason, expectRevision)
+	if err != nil {
+		return mapTransitionError(err)
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "reopen", Revision: t.Revision, Data: map[string]interface{}{"id": positional[0], "status": t.TaskByID()[positional[0]].Status}})
 	return exitOK
 }
