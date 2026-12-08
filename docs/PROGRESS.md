@@ -74,3 +74,9 @@ Branch: axiom/m1-gate; integrato cf82bfb (fast-forward)
 Checks: go test -race, vet, gofmt; verify.py 2/2; tests/parity.py (37 passi, nessuna deviazione inattesa); tests/migration_trial.py (15 controlli PASS)
 Review: DEEP fresh-context APPROVED (P2 non bloccante G1, P3 G2–G9 in docs/evidence/M1-GATE/followups.md)
 Next: M2 AXI-010
+
+### 2026-12-08 M2-INIT — AXI-010, AXI-011 DONE
+Branch: axiom/m2-init; integrato 728893a (fast-forward)
+Checks: go test -race, vet, gofmt; verify.py 2/2
+Review: DEEP fresh-context; AXI-011 round 1 CHANGES_REQUESTED (P2-1) → round 2 APPROVED; P3 in docs/evidence/M2-INIT/followups.md
+Next: AXI-012 (smoke Windows/macOS del proprietario)

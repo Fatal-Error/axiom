@@ -96,3 +96,9 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - main cf82bfb + chiusura; M1 6/6. Review DEEP del gate APPROVED (deep-gate-reviewer-m1-1). `tests/parity.py` e `tests/migration_trial.py` ripetibili (`--ref <commit>`).
 - Nessun cutover: `scripts/tasks.py` resta il tracker operativo. Precondizioni del cutover in docs/evidence/AXI-009/gate-evidence.md e follow-up M1-GATE (G1: AXI-005-AC02 FAIL+PASS storico da gestire senza riscrivere la history).
 - Prossimo: M2 (AXI-010 ready); AXI-024 richiede macchine native del proprietario. Nessun push.
+
+## 2026-12-08 — M2-INIT DONE (AXI-010, AXI-011); AXI-012 in corso
+
+- `axiom detect` e `axiom init --plan|--apply` su main (728893a). Review DEEP: AXI-010 APPROVED; AXI-011 round 1 CHANGES_REQUESTED (P2-1 render non deterministico) → corretto → round 2 APPROVED. Follow-up I1–I8 in docs/evidence/M2-INIT/followups.md.
+- Incidente: il reviewer del round 2 ha eseguito `init --apply` nella radice del repository (solo file nuovi, nessun file esistente modificato); file spostati in scratchpad, stato verificato identico.
+- AXI-012 (branch `axiom/m2-dist`): build e installer pronti e testati su Linux; smoke nativa Windows (`install.ps1`) e macOS richiede il proprietario (procedura in docs/evidence/AXI-012/dist-evidence.md). Nessun push.
