@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 84,
+  "revision": 85,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -690,18 +690,31 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M2-INIT",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-011-AC01",
+          "artifact": "docs/evidence/AXI-011/init-evidence.md",
+          "result": "PASS",
+          "head_sha": "f3d7dfc45ed19be8c7fedf13b441f746308c091b"
+        },
+        {
+          "acceptance_id": "AXI-011-AC02",
+          "artifact": "docs/evidence/AXI-011/init-evidence.md",
+          "result": "PASS",
+          "head_sha": "f3d7dfc45ed19be8c7fedf13b441f746308c091b"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "61b15fe0-b875-4a55-8a2e-b099ef2ed740",
       "branch": "axiom/m2-init",
       "worktree": null,
       "base_sha": "a606101c9600ea8529509bba9c8390bf0fd6c4d8",
-      "head_sha": null,
+      "head_sha": "f3d7dfc45ed19be8c7fedf13b441f746308c091b",
       "integrated_sha": null,
       "claimed_at": "2026-12-08T19:14:04Z",
-      "updated_at": "2026-12-08T19:14:04Z",
+      "updated_at": "2026-12-08T19:20:16Z",
       "review": null,
       "blocker": null
     },
