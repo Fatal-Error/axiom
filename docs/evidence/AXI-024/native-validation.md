@@ -45,6 +45,8 @@ Restituire `results/` (report.json e un log per pacchetto). Con `commit.gpgsign=
 
 - Corsa alla creazione del file di lock su Windows (Go e Python): il secondo processo può fallire con "seed lock file" (exit 1) invece del conflitto (exit 3); solo alla prima creazione.
 - Ogni errore di lock è etichettato "another writer holds the lock" anche se non è contesa: distinguere ERROR_LOCK_VIOLATION/EWOULDBLOCK come fa il bootstrap Python.
+- `TestDetectReadsNoContentAndRunsNoCode` sempre in SKIP su Windows: manca una variante Windows della verifica "nessun hook eseguito" (review DEEP AXI-024, 2026-12-09).
+- `TestSubmitRejectsInvalidEvidenceAndHeads`: `symlinkOrSkip` precede la tabella dei casi, quindi senza Modalità sviluppatore salta anche i casi senza symlink (review DEEP AXI-024).
 - `run-native.ps1`: quoting di `cmd.exe /c` verificato solo per ragionamento; `$PSNativeCommandArgumentPassing='Standard'` lo romperebbe (`-NoProfile` lo evita).
 
 ## Validazione nativa Windows (2026-12-09) — eseguita
