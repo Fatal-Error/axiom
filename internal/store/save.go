@@ -157,7 +157,7 @@ func saveAtomic(root string, t *domain.Tracker, exclusive bool) error {
 		if err := os.Chmod(tmpBakName, origMode); err != nil {
 			return fmt.Errorf("preserve backup mode: %w", err)
 		}
-		if err := os.Rename(tmpBakName, bakPath); err != nil {
+		if err := Replace(tmpBakName, bakPath); err != nil {
 			return fmt.Errorf("backup replace: %w", err)
 		}
 		if err := syncDir(root); err != nil {
@@ -211,7 +211,7 @@ func saveAtomic(root string, t *domain.Tracker, exclusive bool) error {
 		if err := PublishNew(tmpName, path); err != nil {
 			return fmt.Errorf("exclusive create: %w", err)
 		}
-	} else if err := os.Rename(tmpName, path); err != nil {
+	} else if err := Replace(tmpName, path); err != nil {
 		return fmt.Errorf("atomic replace: %w", err)
 	}
 	if err := syncDir(root); err != nil {

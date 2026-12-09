@@ -598,7 +598,7 @@ func writeFile(root, rel string, data []byte, mode fs.FileMode, created *[]strin
 	if err := os.Chmod(tmp.Name(), mode); err != nil {
 		return err
 	}
-	publish := os.Rename
+	publish := store.Replace
 	if exclusive {
 		publish = store.PublishNew
 	}

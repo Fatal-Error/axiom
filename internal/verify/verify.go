@@ -269,7 +269,7 @@ func Approve(root string, profiles []Profile) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), filepath.Join(dir, "verify-approvals.json"))
+	return store.Replace(tmp.Name(), filepath.Join(dir, "verify-approvals.json"))
 }
 
 // Run executes every approved profile; unapproved or empty ones are NOT_RUN
