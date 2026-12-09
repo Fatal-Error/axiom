@@ -128,3 +128,8 @@ Next: esecuzione del proprietario di axiom-windows-validation-20261209-axi012.zi
 - Validazioni Windows residue (AXI-014..017) raccolte in un solo pacchetto, con review indipendente APPROVED al round 2. In attesa dell'esecuzione del proprietario e della sua approvazione al cutover.
 - Rischio cutover: CRLF su Windows (Gatling senza `.gitattributes`).
 - Next: zip di evidenza Windows → review DEEP AXI-017 → approvazione al cutover.
+
+## 2026-12-09 — M6
+- AXI-027 DONE: sostituzione atomica robusta su Windows.
+- AXI-026 DONE: modalità Micro nativa nella CLI Go, istruzioni installate solo Go, concorrenza multi-processo provata.
+- AXI-028 BLOCKED: collaudo Linux PASS e review DEEP APPROVED; manca l'esecuzione del pacchetto Windows unico (`axiom-windows-validation-20261209-axi028.zip`).

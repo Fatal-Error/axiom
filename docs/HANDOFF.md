@@ -194,3 +194,19 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
   3. cutover reale di Gatling solo con l'approvazione del proprietario;
   4. poi `done` e gate M3.
 - M4 non è autorizzata: nessun altro task pronto. macOS BLOCKED. Nessun push.
+
+### 2026-12-09 M6 — Micro nativa, robustezza Windows, collaudo finale
+- Autorizzazione del proprietario (D011): solo M6 (AXI-026, AXI-027, AXI-028). Non autorizzati: M4, M5, cutover di Gatling, plugin, interfacce interattive, P3 opzionali. Nessun push.
+- **AXI-027 DONE:** `store.Replace` ritenta per un tempo limitato su `Access is denied` / sharing violation in tutti i punti di sostituzione.
+- **AXI-026 DONE:** `axiom --micro <cmd>`, con `new` e `approve --fingerprint`; impronta compatibile con Lite.
+  - Claim Micro su branch locale o worktree registrato, per agenti concorrenti che scrivono con `--root` nel checkout principale; `submit` senza `--head` usa la punta del branch del claim.
+  - Template solo CLI Go, versione 0.2.0.
+  - Review DEEP: round 1 CHANGES_REQUESTED (P1 corretto), round 2 APPROVED.
+- **AXI-028 BLOCKED:** AC01 Linux PASS (E2E con il binario della distribuzione su un progetto nuovo e su una copia di Gatling, micro-task concorrenti) e review DEEP APPROVED a `5a65371`.
+  - AC02 attende l'esecuzione Windows del pacchetto `.build/windows-validation/axiom-windows-validation-20261209-axi028.zip`, SHA-256 `591dbdb1b4e3c3b83ef289edf46e5f03719d7e263a54151590d96900232a07d4`. Lo zip `-r1` è superato e non va usato.
+  - Uso: estrarre lo zip, poi «Leggi WINDOWS-VALIDATION.md ed esegui tutto in autonomia».
+- Follow-up P3: `docs/evidence/M6-MICRO/followups.md` e `docs/evidence/M6-GATE/followups.md`.
+- **Alla ripresa:**
+  1. Verificare lo zip di evidenza Windows (hash, aggregati, privacy) e versionarne una copia oscurata.
+  2. `unblock`, `claim` e `submit` di AXI-028 con AC02, poi review DEEP (anche della correzione dello `SHA256SUMS` del pacchetto, commit `307f76a`), `done` e gate M6.
+- AXI-017 resta BLOCKED (sul suo branch, non integrato). macOS BLOCKED.
