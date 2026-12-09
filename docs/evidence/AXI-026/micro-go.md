@@ -54,3 +54,9 @@ git status: 0 changes
 - I test di interruzione a ogni mutazione del filesystem di Lite (iniezione di crash nel processo Python) non sono portati come tali: l'ordine delle scritture è lo stesso (eventi prima di `tasks.json`, `tasks.json` per ultimo in `new`) ed è coperto dai test di stato perso o malformato.
 - `.axiom/tasks.json` non ha backup `.bak` (lavorazione locale senza storia, come in Lite).
 - Il repository Axiom continua a governarsi con il tracker Lite fino al cutover (fuori ambito).
+
+## Round 2 (review DEEP round 1: CHANGES_REQUESTED, rev 153)
+
+- **P1 corretto:** in Micro `submit` senza `--head` usava l'HEAD del checkout da cui si scrive (il principale, con `--root`), non il lavoro dell'agente nel worktree. Ora usa la punta del branch del claim (`refs/heads/<branch>`); in Macro resta `HEAD`. Protocollo installato e `docs/CLI-CONTRACTS.md` aggiornati. Regressione in `TestMicroClaimsInRegisteredWorktrees`: commit nel worktree, HEAD del principale spostato, submit senza `--head` → `head_sha` = punta del branch. Verificato che il test fallisce senza la correzione.
+- P3: follow-up in `docs/evidence/M6-MICRO/followups.md`, non corretti.
+- `go vet ./...` exit 0; `go test -race -count=1 ./...` exit 0 (tutti i pacchetti).
