@@ -4,8 +4,8 @@ Pacchetto `axiom-windows-validation-20261209-axi028.zip` (non versionato, in `.b
 
 | Oggetto | Valore |
 |---|---|
-| Zip | SHA-256 `248665103a97d38be2cf58a92ee68d374652d5b66ecf71c545f9aee1ce45aae0`, 39 file |
-| `SHA256SUMS` del pacchetto | `763ab508c9fa0414e395a00969372c3dc8bf5fd261fe79ae76e11c9d15bd2d59` (37 voci, verificato con `sha256sum -c`) |
+| Zip | SHA-256 `591dbdb1b4e3c3b83ef289edf46e5f03719d7e263a54151590d96900232a07d4`, 39 file |
+| `SHA256SUMS` del pacchetto | `c54d2e6b4c74fb5ce181d6763ecb77ce679ce114a0fd26298c5b8ad35074a9e2` (38 voci: ogni file tranne sé stesso, compreso `dist/axiom-bb7cec5cff97/SHA256SUMS`; verificato con `sha256sum -c`) |
 | Commit sotto test | `bb7cec5cff9790b120c5dfe936dabea4e7bb3df8`, tree `6218982a0b739d95fa8ff424a615c704ab2d2105` |
 | `repo/axiom.bundle` | `main` `33a3b4b`, `axiom/m6-gate` `bb7cec5` |
 | `repo/gatling.bundle` | stesso file del pacchetto AXI-017 (SHA-256 `347dab90…86d4`), `main` `96c7632` |
@@ -24,3 +24,5 @@ Scenari, gli stessi di AC01:
 Aggregati per AXI-026, AXI-027 e AXI-028; macOS dichiarato BLOCKED.
 
 **Esito Windows: NOT_RUN.** Richiede l'esecuzione sulla macchina Windows del proprietario. Nessun risultato Windows è dichiarato qui. Le evidenze riportate dal proprietario saranno acquisite e verificate, come per AXI-017.
+
+Round 2 (review DEEP round 1 APPROVED con un P2 non bloccante): il `SHA256SUMS` del pacchetto ometteva `dist/axiom-bb7cec5cff97/SHA256SUMS` (un file corrotto in transito avrebbe dato FAIL invece di BLOCKED). Rigenerato escludendo solo `./SHA256SUMS` e rifatto lo zip; il resto del pacchetto è invariato. Lo zip del round 1 è conservato come `axiom-windows-validation-20261209-axi028-r1.zip`: non va usato.
