@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 110,
+  "revision": 111,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -840,18 +840,31 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M2-GATE",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-013-AC01",
+          "artifact": "docs/evidence/AXI-013/gate-evidence.md",
+          "result": "PASS",
+          "head_sha": "c6a0f2a7757d4320bd607aac6b4fa774ea69ea39"
+        },
+        {
+          "acceptance_id": "AXI-013-AC02",
+          "artifact": "docs/evidence/AXI-013/gate-evidence.md",
+          "result": "PASS",
+          "head_sha": "c6a0f2a7757d4320bd607aac6b4fa774ea69ea39"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "162e3a6f-bccf-40b0-906e-df7d5f3ac50c",
       "branch": "axiom/m2-gate",
       "worktree": null,
       "base_sha": "3fcf4c9be3eefd47b32e14fcbdecd6645faa99e5",
-      "head_sha": null,
+      "head_sha": "c6a0f2a7757d4320bd607aac6b4fa774ea69ea39",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T15:20:10Z",
-      "updated_at": "2026-12-09T15:20:10Z",
+      "updated_at": "2026-12-09T15:21:51Z",
       "review": null,
       "blocker": null
     },
