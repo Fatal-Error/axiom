@@ -1,0 +1,9 @@
+{
+    "Path":  {
+                 "Kind":  "ExpandString",
+                 "Raw":  "%USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps"
+             },
+    "Expected":  "%USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom",
+    "RawMatch":  false,
+    "KindOk":  true
+}

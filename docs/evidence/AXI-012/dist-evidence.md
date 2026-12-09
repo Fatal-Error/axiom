@@ -49,3 +49,24 @@ Reviewer fresh-context STANDARD su 539ace5: CHANGES_REQUESTED, corretto prima de
 
 - Binari non firmati (Authenticode/notarizzazione): firma e pubblicazione richiedono decisioni e credenziali del proprietario. darwin/arm64 riceve la firma ad-hoc del linker Go; file scaricati da Internet sarebbero in quarantena (non applicabile alla copia locale).
 - Il lock Windows del tracker Go ha difetti noti (D008, AXI-024): la smoke Windows verifica l'installer e `axiom version`, non il tracker.
+
+## Prima esecuzione nativa Windows (2026-12-09, commit 73882c7) — FAIL
+
+Pacchetto `axiom-windows-validation-20261208` eseguito da un agente sulla macchina del proprietario (Windows 11 Pro 10.0.26300 amd64, Windows PowerShell 5.1.26100, utente non elevato). Evidenza `axiom-windows-evidence-20261209T141652Z.zip`, SHA-256 `7663a65aa72b601b1aadd7081e1128bdc4324c1e66c3c8dd82f16be1c2ed70de` (verificato); file comuni in `docs/evidence/AXI-024/windows-20261209/` (`summary.json`, `REPORT.md`, `commands.log`, `steps/`, `ZIP-CONTENTS.sha256`), file AXI-012 verbatim in `windows-20261209/`. Esclusi perché contengono il PATH utente completo del proprietario: `user-path-backup.json`, `path-restored.json`, `V012-A-PATH.json`, `V012-A-UNINSTALL.json` (e `final-state.json`); verificabili tramite `ZIP-CONTENTS.sha256` e lo zip del proprietario.
+
+Esito AXI-012 Windows: **FAIL**; macOS BLOCKED.
+- FAIL: V012-A-INSTALL, A-PATH, A-NEWTERM, A-REINSTALL, TAMPER (exit 1 ma `not found` invece di `checksum mismatch`), FOREIGN (install: `not found` invece di `not Axiom`), A-UNINSTALL (nulla installato), B-INSTALL, B-PATH, B-NEWTERM. Tutti per la stessa causa.
+- PASS: V012-REL-PREFIX, V012-ELEVATED (eseguito dal proprietario, exit 2 `refusing to run elevated`), A-UNINSTALL-AGAIN, B-UNINSTALL (vacuo), PATH-RESTORED, REPO (repository intatto, AC01).
+- Diagnostica del validatore (`windows-20261209/DIAG-dist-default.json`): con `-Dist` esplicito, o con directory corrente = distribuzione, installazione e disinstallazione riescono e l'hash installato coincide con la distribuzione.
+
+**Causa.** `install.ps1` dichiarava `[CmdletBinding()]` e `param([string]$Dist = $PSScriptRoot, ...)`. In Windows PowerShell 5.1 `$PSScriptRoot` è vuoto nel default di `param()` di uno script avanzato avviato con `-File` (probe: vuoto con `[CmdletBinding()]`, valorizzato senza; sempre valorizzato nel corpo). `$Dist` vuoto veniva poi risolto rispetto alla directory corrente: il flusso documentato (directory corrente dentro un repository) falliva sempre. I test Linux non potevano rilevarlo (nessun PowerShell qui).
+
+**Correzione.** `$Dist` senza default in `param()`; nel corpo, dopo `param()`, `if (-not $Dist) { $Dist = $PSScriptRoot }`. `[CmdletBinding()]` e `-Dist` esplicito invariati (un percorso relativo esplicito resta risolto rispetto alla directory corrente). Contratto aggiornato in docs/CLI-CONTRACTS.md.
+
+**Altri script PowerShell.** Versionati: `install/install.ps1` e `tests/native/run-native.ps1` (AXI-024); nel pacchetto di validazione `tools/winval.ps1` e gli `steps/*.ps1`. Solo `install.ps1` usava `$PSScriptRoot` in un default di `param()`; gli altri lo usano nel corpo (`run-native.ps1`: `$here = $PSScriptRoot`, eseguito con successo sulla stessa macchina). Nessun difetto analogo.
+
+**Test di regressione** (`tests/test_dist.py`, 7/7 OK su Linux):
+- `PowerShellScripts.test_no_script_location_in_param_defaults`: nessuno script `*.ps1` versionato usa `$PSScriptRoot`, `$PSCommandPath` o `$MyInvocation` nei default di `param()`; fallisce su `install.ps1` a 73882c7 (verificato), passa con la correzione.
+- `PowerShellScripts.test_check_detects_the_original_defect`: il controllo riconosce il frammento difettoso originale e accetta quello corretto.
+- `Dist.test_install_from_another_directory`: `install.sh` invocato con percorso relativo da una directory diversa dalla distribuzione installa e disinstalla.
+- Prova nativa: il nuovo pacchetto di validazione Windows (solo AXI-012) ripete tutti i V012-* e aggiunge V012-CWD-REL (script relativo, directory corrente diversa dalla distribuzione) e V012-CWD-OTHER (directory corrente e prefisso con spazio e lettera non ASCII), entrambi senza `-Dist`.

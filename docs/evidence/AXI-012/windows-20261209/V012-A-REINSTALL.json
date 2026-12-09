@@ -1,0 +1,15 @@
+{
+    "Result":  {
+                   "Id":  "V012-A-REINSTALL",
+                   "Exit":  1,
+                   "Out":  "",
+                   "Err":  "ERROR: C:\\Users\\<user>\\axiom-winval-work\\axiom-73882c7\\windows-amd64\\axiom.exe not found (is -Dist a distribution built by scripts/dist.py?)\r\n"
+               },
+    "InstalledHash":  null,
+    "DistHash":  "860630b5fa55441630f8b38b13cee6815141e68034b4e49c2b27c1703c84e135",
+    "Leftovers":  [
+
+                  ],
+    "PrefixCount":  0,
+    "EntriesUnchanged":  false
+}

@@ -1,0 +1,9 @@
+{
+    "Result":  {
+                   "Id":  "V012-REL-PREFIX",
+                   "Exit":  2,
+                   "Out":  "",
+                   "Err":  "ERROR: -Prefix must be an absolute path (C:\\... or \\\\server\\...)\r\n"
+               },
+    "RelDirExists":  false
+}

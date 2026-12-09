@@ -1,0 +1,14 @@
+{
+    "Result":  {
+                   "Id":  "V012-B-UNINSTALL",
+                   "Exit":  0,
+                   "Out":  "axiom is not installed in C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom\r\n",
+                   "Err":  ""
+               },
+    "Path":  {
+                 "Kind":  "ExpandString",
+                 "Raw":  "%USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps"
+             },
+    "RawMatch":  true,
+    "PrefixExists":  false
+}

@@ -1,0 +1,14 @@
+{
+    "Result":  {
+                   "Id":  "V012-TAMPER",
+                   "Exit":  1,
+                   "Out":  "",
+                   "Err":  "ERROR: C:\\Users\\<user>\\axiom-winval-work\\axiom-73882c7\\windows-amd64\\axiom.exe not found (is -Dist a distribution built by scripts/dist.py?)\r\n"
+               },
+    "TamperedHash":  "a5a5c357a27e77dbec5d8c6692b45ec9eb3d5afd3b6a6b26ce2ba64b25b1347e",
+    "InstalledHash":  null,
+    "DistHash":  "860630b5fa55441630f8b38b13cee6815141e68034b4e49c2b27c1703c84e135",
+    "Leftovers":  [
+
+                  ]
+}

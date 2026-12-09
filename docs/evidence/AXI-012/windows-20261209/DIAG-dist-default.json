@@ -1,0 +1,44 @@
+{
+    "PS51_CmdletBinding":  {
+                               "Id":  "DIAG-PSSCRIPTROOT-PS51-CMDLETBINDING",
+                               "Exit":  0,
+                               "Out":  "param-default=[] body=[C:\\Users\\<user>\\axiom-winval-work\\diag-psscriptroot]\r\n",
+                               "Err":  ""
+                           },
+    "PS51_Plain":  {
+                       "Id":  "DIAG-PSSCRIPTROOT-PS51-PLAIN",
+                       "Exit":  0,
+                       "Out":  "param-default=[C:\\Users\\<user>\\axiom-winval-work\\diag-psscriptroot] body=[C:\\Users\\<user>\\axiom-winval-work\\diag-psscriptroot]\r\n",
+                       "Err":  ""
+                   },
+    "Pwsh":  null,
+    "PwshPath":  null,
+    "InstallExplicitDist":  {
+                                "Id":  "DIAG-INSTALL-EXPLICIT-DIST",
+                                "Exit":  0,
+                                "Out":  "installed C:\\Users\\<user>\\axiom-winval-work\\diag-prefix\\axiom.exe (0.0.0-dev+73882c7f00d2)\r\nnote: C:\\Users\\<user>\\axiom-winval-work\\diag-prefix is not on the user PATH; rerun with -AddToPath or add it yourself\r\n",
+                                "Err":  ""
+                            },
+    "InstalledHash":  "860630b5fa55441630f8b38b13cee6815141e68034b4e49c2b27c1703c84e135",
+    "DistHash":  "860630b5fa55441630f8b38b13cee6815141e68034b4e49c2b27c1703c84e135",
+    "UninstallExplicitPrefix":  {
+                                    "Id":  "DIAG-UNINSTALL-EXPLICIT-PREFIX",
+                                    "Exit":  0,
+                                    "Out":  "removed C:\\Users\\<user>\\axiom-winval-work\\diag-prefix\\axiom.exe\r\n",
+                                    "Err":  ""
+                                },
+    "DiagPrefixRemoved":  true,
+    "InstallDefaultDistFromDistCwd":  {
+                                          "Id":  "DIAG-INSTALL-DEFAULT-DIST-CWD-IS-DIST",
+                                          "Exit":  0,
+                                          "Out":  "installed C:\\Users\\<user>\\axiom-winval-work\\diag-prefix-cwd\\axiom.exe (0.0.0-dev+73882c7f00d2)\r\nnote: C:\\Users\\<user>\\axiom-winval-work\\diag-prefix-cwd is not on the user PATH; rerun with -AddToPath or add it yourself\r\n",
+                                          "Err":  ""
+                                      },
+    "UninstallDefaultDistFromDistCwd":  {
+                                            "Id":  "DIAG-UNINSTALL-DEFAULT-DIST-CWD-IS-DIST",
+                                            "Exit":  0,
+                                            "Out":  "removed C:\\Users\\<user>\\axiom-winval-work\\diag-prefix-cwd\\axiom.exe\r\n",
+                                            "Err":  ""
+                                        },
+    "UserPathUnchanged":  true
+}

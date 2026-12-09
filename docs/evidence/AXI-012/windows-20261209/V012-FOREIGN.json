@@ -1,0 +1,21 @@
+{
+    "Install":  {
+                    "Id":  "V012-FOREIGN-INSTALL",
+                    "Exit":  1,
+                    "Out":  "",
+                    "Err":  "ERROR: C:\\Users\\<user>\\axiom-winval-work\\axiom-73882c7\\windows-amd64\\axiom.exe not found (is -Dist a distribution built by scripts/dist.py?)\r\n"
+                },
+    "Uninstall":  {
+                      "Id":  "V012-FOREIGN-UNINSTALL",
+                      "Exit":  1,
+                      "Out":  "",
+                      "Err":  "ERROR: C:\\Users\\<user>\\axiom-winval-work\\foreign\\axiom.exe is not Axiom: not removed\r\n"
+                  },
+    "HashBefore":  "08887299c131e6fe81abc04beb197eba86a0f5beb68865c9962feb83ee5cac3a",
+    "HashAfterInstall":  "08887299c131e6fe81abc04beb197eba86a0f5beb68865c9962feb83ee5cac3a",
+    "HashAfterUninstall":  "08887299c131e6fe81abc04beb197eba86a0f5beb68865c9962feb83ee5cac3a",
+    "Unchanged":  true,
+    "ForeignDirFiles":  [
+                            "axiom.exe"
+                        ]
+}
