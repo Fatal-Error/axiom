@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 145,
+  "revision": 146,
   "requirements_source": "docs/AXIOM-TASKS.md",
-  "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
+  "requirements_sha256": "681a229456dc560b57908808447c4458e8f100b3fe2adb797712357758940cd3",
   "state_owner": "coordinator",
   "allowed_statuses": [
     "TODO",
@@ -16,7 +16,8 @@
     "M0",
     "M1",
     "M2",
-    "M3"
+    "M3",
+    "M6"
   ],
   "post_release_milestones": [],
   "execution_policy": {
@@ -45,7 +46,8 @@
       "M2": "AXI-013",
       "M3": "AXI-017",
       "M4": "AXI-020",
-      "M5": "AXI-023"
+      "M5": "AXI-023",
+      "M6": "AXI-028"
     },
     "integration_branch": "main"
   },
@@ -72,6 +74,10 @@
     },
     {
       "id": "M5",
+      "task_count": 3
+    },
+    {
+      "id": "M6",
       "task_count": 3
     }
   ],
@@ -1556,6 +1562,113 @@
         "summary": "APPROVED a 9aacb57 (range 9a1ff1f..9aacb57). F1 risolto: approve richiede che il gate DEEP dipenda transitivamente da ogni microtask; done del gate rifiuta head privo degli integrated_sha. F2/F3/F6 risolti, F4/F5/F7 risolti o documentati; Macro senza regressioni; test_tasks 13/13, verify 2/2 in repo e clone pulito. P3 follow-up: revision ripetibile se lo stato precedente è illeggibile o cancellato; except ampio in micro_new include OSError.",
         "reviewed_at": "2026-12-08T16:02:13Z"
       },
+      "blocker": null
+    },
+    {
+      "id": "AXI-026",
+      "milestone": "M6",
+      "title": "Modalità Micro nativa nella CLI Go",
+      "priority": "P0",
+      "dependencies": [],
+      "specification": "docs/AXIOM-TASKS.md#axi-026",
+      "deliverable": "Micro nella CLI Go con parità Lite (new/approve/fingerprint, micro-task concorrenti, claim/lock/CAS, evidenze, review e gate); istruzioni installate solo CLI Go; nessun Python.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-026-AC01",
+          "description": "Parità con il ciclo di vita Micro di AXI-025-AC01 e AXI-025-AC02 nella CLI Go: bozza non eseguibile; `approve` lega l'impronta di request e piano e richiede un gate DEEP che dipende da ogni altro micro-task; un piano modificato dopo l'approvazione blocca le scritture; `new` è sotto lock, idempotente e rifiutato con lavorazione attiva senza `--cancel` o con claim vivi; revision monotona, CAS e fencing; evidenze confinate in `.axiom/evidence/` con SHA-256 verificato a review e done. Test specifici, compreso un test di più micro-task della stessa richiesta eseguiti in concorrenza da processi distinti; regressione Macro invariata."
+        },
+        {
+          "id": "AXI-026-AC02",
+          "description": "Le istruzioni installate (template `AGENTS.md`, protocollo, `CLAUDE.md`) e quelle del repository descrivono la modalità Micro solo con la CLI Go, per Claude Code e Codex. Un progetto inizializzato con `axiom init`, senza Python, completa un ciclo Micro."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Stato condiviso, concorrenza e garanzie di integrità del tracker",
+      "review_block": "M6-MICRO",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-027",
+      "milestone": "M6",
+      "title": "Robustezza Windows delle sostituzioni atomiche",
+      "priority": "P0",
+      "dependencies": [],
+      "specification": "docs/AXIOM-TASKS.md#axi-027",
+      "deliverable": "Analisi e correzione, se confermato, dell'Access is denied intermittente sulla sostituzione atomica su Windows; integrità e rollback preservati.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-027-AC01",
+          "description": "Causa analizzata e documentata. Se confermata: sostituzione resa robusta alle violazioni di condivisione transitorie con tentativi limitati, senza mai lasciare il file di destinazione parziale o assente, con un test che riproduce la condizione. Garanzie di rollback e creazione esclusiva invariate."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Persistenza atomica e rollback: integrità dei dati",
+      "review_block": "M6-WIN",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-028",
+      "milestone": "M6",
+      "title": "Collaudo finale Macro e Micro",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-026",
+        "AXI-027"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-028",
+      "deliverable": "Collaudo Macro e Micro su progetti nuovi ed esistenti, concorrenza reale dei micro-task, nessuna regressione Macro; pacchetto Windows unico.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-028-AC01",
+          "description": "Su Linux, con il binario della distribuzione: Macro e Micro completati su un progetto nuovo e su uno esistente; almeno due micro-task della stessa richiesta eseguiti in concorrenza da processi distinti, con claim esclusivi e nessuna scrittura persa; suite completa senza regressioni."
+        },
+        {
+          "id": "AXI-028-AC02",
+          "description": "Pacchetto unico di validazione nativa Windows con gli stessi scenari e la suite completa; esito registrato senza dichiarare risultati non eseguiti. macOS dichiarato BLOCKED."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Gate di milestone",
+      "review_block": "M6-GATE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
       "blocker": null
     }
   ]

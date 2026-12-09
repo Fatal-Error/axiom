@@ -439,3 +439,57 @@ Audit sicurezza, dipendenze, licenza approvata, packaging multipiattaforma e rel
 - AXI-023-AC02: Release/push solo con autorizzazione esplicita; backup e istruzioni riproducibili.
 
 **Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+
+## M6 — Micro nativa, robustezza Windows e collaudo finale
+
+Milestone autorizzata dal proprietario il 2026-12-09 (D011). È indipendente da M4 e M5, che restano non autorizzate, e dal cutover di Gatling.
+
+<a id="axi-026"></a>
+
+### AXI-026 — Modalità Micro nativa nella CLI Go
+
+**Modalità:** DEEP · **Blocco:** M6-MICRO
+
+**Dipendenze:** nessuna
+
+Portare nella CLI Go la modalità Micro del tracker Lite (AXI-025, D009/D010), preservandone contratti, funzionalità e garanzie e riusando il motore Go esistente: lifecycle, store, lock, CAS, fencing ed evidenze. Una sola lavorazione attiva per progetto in `.axiom/` (`request.md`, `tasks.json` con schema Macro, `events.jsonl`, `evidence/`), esclusa da Git. Interfacce: opzione `--micro`, comandi `new [--cancel]` e `approve` con impronta del piano. Il piano è suddiviso in micro-task con dipendenze, eseguibili in concorrenza da più agenti: claim esclusivi, lock, revisioni CAS, evidenze sotto `.axiom/evidence/` con SHA-256, review indipendenti e gate finale. Le istruzioni installate da `axiom init` usano esclusivamente la CLI Go: nessuna dipendenza da Python e nessuna copia manuale di script. Nessuna riprogettazione dell'architettura; Macro invariata.
+
+**Criteri di accettazione:**
+
+- AXI-026-AC01: Parità con il ciclo di vita Micro di AXI-025-AC01 e AXI-025-AC02 nella CLI Go: bozza non eseguibile; `approve` lega l'impronta di request e piano e richiede un gate DEEP che dipende da ogni altro micro-task; un piano modificato dopo l'approvazione blocca le scritture; `new` è sotto lock, idempotente e rifiutato con lavorazione attiva senza `--cancel` o con claim vivi; revision monotona, CAS e fencing; evidenze confinate in `.axiom/evidence/` con SHA-256 verificato a review e done. Test specifici, compreso un test di più micro-task della stessa richiesta eseguiti in concorrenza da processi distinti; regressione Macro invariata.
+- AXI-026-AC02: Le istruzioni installate (template `AGENTS.md`, protocollo, `CLAUDE.md`) e quelle del repository descrivono la modalità Micro solo con la CLI Go, per Claude Code e Codex. Un progetto inizializzato con `axiom init`, senza Python, completa un ciclo Micro.
+
+**Verifica:** test mirati, `go test -race ./...`, `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review DEEP indipendente.
+
+<a id="axi-027"></a>
+
+### AXI-027 — Robustezza Windows delle sostituzioni atomiche
+
+**Modalità:** DEEP · **Blocco:** M6-WIN
+
+**Dipendenze:** nessuna
+
+Analizzare il fallimento intermittente `Access is denied` sulla sostituzione atomica dei file su Windows (evidenza AXI-017 del 2026-12-09, `TestInitPartialFailureRollsBack`) e, se il difetto è confermato, correggerlo nel punto condiviso, preservando atomicità, integrità e rollback.
+
+**Criteri di accettazione:**
+
+- AXI-027-AC01: Causa analizzata e documentata. Se confermata: sostituzione resa robusta alle violazioni di condivisione transitorie con tentativi limitati, senza mai lasciare il file di destinazione parziale o assente, con un test che riproduce la condizione. Garanzie di rollback e creazione esclusiva invariate.
+
+**Verifica:** test mirati, `go test -race ./...`, `GOOS=windows go vet ./...`; validazione nativa nel pacchetto unico di AXI-028. Review DEEP indipendente.
+
+<a id="axi-028"></a>
+
+### AXI-028 — Collaudo finale Macro e Micro
+
+**Modalità:** DEEP · **Blocco:** M6-GATE
+
+**Dipendenze:** AXI-026, AXI-027
+
+Collaudo end-to-end con la CLI Go installata dalla distribuzione: Macro e Micro su un progetto nuovo e su uno esistente (copie temporanee, mai i repository reali), esecuzione realmente concorrente di più micro-task della stessa richiesta, assenza di regressioni Macro. Tutte le validazioni native Windows raggruppate in un unico pacchetto finale.
+
+**Criteri di accettazione:**
+
+- AXI-028-AC01: Su Linux, con il binario della distribuzione: Macro e Micro completati su un progetto nuovo e su uno esistente; almeno due micro-task della stessa richiesta eseguiti in concorrenza da processi distinti, con claim esclusivi e nessuna scrittura persa; suite completa senza regressioni.
+- AXI-028-AC02: Pacchetto unico di validazione nativa Windows con gli stessi scenari e la suite completa; esito registrato senza dichiarare risultati non eseguiti. macOS dichiarato BLOCKED.
+
+**Verifica:** registrare comando, esito, SHA e limitazioni. Review DEEP indipendente.
