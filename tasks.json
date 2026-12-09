@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 163,
+  "revision": 165,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "681a229456dc560b57908808447c4458e8f100b3fe2adb797712357758940cd3",
   "state_owner": "coordinator",
@@ -1692,7 +1692,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Gate di milestone",
       "review_block": "M6-GATE",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 2,
       "evidence": [
         {
@@ -1714,10 +1714,18 @@
       "worktree": null,
       "base_sha": "61c4b26a3731667225a07642c308e89a18a39c46",
       "head_sha": "61c4b26a3731667225a07642c308e89a18a39c46",
-      "integrated_sha": null,
+      "integrated_sha": "61c4b26a3731667225a07642c308e89a18a39c46",
       "claimed_at": "2026-12-09T21:39:38Z",
-      "updated_at": "2026-12-09T21:39:42Z",
-      "review": null,
+      "updated_at": "2026-12-09T21:43:16Z",
+      "review": {
+        "type": "deep",
+        "block": "M6-GATE",
+        "reviewer": "deep-reviewer-axi028-r2",
+        "result": "APPROVED",
+        "head_sha": "61c4b26a3731667225a07642c308e89a18a39c46",
+        "summary": "Review DEEP indipendente a 61c4b26: hash dell'evidenza, copia oscurata (34 file identici, 8 con sole sostituzioni), conteggi 138/0/1, PARTIAL preservato con accettazione del proprietario, codice invariato da bb7cec5, binario installato = dist, deviazione SMB corretta, fix 307f76a verificato. Nessun P0/P1/P2; 3 P3 in docs/evidence/M6-GATE/followups.md",
+        "reviewed_at": "2026-12-09T21:43:09Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
