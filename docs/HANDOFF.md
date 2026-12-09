@@ -129,3 +129,12 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - macOS resta BLOCKED per entrambi i task (nessuna macchina). Nessun task è stato chiuso.
 - Helper e prompt hanno avuto 3 round di review indipendente (P0/P1 corretti). Nessuno ha potuto eseguirli: qui non c'è PowerShell.
 - Follow-up P3: i binari di test di `tests/native_package.py` non sono riproducibili, perché manca `-trimpath` e la build avviene in una directory temporanea. La provenienza è garantita dalla costruzione e dal `manifest.json`, non da una ricostruzione.
+
+## 2026-12-09 — AXI-024 DONE; AXI-012 corretto e di nuovo BLOCKED
+
+- Evidenza Windows `axiom-windows-evidence-20261209T141652Z.zip` (SHA-256 `7663a65aa72b601b1aadd7081e1128bdc4324c1e66c3c8dd82f16be1c2ed70de`, verificato; lo zip resta non tracciato nella radice, copia verbatim nel repository senza i file con il PATH utente completo).
+- AXI-024 DONE a 296ca7b (rev 101): PARTIAL Windows accettato dal proprietario (unico skip POSIX), macOS BLOCKED per sua decisione (ammesso da AC02; la prova macOS resta obbligatoria prima della release). Review DEEP: round 1 CHANGES_REQUESTED (P1 log) → round 2 APPROVED. Follow-up: docs/evidence/M3-COMPAT/followups.md.
+- AXI-012 (branch `axiom/m2-dist`, non integrato): FAIL Windows a 73882c7 per `$PSScriptRoot` vuoto nel default di `param()` in PS 5.1; corretto a 7152e91 (risoluzione nel corpo), test di regressione, evidenza a 73a5de1; review STANDARD APPROVED; BLOCKED rev 104.
+- Nuovo pacchetto (solo AXI-012, ignorato da Git): `.build/windows-validation/axiom-windows-validation-20261209-axi012.zip`, SHA-256 `90c71c2401af099e5135e358e5bdbb8735a8a30f8e4f0d6faca9c4673ef7fea6`; stesso flusso del precedente (`WINDOWS-VALIDATION.md`, ritorno `axiom-windows-evidence-<UTC>.zip` + `.sha256`). AXI-024 non va ripetuto.
+- Alla ripresa: verificare lo zip di evidenza, registrarlo in docs/evidence/AXI-012/, unblock e claim su `axiom/m2-dist` (prima portarvi main; conflitti su tasks.json: vale main), submit (AC02 con macOS BLOCKED se il proprietario lo conferma), review STANDARD cumulativa, integrazione e done; poi AXI-013 (gate M2, DEEP).
+- Nessun altro task ready (AXI-013 dipende da AXI-012). Nessun push.

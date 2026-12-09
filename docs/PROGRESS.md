@@ -80,3 +80,14 @@ Branch: axiom/m2-init; integrato 728893a (fast-forward)
 Checks: go test -race, vet, gofmt; verify.py 2/2
 Review: DEEP fresh-context; AXI-011 round 1 CHANGES_REQUESTED (P2-1) → round 2 APPROVED; P3 in docs/evidence/M2-INIT/followups.md
 Next: AXI-012 (smoke Windows/macOS del proprietario)
+
+### 2026-12-09 M3-COMPAT — AXI-024 DONE (Windows nativo; macOS BLOCKED)
+Branch: axiom/m3-compat; integrato 296ca7b (fast-forward)
+Evidenza: axiom-windows-evidence-20261209T141652Z.zip (SHA-256 7663a65a…), verbatim in docs/evidence/AXI-024/windows-20261209/; runner PARTIAL 67/0/1 (unico skip POSIX) accettato dal proprietario; store 8/8, stress 20/20, nessun crash
+Review: DEEP round 1 CHANGES_REQUESTED (P1 log ignorati da .gitignore) → round 2 APPROVED; follow-up docs/evidence/M3-COMPAT/followups.md
+
+### 2026-12-09 M2-DIST — AXI-012 corretto, BLOCKED sulla smoke nativa
+Branch: axiom/m2-dist (73a5de1 codice+evidenza); prima esecuzione Windows FAIL (PS 5.1: $PSScriptRoot vuoto nel default di param()); correzione nel corpo dello script, test di regressione (statico su tutti i .ps1, installer da altra directory)
+Checks: tests/test_dist.py 7/7; verify.py 2/2; go vet/test
+Review: STANDARD fresh-context APPROVED (P3 in dist-evidence.md)
+Next: esecuzione del proprietario di axiom-windows-validation-20261209-axi012.zip; macOS BLOCKED
