@@ -202,11 +202,21 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
   - Claim Micro su branch locale o worktree registrato, per agenti concorrenti che scrivono con `--root` nel checkout principale; `submit` senza `--head` usa la punta del branch del claim.
   - Template solo CLI Go, versione 0.2.0.
   - Review DEEP: round 1 CHANGES_REQUESTED (P1 corretto), round 2 APPROVED.
-- **AXI-028 BLOCKED:** AC01 Linux PASS (E2E con il binario della distribuzione su un progetto nuovo e su una copia di Gatling, micro-task concorrenti) e review DEEP APPROVED a `5a65371`.
-  - AC02 attende l'esecuzione Windows del pacchetto `.build/windows-validation/axiom-windows-validation-20261209-axi028.zip`, SHA-256 `591dbdb1b4e3c3b83ef289edf46e5f03719d7e263a54151590d96900232a07d4`. Lo zip `-r1` è superato e non va usato.
-  - Uso: estrarre lo zip, poi «Leggi WINDOWS-VALIDATION.md ed esegui tutto in autonomia».
-- Follow-up P3: `docs/evidence/M6-MICRO/followups.md` e `docs/evidence/M6-GATE/followups.md`.
-- **Alla ripresa:**
-  1. Verificare lo zip di evidenza Windows (hash, aggregati, privacy) e versionarne una copia oscurata.
-  2. `unblock`, `claim` e `submit` di AXI-028 con AC02, poi review DEEP (anche della correzione dello `SHA256SUMS` del pacchetto, commit `307f76a`), `done` e gate M6.
+- **AXI-028 DONE (rev 165), M6 chiusa 3/3.**
+  - AC01: Linux PASS.
+  - AC02: pacchetto Windows nativo eseguito dal proprietario.
+    - Evidenza `axiom-windows-evidence-20261209T212939Z.zip`, SHA-256 `b93527af…c725`.
+    - Copia oscurata in `docs/evidence/AXI-028/windows-20261209T212939Z/`.
+    - Esito 138/0/1 **PARTIAL**, preservato. Il proprietario lo ha accettato perché dipende solo dallo SKIP POSIX (precedente AXI-024).
+    - Deviazione documentata: esecuzione da una share SMB.
+  - Review DEEP round 2 APPROVED a `61c4b26`; 3 P3 in `docs/evidence/M6-GATE/followups.md`.
+- **Distribuzione definitiva 0.2.0** (Linux e Windows, amd64 e arm64), costruita da `6b1bbfa`. Non versionata: si trova in `.build/release/`.
+  - Archivi:
+    - `axiom-0.2.0.tar.gz`, SHA-256 `cf575e2d027db235e700d9fec9829c63417a6cce780200a4410584f0c8c1c49f`;
+    - `axiom-0.2.0.zip`, SHA-256 `1d326964f9ae54df463401a8662235b3286a7508cef49f45a5deb4ed2f1cd6bf`.
+  - La build è riproducibile.
+  - Verifiche con il binario installato: E2E (progetto nuovo e copia di Gatling) PASS, suite completa OK e smoke dei comandi della guida OK.
+  - Guida: `docs/GUIDA-OPERATIVA.md`, inclusa negli archivi.
+- **Sviluppo della versione per uso interno concluso** (decisione del proprietario, 2026-12-09). Nessun lavoro nuovo autorizzato.
+  - Restano fuori: M4, M5, il cutover di Gatling (AXI-017 BLOCKED), macOS, i P3 e la bonifica della storia prima di qualsiasi push.
 - AXI-017 resta BLOCKED (sul suo branch, non integrato). macOS BLOCKED.

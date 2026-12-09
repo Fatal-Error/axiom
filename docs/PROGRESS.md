@@ -132,4 +132,10 @@ Next: esecuzione del proprietario di axiom-windows-validation-20261209-axi012.zi
 ## 2026-12-09 — M6
 - AXI-027 DONE: sostituzione atomica robusta su Windows.
 - AXI-026 DONE: modalità Micro nativa nella CLI Go, istruzioni installate solo Go, concorrenza multi-processo provata.
-- AXI-028 BLOCKED: collaudo Linux PASS e review DEEP APPROVED; manca l'esecuzione del pacchetto Windows unico (`axiom-windows-validation-20261209-axi028.zip`).
+- AXI-028 DONE: collaudo finale.
+  - Linux PASS.
+  - Windows nativo PARTIAL 138/0/1, accettato dal proprietario: unico SKIP, il test POSIX.
+  - Review DEEP APPROVED.
+  - M6 chiusa.
+- Distribuzione definitiva 0.2.0 per Linux e Windows, con la guida `docs/GUIDA-OPERATIVA.md`.
+- Sviluppo per uso interno concluso.
