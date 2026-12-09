@@ -29,3 +29,20 @@ F1 risolto in tutti gli scenari: SIGTERM, SIGINT al gruppo, 34 segnali con ritar
 **Esito:** AXI-015 BLOCKED per la regola D007 ("the fix introduces a new blocking finding"). Il dipendente provvisorio AXI-016 viene bloccato prima, come prevede il protocollo. Il suo round 2 di review era in corso al momento del blocco.
 
 Per sbloccare serve la decisione del proprietario sul round 3 di AXI-015: correzione di N1 e N2, poi nuova review. Dopo si rivaluta AXI-016. Il branch `axiom/m3-verify` non è integrato.
+
+## AXI-016 — round 2 (standard-reviewer-m3-verify-4, 037b776): CHANGES_REQUESTED
+
+L'esito è arrivato dopo il blocco, quindi non è registrato nel tracker: va registrato alla ripresa.
+
+- F1 e F2 sono corretti. Le mutazioni (vecchio `git branch --no-merged`; exit 1 di handoff su un tracker non valido) vengono rilevate dai test.
+- Il cumulativo resta in sola lettura e non contiene nuovi difetti nel codice.
+
+**E1 — P2 bloccante, sulla veridicità dell'evidenza.**
+- `docs/evidence/AXI-016/doctor-evidence.md` dice che gli esiti dei comandi "sono nel commit di submit". È falso: i commit di submit (3ba9fea, 5ec93b3) contengono solo `tasks.json` e un titolo.
+- La stessa frase compare in `docs/evidence/AXI-015/verify-evidence.md`.
+- Gli esiti reali delle suite (tutte verdi a ogni head, eseguite dal coordinatore e dai reviewer) non sono registrati nei file di evidenza.
+- Correzione da fare alla ripresa, per entrambi i task: sostituire la frase con una tabella di comandi ed exit code all'head inviato, come nell'evidenza di AXI-014.
+
+**P3:**
+- nel contratto, "non leggibile (JSON o schema)" va scritto come "struttura/`schema_version`", per non confonderlo con i codici di validazione `schema.*` (che danno exit 0);
+- `head_sha` delle evidenze non ha un controllo di formato: `HEAD` scritto a mano viene risolto sull'HEAD corrente.

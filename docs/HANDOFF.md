@@ -161,7 +161,7 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - **AXI-015 BLOCKED**, branch `axiom/m3-verify` non integrato (head del codice 037b776).
   - Il round 2 ha trovato N1: con un'interruzione tra due comandi dello stesso profilo, il profilo resta PASS con exit 0 anche se i comandi successivi non sono mai partiti. È stato introdotto dalla correzione di F1 (gestione dei segnali), quindi il blocco è obbligatorio per D007.
   - Correzione pronta, poche righe più un test con un contesto che si annulla alla chiamata N: docs/evidence/M3-VERIFY/followups.md.
-- **AXI-016 BLOCKED** come dipendente provvisorio. Le correzioni del round 1 sono a 037b776; il round 2 della review era in corso al blocco (esito nei follow-up).
+- **AXI-016 BLOCKED** come dipendente provvisorio. Le correzioni del round 1 sono a 037b776. Il round 2 (esito arrivato dopo il blocco, da registrare alla ripresa) conferma il codice ma chiede E1: le evidenze di AXI-015 e AXI-016 rimandano a esiti "nel commit di submit" che non esistono; serve una tabella di comandi ed exit code.
 - Alla ripresa, se il proprietario approva il round 3:
   1. `unblock` AXI-015 e AXI-016, poi `claim` su `axiom/m3-verify` (portando prima main sul branch: per `tasks.json` vale main);
   2. correggere N1 e N2;
