@@ -1,0 +1,18 @@
+=== RUN   TestMultiProcessLockContention
+    lock_test.go:177: workers: 1 success, 5 lock-contention, 0 other
+--- PASS: TestMultiProcessLockContention (0.34s)
+=== RUN   TestCASRejectsStaleRevision
+--- PASS: TestCASRejectsStaleRevision (0.16s)
+=== RUN   TestPrimaryCheckoutEnforced
+--- PASS: TestPrimaryCheckoutEnforced (0.16s)
+=== RUN   TestLockWorksViaSymlinkedPath
+--- PASS: TestLockWorksViaSymlinkedPath (0.15s)
+=== RUN   TestBackupRestorePath
+--- PASS: TestBackupRestorePath (0.11s)
+=== RUN   TestCrashMidSaveLeavesStateIntact
+--- PASS: TestCrashMidSaveLeavesStateIntact (0.11s)
+=== RUN   TestWorktreeRefusalSurvivesGitEnvLeak
+--- PASS: TestWorktreeRefusalSurvivesGitEnvLeak (0.17s)
+=== RUN   TestSecondAcquireIsRefusedInProcess
+--- PASS: TestSecondAcquireIsRefusedInProcess (0.22s)
+PASS

@@ -1,0 +1,32 @@
+=== RUN   TestConfigRoundTrip
+--- PASS: TestConfigRoundTrip (0.00s)
+=== RUN   TestConfigParseRejects
+--- PASS: TestConfigParseRejects (0.00s)
+=== RUN   TestConfigValidate
+--- PASS: TestConfigValidate (0.00s)
+=== RUN   TestManifestStrict
+--- PASS: TestManifestStrict (0.00s)
+=== RUN   TestDetectPolyglotMonorepo
+--- PASS: TestDetectPolyglotMonorepo (0.27s)
+=== RUN   TestDetectIntegrationBranchAmbiguities
+--- PASS: TestDetectIntegrationBranchAmbiguities (0.97s)
+=== RUN   TestDetectReadsNoContentAndRunsNoCode
+    detect_test.go:177: relies on POSIX permissions (chmod 0) and a POSIX sh hook path
+--- SKIP: TestDetectReadsNoContentAndRunsNoCode (0.00s)
+=== RUN   TestInitIdempotentAndPreservesCustomizations
+--- PASS: TestInitIdempotentAndPreservesCustomizations (0.50s)
+=== RUN   TestInitUpdatesUnmodifiedManagedFilesWithBackup
+--- PASS: TestInitUpdatesUnmodifiedManagedFilesWithBackup (0.27s)
+=== RUN   TestInitCollisionsAndForeignFiles
+--- PASS: TestInitCollisionsAndForeignFiles (0.39s)
+=== RUN   TestInitRefusesSymlinksAndUnsafePaths
+--- PASS: TestInitRefusesSymlinksAndUnsafePaths (0.97s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.71s)
+=== RUN   TestInitNeedsExplicitInputForAmbiguities
+--- PASS: TestInitNeedsExplicitInputForAmbiguities (0.64s)
+=== RUN   TestInitIdempotentWithPlaceholderLikeValues
+--- PASS: TestInitIdempotentWithPlaceholderLikeValues (0.94s)
+=== RUN   TestInitPlanReportsDiscoveryAmbiguities
+--- PASS: TestInitPlanReportsDiscoveryAmbiguities (0.13s)
+PASS
