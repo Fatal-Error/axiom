@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 133,
+  "revision": 135,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -991,7 +991,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M3-VERIFY",
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "attempt": 1,
       "evidence": [
         {
@@ -1015,7 +1015,7 @@
       "head_sha": "6750756330729adce565d43ae1d5041df897b9ab",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T16:20:30Z",
-      "updated_at": "2026-12-09T16:41:55Z",
+      "updated_at": "2026-12-09T16:42:01Z",
       "review": {
         "type": "block",
         "block": "M3-VERIFY",
@@ -1025,7 +1025,13 @@
         "summary": "Round 2: F1 risolto in tutti gli scenari; nuovo P2 bloccante N1 introdotto dalla correzione: un'interruzione tra due comandi dello stesso profilo lascia il profilo PASS con exit 0 e comandi mai avviati (riprodotto 2/400 con SIGTERM reali). P3 N2: possibile flake del test di interruzione (pidfile vuoto).",
         "reviewed_at": "2026-12-09T16:41:55Z"
       },
-      "blocker": null
+      "blocker": {
+        "reason": "D007: la correzione di F1 (gestione dei segnali) ha introdotto un nuovo P2 bloccante N1: interruzione tra due comandi dello stesso profilo riportata PASS/exit 0 con comandi mai avviati. Correzione pronta in docs/evidence/M3-VERIFY/followups.md; branch axiom/m3-verify non integrato.",
+        "owner": "coordinator",
+        "unblock_condition": "decisione del proprietario: round 3 di AXI-015 (correzione N1 e N2, nuova review STANDARD) o altra indicazione",
+        "continue_with": null,
+        "since": "2026-12-09T16:42:01Z"
+      }
     },
     {
       "id": "AXI-016",
@@ -1050,7 +1056,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M3-VERIFY",
-      "status": "REVIEW",
+      "status": "BLOCKED",
       "attempt": 1,
       "evidence": [
         {
@@ -1074,9 +1080,15 @@
       "head_sha": "037b77693b03a1c8a39ad7d6e9a64a1aa536074f",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T16:27:44Z",
-      "updated_at": "2026-12-09T16:39:23Z",
+      "updated_at": "2026-12-09T16:42:01Z",
       "review": null,
-      "blocker": null
+      "blocker": {
+        "reason": "Dipendente provvisorio di AXI-015, bloccato per D007 (nuovo P2 bloccante N1 introdotto dalla correzione). Head inviato 037b776; review round 2 in corso al momento del blocco.",
+        "owner": "coordinator",
+        "unblock_condition": "AXI-015 sbloccato e approvato dopo decisione del proprietario; poi resubmit e review di AXI-016",
+        "continue_with": null,
+        "since": "2026-12-09T16:42:01Z"
+      }
     },
     {
       "id": "AXI-017",
