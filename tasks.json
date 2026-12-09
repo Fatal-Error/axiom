@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 125,
+  "revision": 126,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -991,18 +991,31 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M3-VERIFY",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-015-AC01",
+          "artifact": "docs/evidence/AXI-015/verify-evidence.md",
+          "result": "PASS",
+          "head_sha": "aa157a103cb541062df64a516c243ede727b236a"
+        },
+        {
+          "acceptance_id": "AXI-015-AC02",
+          "artifact": "docs/evidence/AXI-015/verify-evidence.md",
+          "result": "PASS",
+          "head_sha": "aa157a103cb541062df64a516c243ede727b236a"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "f05fcd4a-ec32-4bb6-a2cc-eda77a1a7cfd",
       "branch": "axiom/m3-verify",
       "worktree": null,
       "base_sha": "95b219f6b0827c667930ddd2cbad6e4157eb1ff2",
-      "head_sha": null,
+      "head_sha": "aa157a103cb541062df64a516c243ede727b236a",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T16:20:30Z",
-      "updated_at": "2026-12-09T16:20:30Z",
+      "updated_at": "2026-12-09T16:27:05Z",
       "review": null,
       "blocker": null
     },
