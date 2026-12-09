@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 107,
+  "revision": 108,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -781,8 +781,16 @@
       "head_sha": "e85970bcb224d2b9bffc1447d02af0de69a621f2",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T15:12:40Z",
-      "updated_at": "2026-12-09T15:15:08Z",
-      "review": null,
+      "updated_at": "2026-12-09T15:19:19Z",
+      "review": {
+        "type": "block",
+        "block": "M2-DIST",
+        "reviewer": "standard-reviewer-axi012-2",
+        "result": "APPROVED",
+        "head_sha": "e85970bcb224d2b9bffc1447d02af0de69a621f2",
+        "summary": "STANDARD cumulativa 0d04853..e85970b: nessun P0/P1; evidenza Windows 18/18 ricontrollata sui file grezzi, binari ricostruiti da 73a5de1 identici, copia oscurata fedele (51/51 hash originali); AC02 con macOS BLOCKED coerente. P2 non bloccante: nome utente nella copia della prima esecuzione (windows-20261209). P3 in followups.",
+        "reviewed_at": "2026-12-09T15:19:19Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
