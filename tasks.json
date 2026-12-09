@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 128,
+  "revision": 129,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -991,7 +991,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M3-VERIFY",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -1015,8 +1015,16 @@
       "head_sha": "aa157a103cb541062df64a516c243ede727b236a",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T16:20:30Z",
-      "updated_at": "2026-12-09T16:27:05Z",
-      "review": null,
+      "updated_at": "2026-12-09T16:34:48Z",
+      "review": {
+        "type": "block",
+        "block": "M3-VERIFY",
+        "reviewer": "standard-reviewer-m3-verify-1",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "aa157a103cb541062df64a516c243ede727b236a",
+        "summary": "F1 P2 bloccante: Setpgid senza gestione dei segnali, Ctrl-C/SIGTERM ad axiom lascia l'albero dei comandi vivo senza timeout. P3: F2 approvazioni in git dir fornita dal tree, F3 portata dell'approvazione, F4 --approve non legato all'impronta vista, F5 .bat/.cmd su Windows, F6 stati ERROR non documentati, F7 --profile duplicato e output di --approve, F8 corse kill POSIX/setsid.",
+        "reviewed_at": "2026-12-09T16:34:48Z"
+      },
       "blocker": null
     },
     {
