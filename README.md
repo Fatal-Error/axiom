@@ -207,7 +207,7 @@ Axiom is in early development. The currently usable edition, **Axiom Lite**, pro
 
 The initializer has been smoke-tested on Linux, including backlog validation and repeated initialization. Full lifecycle coverage and native Windows/macOS compatibility have not yet been established for Axiom Lite.
 
-A native Go implementation (`axiom` CLI, including Micro mode) is under development and in final validation; it is not yet the default workflow. Native installers and an interactive terminal interface are not available yet.
+The native Go CLI `axiom` 0.2.0 (Macro and Micro mode, per-user installers for Linux and Windows) is complete for internal use and validated on Linux and natively on Windows; macOS is not validated. Installation, adoption, daily use with Claude Code and Codex, updates and residual limitations: [docs/GUIDA-OPERATIVA.md](docs/GUIDA-OPERATIVA.md) (Italian). An interactive terminal interface and automatic updates are not available.
 
 ## Contributing
 
