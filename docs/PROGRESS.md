@@ -100,3 +100,18 @@ Next: esecuzione del proprietario di axiom-windows-validation-20261209-axi012.zi
 - Branch `axiom/m3-import` (non integrato, head 1bd08e2): `axiom import` (`plan` | `memento-v2`), ID `PREFISSO-NNN[SUFFISSO]`, trial su Gatling (49 task conservati) e Memento (rifiuto esplicito).
 - Review DEEP: round 1 CHANGES_REQUESTED (2 P2 bloccanti) → corretti; round 2 CHANGES_REQUESTED con un nuovo P2 bloccante introdotto dalla correzione (N1, CLI `--expect-revision` in dry-run) → BLOCKED per regola D007. Dettagli: docs/evidence/M3-IMPORT/followups.md.
 - Next: decisione del proprietario sul round 3.
+
+### 2026-12-09 M3-IMPORT — AXI-014 DONE
+- Round 3 autorizzato dal proprietario: N1 (`--expect-revision` in dry-run) corretto con test CLI. La corsa tra `init --apply` e `import --apply` è stata riprodotta e corretta con la creazione esclusiva (hard link).
+- Review DEEP round 3 APPROVED; P3 in docs/evidence/M3-IMPORT/followups.md. Integrato ccb5bde.
+
+### 2026-12-09 M3-VERIFY — AXI-015 e AXI-016 BLOCKED (D007)
+- Branch `axiom/m3-verify`, non integrato:
+  - AXI-015 `axiom verify`: head 6750756;
+  - AXI-016 `axiom doctor` e `axiom handoff`: head 037b776.
+- AXI-015:
+  - round 1 CHANGES_REQUESTED (F1: Ctrl-C/SIGTERM lasciava vivo l'albero del comando) → corretto;
+  - round 2 CHANGES_REQUESTED con un nuovo P2 bloccante introdotto dalla correzione (N1: un'interruzione tra due comandi può risultare PASS con exit 0) → BLOCKED per D007.
+- AXI-016: round 1 CHANGES_REQUESTED (F1 HEAD staccato, F2 exit di handoff) → corretto e reinviato; bloccato come dipendente provvisorio.
+- Dettagli e correzione pronta: docs/evidence/M3-VERIFY/followups.md (sul branch anche le evidenze AXI-015 e AXI-016).
+- Next: decisione del proprietario sul round 3 di AXI-015.
