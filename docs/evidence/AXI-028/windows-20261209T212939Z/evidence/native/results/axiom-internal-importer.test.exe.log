@@ -1,0 +1,65 @@
+=== RUN   TestImportStateDryRunThenApplyPreservesEverything
+--- PASS: TestImportStateDryRunThenApplyPreservesEverything (0.09s)
+=== RUN   TestImportStateNeverOverwrites
+--- PASS: TestImportStateNeverOverwrites (0.04s)
+=== RUN   TestImportStateRefusesLossAndAmbiguity
+=== RUN   TestImportStateRefusesLossAndAmbiguity/unknown_nested_field
+=== RUN   TestImportStateRefusesLossAndAmbiguity/unknown_top-level_field
+=== RUN   TestImportStateRefusesLossAndAmbiguity/no_integration_branch
+=== RUN   TestImportStateRefusesLossAndAmbiguity/contradicting_branch
+=== RUN   TestImportStateRefusesLossAndAmbiguity/schema_version_1
+=== RUN   TestImportStateRefusesLossAndAmbiguity/legacy_DONE_record
+=== RUN   TestImportStateRefusesLossAndAmbiguity/dangling_dependency
+--- PASS: TestImportStateRefusesLossAndAmbiguity (0.35s)
+    --- PASS: TestImportStateRefusesLossAndAmbiguity/unknown_nested_field (0.05s)
+    --- PASS: TestImportStateRefusesLossAndAmbiguity/unknown_top-level_field (0.05s)
+    --- PASS: TestImportStateRefusesLossAndAmbiguity/no_integration_branch (0.04s)
+    --- PASS: TestImportStateRefusesLossAndAmbiguity/contradicting_branch (0.05s)
+    --- PASS: TestImportStateRefusesLossAndAmbiguity/schema_version_1 (0.05s)
+    --- PASS: TestImportStateRefusesLossAndAmbiguity/legacy_DONE_record (0.05s)
+    --- PASS: TestImportStateRefusesLossAndAmbiguity/dangling_dependency (0.05s)
+=== RUN   TestImportPlanAddsTodoTasksOnly
+--- PASS: TestImportPlanAddsTodoTasksOnly (0.14s)
+=== RUN   TestImportPlanRefusals
+=== RUN   TestImportPlanRefusals/existing_id
+=== RUN   TestImportPlanRefusals/state_in_a_plan
+=== RUN   TestImportPlanRefusals/wrong_baseline
+=== RUN   TestImportPlanRefusals/unknown_dependency
+=== RUN   TestImportPlanRefusals/missing_anchor
+=== RUN   TestImportPlanRefusals/duplicate_id
+=== RUN   TestImportPlanRefusals/other_format
+--- PASS: TestImportPlanRefusals (0.69s)
+    --- PASS: TestImportPlanRefusals/existing_id (0.09s)
+    --- PASS: TestImportPlanRefusals/state_in_a_plan (0.09s)
+    --- PASS: TestImportPlanRefusals/wrong_baseline (0.09s)
+    --- PASS: TestImportPlanRefusals/unknown_dependency (0.10s)
+    --- PASS: TestImportPlanRefusals/missing_anchor (0.10s)
+    --- PASS: TestImportPlanRefusals/duplicate_id (0.10s)
+    --- PASS: TestImportPlanRefusals/other_format (0.09s)
+=== RUN   TestImportStateRefusesTextTheDecoderWouldAlter
+=== RUN   TestImportStateRefusesTextTheDecoderWouldAlter/invalid_UTF-8
+=== RUN   TestImportStateRefusesTextTheDecoderWouldAlter/lone_high_surrogate
+=== RUN   TestImportStateRefusesTextTheDecoderWouldAlter/lone_low_surrogate
+=== RUN   TestImportStateRefusesTextTheDecoderWouldAlter/high_surrogate_then_other_escape
+=== RUN   TestImportStateRefusesTextTheDecoderWouldAlter/escaped_backslash
+=== RUN   TestImportStateRefusesTextTheDecoderWouldAlter/U+FFFD_itself
+=== RUN   TestImportStateRefusesTextTheDecoderWouldAlter/surrogate_pair
+--- PASS: TestImportStateRefusesTextTheDecoderWouldAlter (0.77s)
+    --- PASS: TestImportStateRefusesTextTheDecoderWouldAlter/invalid_UTF-8 (0.05s)
+    --- PASS: TestImportStateRefusesTextTheDecoderWouldAlter/lone_high_surrogate (0.05s)
+    --- PASS: TestImportStateRefusesTextTheDecoderWouldAlter/lone_low_surrogate (0.05s)
+    --- PASS: TestImportStateRefusesTextTheDecoderWouldAlter/high_surrogate_then_other_escape (0.15s)
+    --- PASS: TestImportStateRefusesTextTheDecoderWouldAlter/escaped_backslash (0.10s)
+    --- PASS: TestImportStateRefusesTextTheDecoderWouldAlter/U+FFFD_itself (0.10s)
+    --- PASS: TestImportStateRefusesTextTheDecoderWouldAlter/surrogate_pair (0.10s)
+=== RUN   TestImportPlanMilestoneRules
+=== RUN   TestImportPlanMilestoneRules/undeclared_milestone
+=== RUN   TestImportPlanMilestoneRules/empty_milestone
+=== RUN   TestImportPlanMilestoneRules/milestone_without_id
+--- PASS: TestImportPlanMilestoneRules (0.41s)
+    --- PASS: TestImportPlanMilestoneRules/undeclared_milestone (0.10s)
+    --- PASS: TestImportPlanMilestoneRules/empty_milestone (0.10s)
+    --- PASS: TestImportPlanMilestoneRules/milestone_without_id (0.10s)
+=== RUN   TestInitAndImportRaceNeverLoseTheTracker
+--- PASS: TestInitAndImportRaceNeverLoseTheTracker (5.68s)
+PASS

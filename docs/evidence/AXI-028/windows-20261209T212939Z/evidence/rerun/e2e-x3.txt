@@ -1,0 +1,22 @@
+=== RUN   TestE2ENewProject
+--- PASS: TestE2ENewProject (5.98s)
+=== RUN   TestE2EExistingProjects
+=== RUN   TestE2EExistingProjects/gatling
+--- PASS: TestE2EExistingProjects (6.42s)
+    --- PASS: TestE2EExistingProjects/gatling (6.42s)
+=== RUN   TestE2ENewProject
+--- PASS: TestE2ENewProject (5.93s)
+=== RUN   TestE2EExistingProjects
+=== RUN   TestE2EExistingProjects/gatling
+--- PASS: TestE2EExistingProjects (5.95s)
+    --- PASS: TestE2EExistingProjects/gatling (5.95s)
+=== RUN   TestE2ENewProject
+--- PASS: TestE2ENewProject (5.91s)
+=== RUN   TestE2EExistingProjects
+=== RUN   TestE2EExistingProjects/gatling
+--- PASS: TestE2EExistingProjects (6.36s)
+    --- PASS: TestE2EExistingProjects/gatling (6.36s)
+PASS
+
+
+exit=0

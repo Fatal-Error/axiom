@@ -1,0 +1,5 @@
+=== RUN   TestDoctorReportsDriftAndPrerequisites
+--- PASS: TestDoctorReportsDriftAndPrerequisites (0.67s)
+=== RUN   TestHandoffFromRealStateWritesNothing
+--- PASS: TestHandoffFromRealStateWritesNothing (0.76s)
+PASS

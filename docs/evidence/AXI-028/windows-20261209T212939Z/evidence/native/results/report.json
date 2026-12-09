@@ -1,0 +1,96 @@
+{
+    "task":  "AXI-024",
+    "source_commit":  "bb7cec5cff9790b120c5dfe936dabea4e7bb3df8",
+    "os":  "Windows Microsoft Windows NT 10.0.26300.0 AMD64",
+    "powershell":  "5.1.26100.10248",
+    "git":  "git version 2.54.0.windows.1",
+    "generated_at":  "2026-12-09T21:26:51.9970316Z",
+    "overall":  "PARTIAL",
+    "totals":  {
+                   "pass":  138,
+                   "fail":  0,
+                   "skip":  1
+               },
+    "packages":  [
+                     {
+                         "dir":  "cmd/axiom",
+                         "binary":  "bin/axiom-cmd-axiom.test.exe",
+                         "exit":  "0",
+                         "pass":  13,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "e2e",
+                         "binary":  "bin/axiom-e2e.test.exe",
+                         "exit":  "0",
+                         "pass":  3,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "internal/doctor",
+                         "binary":  "bin/axiom-internal-doctor.test.exe",
+                         "exit":  "0",
+                         "pass":  2,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "internal/domain",
+                         "binary":  "bin/axiom-internal-domain.test.exe",
+                         "exit":  "0",
+                         "pass":  28,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "internal/importer",
+                         "binary":  "bin/axiom-internal-importer.test.exe",
+                         "exit":  "0",
+                         "pass":  32,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "internal/lifecycle",
+                         "binary":  "bin/axiom-internal-lifecycle.test.exe",
+                         "exit":  "0",
+                         "pass":  17,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "internal/project",
+                         "binary":  "bin/axiom-internal-project.test.exe",
+                         "exit":  "0",
+                         "pass":  18,
+                         "fail":  0,
+                         "skip":  1
+                     },
+                     {
+                         "dir":  "internal/store",
+                         "binary":  "bin/axiom-internal-store.test.exe",
+                         "exit":  "0",
+                         "pass":  12,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "internal/verify",
+                         "binary":  "bin/axiom-internal-verify.test.exe",
+                         "exit":  "0",
+                         "pass":  9,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "templates",
+                         "binary":  "bin/axiom-templates.test.exe",
+                         "exit":  "0",
+                         "pass":  4,
+                         "fail":  0,
+                         "skip":  0
+                     }
+                 ]
+}

@@ -1,0 +1,9 @@
+{
+    "init_rollback_exit":  0,
+    "init_rollback_pass":  20,
+    "init_rollback_fail":  0,
+    "e2e_exit":  0,
+    "e2e_new_pass":  3,
+    "e2e_existing_pass":  3,
+    "e2e_fail":  0
+}

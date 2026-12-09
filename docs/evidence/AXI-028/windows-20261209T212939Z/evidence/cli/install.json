@@ -1,0 +1,9 @@
+{
+    "Exit":  0,
+    "Out":  "installed C:\\Users\\<user>\\axiom-winval-work\\prefix\\axiom.exe (0.0.0-dev+bb7cec5cff97)\r\nnote: C:\\Users\\<user>\\axiom-winval-work\\prefix is not on the user PATH; rerun with -AddToPath or add it yourself\r\n",
+    "Err":  "",
+    "Installed":  "2c2af3590328f5547993c2fa7d16c8a9d6cf349994316ab6a88274719c642ed6",
+    "Dist":  "2c2af3590328f5547993c2fa7d16c8a9d6cf349994316ab6a88274719c642ed6",
+    "VersionExit":  0,
+    "VersionOut":  "{\n  \"schema_version\": 1,\n  \"command\": \"version\",\n  \"revision\": 0,\n  \"data\": {\n    \"arch\": \"amd64\",\n    \"go\": \"go1.27.4\",\n    \"os\": \"windows\",\n    \"version\": \"0.0.0-dev+bb7cec5cff97\"\n  }\n}\n"
+}

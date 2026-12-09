@@ -1,0 +1,59 @@
+{
+  "package": "axiom-windows-validation-20261209-axi028",
+  "commit": "bb7cec5cff9790b120c5dfe936dabea4e7bb3df8",
+  "agent": { "product": "Claude Code", "model": "claude-opus-5-5", "shell": "Git Bash (step files written via quoted heredoc; each step run with powershell 5.1 -NoProfile -ExecutionPolicy Bypass -File)" },
+  "started_at": "2026-12-09T21:24:14Z",
+  "finished_at": "2026-12-09T21:28:58Z",
+  "machine": {
+    "os": "Microsoft Windows 11 Pro 10.0.26300 build 26300",
+    "arch": "AMD64",
+    "native_arch": "amd64",
+    "step_powershell": "5.1.26100.10248",
+    "powershell_51": true,
+    "execution_policy": ["MachinePolicy=Undefined", "UserPolicy=Undefined", "Process=Bypass", "CurrentUser=RemoteSigned", "LocalMachine=Undefined"],
+    "git": "git version 2.54.0.windows.1",
+    "git_real_config": { "autocrlf": "false", "fsmonitor": null, "builtin_fsmonitor": null, "default_branch": "master" },
+    "git_override_ok": true,
+    "elevated": false,
+    "developer_mode": true,
+    "smart_app_control": "Off",
+    "profile_fs": "NTFS",
+    "temp_fs": "NTFS",
+    "profile_non_ascii": false,
+    "console_encoding": "ibm850"
+  },
+  "checks": [
+    { "id": "V0-ENV", "task": "prereq", "status": "PASS", "exit_code": 0, "evidence": ["machine.json"], "notes": "elevated False, native_arch amd64, git 2.54.0, powershell_51 True, git_override_ok True, fsmonitor unset, developer_mode True, smart_app_control Off." },
+    { "id": "V0-INTEGRITY", "task": "prereq", "status": "PASS", "exit_code": 0, "evidence": ["integrity-before.json", "integrity-after.json"], "notes": "38 files, Bad empty before and after." },
+    { "id": "V0-UNBLOCK", "task": "prereq", "status": "PASS", "exit_code": 0, "evidence": ["../steps/00-prereq.ps1"], "notes": "Unblock-File produced no errors." },
+    { "id": "V0-BUNDLE", "task": "prereq", "status": "PASS", "exit_code": 0, "evidence": ["bundle-heads.json"], "notes": "Match True for axiom.bundle and gatling.bundle." },
+    { "id": "V0-CLONE", "task": "prereq", "status": "PASS", "exit_code": 0, "evidence": ["clone-axiom.json", "clone-gatling.json"], "notes": "Axiom clone HEAD bb7cec5c.., tree 6218982a..; Gatling on main at 96c7632c.." },
+    { "id": "W028-INSTALL", "task": "AXI-028", "status": "PASS", "exit_code": 0, "evidence": ["cli/install.json", "commands.log"], "notes": "installed <prefix>\\axiom.exe (0.0.0-dev+bb7cec5cff97) + expected not-on-PATH note; Installed = Dist = 2c2af359...; version exit 0, os windows, version 0.0.0-dev+bb7cec5cff97." },
+    { "id": "W026-MICRO", "task": "AXI-026", "status": "PASS", "exit_code": 2, "evidence": ["native/outcomes.json", "native/results/axiom-cmd-axiom.test.exe.log"], "notes": "All 12 listed tests PASS, including the 3 symlink-dependent ones (Developer Mode on). Exit code is the overall runner exit (2 because of an unrelated allowed SKIP)." },
+    { "id": "W027-REPLACE", "task": "AXI-027", "status": "PASS", "exit_code": 2, "evidence": ["native/outcomes.json", "native/results/axiom-internal-store.test.exe.log", "native/results/axiom-internal-project.test.exe.log"], "notes": "TestReplaceSwapsContentAndFailsFastOnPermanentErrors, TestReplaceWaitsOutATransientHandleOnTheTarget, TestReplaceGivesUpWithTargetIntact, TestInitPartialFailureRollsBack all PASS." },
+    { "id": "W027-RERUN", "task": "AXI-027", "status": "PASS", "exit_code": 0, "evidence": ["rerun/counts.json", "rerun/init-rollback-x20.txt"], "notes": "init_rollback_exit 0, pass 20, fail 0." },
+    { "id": "W028-E2E", "task": "AXI-028", "status": "PASS", "exit_code": 0, "evidence": ["native/outcomes.json", "native/results/axiom-e2e.test.exe.log"], "notes": "TestE2ENewProject and TestE2EExistingProjects PASS; log contains '--- PASS: TestE2EExistingProjects/gatling'. No AXIOM_E2E_* skip." },
+    { "id": "W028-E2E-RERUN", "task": "AXI-028", "status": "PASS", "exit_code": 0, "evidence": ["rerun/counts.json", "rerun/e2e-x3.txt"], "notes": "e2e_exit 0, new_pass 3, existing_pass 3, fail 0." },
+    { "id": "W-SUITE", "task": "all", "status": "PARTIAL", "exit_code": 2, "evidence": ["native/runner-output.txt", "native/results/report.json", "native/outcomes.json"], "notes": "pass=138 fail=0 skip=1. Only SKIP is TestDetectReadsNoContentAndRunsNoCode (explicitly allowed; 'relies on POSIX permissions (chmod 0) and a POSIX sh hook path'). Runner exit 2 with only allowed SKIPs -> PARTIAL per the state table." },
+    { "id": "W-CLEAN", "task": "all", "status": "PASS", "exit_code": 0, "evidence": ["axiom-clone-diff.txt", "gatling-src-diff.txt", "axiom-clone-status.txt"], "notes": "All three files empty (0 diff lines each, clean porcelain status incl. ignored)." },
+    { "id": "W028-UNINSTALL", "task": "AXI-028", "status": "PASS", "exit_code": 0, "evidence": ["cli/uninstall.json"], "notes": "Exit 0, 'removed <prefix>\\axiom.exe', prefix_removed True; user PATH not modified (prefix was never added)." }
+  ],
+  "tasks": {
+    "AXI-026": { "windows": "PARTIAL", "macos": "BLOCKED" },
+    "AXI-027": { "windows": "PARTIAL", "macos": "BLOCKED" },
+    "AXI-028": { "windows": "PARTIAL", "macos": "BLOCKED" }
+  },
+  "macos_reason": "nessuna macchina macOS disponibile",
+  "skips": ["TestDetectReadsNoContentAndRunsNoCode: relies on POSIX permissions (chmod 0) and a POSIX sh hook path (detect_test.go:177); allowed SKIP"],
+  "deviations": [
+    "Package location: the package was not in a local folder as the owner instructions ask, but on a mapped SMB network share (Y: -> \\\\<host>\\<share>, NTFS). Validation proceeded because no rule classifies this as BLOCKED; clones, isolated prefix and test working directories were all under the local %USERPROFILE%\\axiom-winval-work. Test binaries and the installer were executed from the share. Integrity before/after clean.",
+    "A previous %USERPROFILE%\\axiom-winval-work existed: renamed to axiom-winval-work-20261209T212431Z before starting (as prescribed in section 0, not deleted).",
+    "No PATH redaction was needed: no 'PATH='/'Path=' lines and no occurrence of the full user PATH value were found in evidence\\.",
+    "No helper (tools\\winval.ps1) workaround was needed; every step ran the block from WINDOWS-VALIDATION.md verbatim."
+  ],
+  "open_questions": [
+    "core.autocrlf real value (global/system) on this machine: false (neutralized to false for the process anyway).",
+    "W-SUITE (and therefore all three task aggregates) is PARTIAL only because of the allowed POSIX-only SKIP TestDetectReadsNoContentAndRunsNoCode; the coordinator may decide whether an allowed SKIP should count as PASS.",
+    "Package was run from a network share rather than a local folder (see deviations); the coordinator may want a rerun from a local folder if that matters for the evidence."
+  ]
+}

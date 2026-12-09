@@ -1,0 +1,98 @@
+=== RUN   TestDoctorAndHandoffExitCodes
+WARN config: .axiom/config.toml missing: run `axiom init` (verification profiles unavailable)
+WARN tracker: tasks.json missing: `axiom init` or `axiom import`
+ERROR: load tasks.json: open C:\Users\<user>\AppData\Local\Temp\TestDoctorAndHandoffExitCodes423969546\001\tasks.json: The system cannot find the file specified.
+WARN config: .axiom/config.toml missing: run `axiom init` (verification profiles unavailable)
+FAIL tracker: baseline.path_escape: requirements source : empty requirements_source
+ERROR: load tasks.json: unexpected EOF
+ERROR: git rev-parse --show-toplevel: exit status 128 (fatal: not a git repository (or any of the parent directories): .git)
+ERROR: git rev-parse --show-toplevel: exit status 128 (fatal: not a git repository (or any of the parent directories): .git)
+--- PASS: TestDoctorAndHandoffExitCodes (0.34s)
+=== RUN   TestImportExpectRevisionCheckedInDryRun
+ERROR: --expect-revision does not apply: a migration only creates a missing tasks.json
+ERROR: import conflict: revision is 42, expected 41
+ERROR: invalid --expect-revision "abc"
+ERROR: import conflict: revision is 42, expected 41
+ERROR: plan --apply requires --expect-revision (current revision: `axiom status`)
+ERROR: invalid --expect-revision "abc"
+--- PASS: TestImportExpectRevisionCheckedInDryRun (0.15s)
+=== RUN   TestMicroLifecycleAndMacroUntouched
+ERROR: no Micro work in .axiom/: start one with `axiom --micro new`
+ERROR: new requires --micro (axiom --micro new)
+ERROR: init does not take --micro
+ERROR: Micro work still active (draft 0/0 DONE): complete it or use `axiom --micro new --cancel REASON`
+ERROR: MT-001 is not ready (status TODO; see `axiom ready`)
+ERROR: approve needs microtasks and, per milestone, a DEEP gate validating the result against the request
+ERROR: writes require --expect-revision (current revision: `axiom status`)
+usage: axiom --micro approve [--root DIR] --by USER --summary TEXT --fingerprint PREFIX --expect-revision N
+ERROR: the plan on disk differs from the one the user approved (fingerprint mismatch; give at least the 12 characters printed by `axiom --micro validate`)
+ERROR: the plan on disk differs from the one the user approved (fingerprint mismatch; give at least the 12 characters printed by `axiom --micro validate`)
+usage: axiom submit [--root DIR] <task-id> --claim ID [--head SHA] --evidence AC:ARTIFACT:RESULT ... --expect-revision N
+ERROR: MT-002: evidence .axiom/evidence/mt2.md changed since submit (sha256 mismatch)
+ERROR: MT-002: evidence .axiom/evidence/mt2.md changed since submit (sha256 mismatch)
+ERROR: --expect-revision is required (current revision 1796851536)
+--- PASS: TestMicroLifecycleAndMacroUntouched (2.00s)
+=== RUN   TestMicroPlanChangeNeedsNewApproval
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 0746a305dd6c): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 0746a305dd6c): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 0746a305dd6c): get user approval again, then `axiom --micro approve`
+ERROR: the plan on disk differs from the one the user approved (fingerprint mismatch; give at least the 12 characters printed by `axiom --micro validate`)
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 0746a305dd6c): get user approval again, then `axiom --micro approve`
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint d02b1ff9e466): get user approval again, then `axiom --micro approve`
+--- PASS: TestMicroPlanChangeNeedsNewApproval (0.85s)
+=== RUN   TestMicroResetGuardsAndStaleAgents
+ERROR: live claims on MT-001: release IN_PROGRESS, block then unblock REVIEW, unblock BLOCKED first
+ERROR: MT-001: claim does not match the live claim (stale or missing; see `axiom status`)
+ERROR: revision is 1796851534, expected 1796851533
+ERROR: revision is 1796851537, expected 1796851533
+ERROR: MT-001: claim does not match the live claim (stale or missing; see `axiom status`)
+--- PASS: TestMicroResetGuardsAndStaleAgents (1.06s)
+=== RUN   TestMicroBrokenOrLostStateIsRecoverable
+ERROR: unreadable .axiom/tasks.json (load tasks.json: invalid character 'b' looking for beginning of object key string): fix it or use `axiom --micro new --cancel REASON`
+ERROR: unreadable .axiom/tasks.json (load tasks.json: json: cannot unmarshal array into Go value of type domain.Tracker): fix it or use `axiom --micro new --cancel REASON`
+ERROR: unreadable .axiom/tasks.json (unsupported schema_version 0 (expected 2)): fix it or use `axiom --micro new --cancel REASON`
+ERROR: unreadable .axiom/tasks.json (unsupported schema_version 0 (expected 2)): fix it or use `axiom --micro new --cancel REASON`
+ERROR: cannot establish the previous revision: .axiom/tasks.json has none and .axiom/events.jsonl line 2 is malformed; fix or remove that line and retry
+ERROR: .axiom/tasks.json is not a regular file: inspect it, remove it and retry; `new` never resets what it cannot read
+--- PASS: TestMicroBrokenOrLostStateIsRecoverable (0.92s)
+=== RUN   TestMicroSymlinksAreNeverWrittenThrough
+ERROR: .axiom/events.jsonl is not a regular file: inspect it, remove it and retry
+ERROR: .axiom must be a real directory, not a symlink
+--- PASS: TestMicroSymlinksAreNeverWrittenThrough (0.48s)
+=== RUN   TestMicroEvidencePaths
+ERROR: evidence artifact "loose.md" not committed at submitted head 535a95a3cdf4
+ERROR: evidence artifact ".axiom/evidence/../request.md" not committed at submitted head 535a95a3cdf4
+ERROR: evidence .axiom/evidence/missing.md is missing or escapes .axiom/evidence/
+ERROR: invalid evidence artifact "/etc/hostname" (relative path inside the repository required)
+ERROR: evidence .axiom/evidence/in.md is missing or escapes .axiom/evidence/
+ERROR: evidence .axiom/evidence/out.md is missing or escapes .axiom/evidence/
+ERROR: evidence .axiom/evidence/x.md is missing or escapes .axiom/evidence/
+--- PASS: TestMicroEvidencePaths (1.15s)
+=== RUN   TestMacroEvidenceRulesUnchanged
+ERROR: evidence artifact ".axiom/evidence/m.md" not committed at submitted head 87a356afd875
+--- PASS: TestMacroEvidenceRulesUnchanged (0.98s)
+=== RUN   TestMicroGateValidatesTheWholeWork
+ERROR: gate MT-002 must depend (directly or transitively) on every other microtask: missing MT-003
+ERROR: MT-002: validated head aa5af1b6020e does not contain MT-001, MT-003; resubmit the gate
+--- PASS: TestMicroGateValidatesTheWholeWork (2.04s)
+=== RUN   TestMicroClaimsInRegisteredWorktrees
+ERROR: C:\Users\<user>\AppData\Local\Temp\TestMicroClaimsInRegisteredWorktrees2792321692\003 is not a worktree of this repository (`git worktree list`)
+ERROR: branch "mt-002" does not match the branch "mt-001" of worktree C:\Users\<user>\AppData\Local\Temp\TestMicroClaimsInRegisteredWorktrees2792321692\002\wt1
+ERROR: branch "no-such-branch" is not a local branch of this repository
+ERROR: --worktree is not supported: claims are recorded from the primary checkout on its current branch
+--- PASS: TestMicroClaimsInRegisteredWorktrees (1.33s)
+=== RUN   TestMicroConcurrentAgentProcesses
+--- PASS: TestMicroConcurrentAgentProcesses (3.98s)
+=== RUN   TestVerifyExitCodes
+NOT_RUN  generic@. not approved: review the commands, then `axiom verify --approve --profile generic@.`
+PASS     generic@. 
+  PASS     git 
+NOT_RUN  generic@. not approved: review the commands, then `axiom verify --approve --profile generic@.`
+FAIL     generic@. 
+  FAIL     git 
+ERROR: invalid input: unknown profile "go@." (declared: generic@.)
+ERROR: git rev-parse --show-toplevel: exit status 128 (fatal: not a git repository (or any of the parent directories): .git)
+--- PASS: TestVerifyExitCodes (0.54s)
+PASS

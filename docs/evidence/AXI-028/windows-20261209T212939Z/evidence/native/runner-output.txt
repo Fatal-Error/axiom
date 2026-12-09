@@ -1,0 +1,14 @@
+cmd/axiom: exit=0 pass=13 fail=0 skip=0
+e2e: exit=0 pass=3 fail=0 skip=0
+internal/doctor: exit=0 pass=2 fail=0 skip=0
+internal/domain: exit=0 pass=28 fail=0 skip=0
+internal/importer: exit=0 pass=32 fail=0 skip=0
+internal/lifecycle: exit=0 pass=17 fail=0 skip=0
+internal/project: exit=0 pass=18 fail=0 skip=1
+internal/store: exit=0 pass=12 fail=0 skip=0
+internal/verify: exit=0 pass=9 fail=0 skip=0
+templates: exit=0 pass=4 fail=0 skip=0
+PARTIAL: pass=138 fail=0 skip=1 (results in Y:\axiom-windows-validation-20261209-axi028\native\windows-amd64\results)
+
+
+exit=2

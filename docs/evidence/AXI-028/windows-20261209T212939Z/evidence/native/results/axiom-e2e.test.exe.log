@@ -1,0 +1,7 @@
+=== RUN   TestE2ENewProject
+--- PASS: TestE2ENewProject (6.43s)
+=== RUN   TestE2EExistingProjects
+=== RUN   TestE2EExistingProjects/gatling
+--- PASS: TestE2EExistingProjects (6.75s)
+    --- PASS: TestE2EExistingProjects/gatling (6.75s)
+PASS

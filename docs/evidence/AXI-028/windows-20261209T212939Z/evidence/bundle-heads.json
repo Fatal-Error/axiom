@@ -1,0 +1,20 @@
+{
+    "Match":  true,
+    "Bundles":  {
+                    "axiom.bundle":  {
+                                         "Exit":  0,
+                                         "Match":  true,
+                                         "Heads":  {
+                                                       "refs/heads/axiom/m6-gate":  "bb7cec5cff9790b120c5dfe936dabea4e7bb3df8",
+                                                       "refs/heads/main":  "33a3b4b76bbb57a89ccbf4c03f824794c53e5527"
+                                                   }
+                                     },
+                    "gatling.bundle":  {
+                                           "Exit":  0,
+                                           "Match":  true,
+                                           "Heads":  {
+                                                         "refs/heads/main":  "96c7632c4cac03f44c32d1d2b74ca47f207c19e7"
+                                                     }
+                                       }
+                }
+}

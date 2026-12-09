@@ -1,0 +1,9 @@
+=== RUN   TestAutonomySectionMatchesProtocol
+--- PASS: TestAutonomySectionMatchesProtocol (0.00s)
+=== RUN   TestRenderReplacesEveryPlaceholder
+--- PASS: TestRenderReplacesEveryPlaceholder (0.00s)
+=== RUN   TestRenderIsDeterministic
+--- PASS: TestRenderIsDeterministic (0.00s)
+=== RUN   TestInstalledInstructionsUseOnlyTheGoCLI
+--- PASS: TestInstalledInstructionsUseOnlyTheGoCLI (0.00s)
+PASS

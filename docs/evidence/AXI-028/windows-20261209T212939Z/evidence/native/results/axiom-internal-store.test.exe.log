@@ -1,0 +1,27 @@
+=== RUN   TestCreateNeverReplacesAndWritesOnlyValidState
+--- PASS: TestCreateNeverReplacesAndWritesOnlyValidState (0.18s)
+=== RUN   TestMultiProcessLockContention
+    lock_test.go:177: workers: 1 success, 5 lock-contention, 0 other
+--- PASS: TestMultiProcessLockContention (0.33s)
+=== RUN   TestCASRejectsStaleRevision
+--- PASS: TestCASRejectsStaleRevision (0.12s)
+=== RUN   TestPrimaryCheckoutEnforced
+--- PASS: TestPrimaryCheckoutEnforced (0.16s)
+=== RUN   TestLockWorksViaSymlinkedPath
+--- PASS: TestLockWorksViaSymlinkedPath (0.18s)
+=== RUN   TestBackupRestorePath
+--- PASS: TestBackupRestorePath (0.09s)
+=== RUN   TestCrashMidSaveLeavesStateIntact
+--- PASS: TestCrashMidSaveLeavesStateIntact (0.14s)
+=== RUN   TestWorktreeRefusalSurvivesGitEnvLeak
+--- PASS: TestWorktreeRefusalSurvivesGitEnvLeak (0.16s)
+=== RUN   TestSecondAcquireIsRefusedInProcess
+--- PASS: TestSecondAcquireIsRefusedInProcess (0.17s)
+=== RUN   TestReplaceSwapsContentAndFailsFastOnPermanentErrors
+--- PASS: TestReplaceSwapsContentAndFailsFastOnPermanentErrors (0.00s)
+=== RUN   TestReplaceWaitsOutATransientHandleOnTheTarget
+    replace_windows_test.go:41: control: plain rename: rename C:\Users\<user>\AppData\Local\Temp\TestReplaceWaitsOutATransientHandleOnTheTarget281253647\001\.axiom-tmp C:\Users\<user>\AppData\Local\Temp\TestReplaceWaitsOutATransientHandleOnTheTarget281253647\001\manifest.json: Access is denied.
+--- PASS: TestReplaceWaitsOutATransientHandleOnTheTarget (0.34s)
+=== RUN   TestReplaceGivesUpWithTargetIntact
+--- PASS: TestReplaceGivesUpWithTargetIntact (0.23s)
+PASS

@@ -1,0 +1,8 @@
+evidence/cli/install.json
+evidence/cli/uninstall.json
+evidence/clone-axiom.json
+evidence/clone-gatling.json
+evidence/commands.log
+evidence/native/results/axiom-cmd-axiom.test.exe.log
+evidence/native/results/axiom-internal-store.test.exe.log
+evidence/summary.json

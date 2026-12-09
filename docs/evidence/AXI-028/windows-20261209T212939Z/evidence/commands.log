@@ -1,0 +1,179 @@
+### V0-BUNDLE-gatling.bundle  2026-12-09T21:24:48.6500876Z
+cwd: Y:\axiom-windows-validation-20261209-axi028
+> D:\Programmi\Git\mingw64\bin\git.exe bundle list-heads Y:\axiom-windows-validation-20261209-axi028\repo\gatling.bundle
+--- stdout
+96c7632c4cac03f44c32d1d2b74ca47f207c19e7 refs/heads/main
+
+--- stderr
+
+exit=0
+### V0-BUNDLE-axiom.bundle  2026-12-09T21:24:49.6933044Z
+cwd: Y:\axiom-windows-validation-20261209-axi028
+> D:\Programmi\Git\mingw64\bin\git.exe bundle list-heads Y:\axiom-windows-validation-20261209-axi028\repo\axiom.bundle
+--- stdout
+33a3b4b76bbb57a89ccbf4c03f824794c53e5527 refs/heads/main
+bb7cec5cff9790b120c5dfe936dabea4e7bb3df8 refs/heads/axiom/m6-gate
+
+--- stderr
+
+exit=0
+### clone-axiom-bb7cec5  2026-12-09T21:25:01.4012492Z
+cwd: C:\Users\<user>\axiom-winval-work
+> D:\Programmi\Git\mingw64\bin\git.exe clone --no-checkout Y:\axiom-windows-validation-20261209-axi028\repo\axiom.bundle C:\Users\<user>\axiom-winval-work\axiom-bb7cec5
+--- stdout
+
+--- stderr
+Cloning into 'C:\Users\<user>\axiom-winval-work\axiom-bb7cec5'...
+
+exit=0
+### checkout-axiom-bb7cec5  2026-12-09T21:25:02.4810949Z
+cwd: C:\Users\<user>\axiom-winval-work
+> D:\Programmi\Git\mingw64\bin\git.exe -C C:\Users\<user>\axiom-winval-work\axiom-bb7cec5 checkout --detach bb7cec5cff9790b120c5dfe936dabea4e7bb3df8
+--- stdout
+
+--- stderr
+HEAD is now at bb7cec5 test(AXI-028): collaudo E2E con il binario installato (Macro e Micro, progetto nuovo ed esistente, micro-task concorrenti)
+
+exit=0
+### clone-gatling  2026-12-09T21:25:03.7219743Z
+cwd: C:\Users\<user>\axiom-winval-work
+> D:\Programmi\Git\mingw64\bin\git.exe clone --branch main Y:\axiom-windows-validation-20261209-axi028\repo\gatling.bundle C:\Users\<user>\axiom-winval-work\gatling
+--- stdout
+
+--- stderr
+Cloning into 'C:\Users\<user>\axiom-winval-work\gatling'...
+
+exit=0
+### W028-INSTALL  2026-12-09T21:25:15.4518999Z
+cwd: C:\Users\<user>\axiom-winval-work
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File Y:\axiom-windows-validation-20261209-axi028\dist\axiom-bb7cec5cff97\install.ps1 -Prefix C:\Users\<user>\axiom-winval-work\prefix
+--- stdout
+installed C:\Users\<user>\axiom-winval-work\prefix\axiom.exe (0.0.0-dev+bb7cec5cff97)
+note: C:\Users\<user>\axiom-winval-work\prefix is not on the user PATH; rerun with -AddToPath or add it yourself
+
+--- stderr
+
+exit=0
+### W028-VERSION  2026-12-09T21:25:16.5192786Z
+cwd: C:\Users\<user>\axiom-winval-work
+> C:\Users\<user>\axiom-winval-work\prefix\axiom.exe version
+--- stdout
+{
+  "schema_version": 1,
+  "command": "version",
+  "revision": 0,
+  "data": {
+    "arch": "amd64",
+    "go": "go1.27.4",
+    "os": "windows",
+    "version": "0.0.0-dev+bb7cec5cff97"
+  }
+}
+
+--- stderr
+
+exit=0
+### W-NATIVE  2026-12-09T21:26:52.9280042Z
+cwd: Y:\axiom-windows-validation-20261209-axi028
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File Y:\axiom-windows-validation-20261209-axi028\native\windows-amd64\run-native.ps1 -RepoRoot C:\Users\<user>\axiom-winval-work\axiom-bb7cec5
+--- stdout
+cmd/axiom: exit=0 pass=13 fail=0 skip=0
+e2e: exit=0 pass=3 fail=0 skip=0
+internal/doctor: exit=0 pass=2 fail=0 skip=0
+internal/domain: exit=0 pass=28 fail=0 skip=0
+internal/importer: exit=0 pass=32 fail=0 skip=0
+internal/lifecycle: exit=0 pass=17 fail=0 skip=0
+internal/project: exit=0 pass=18 fail=0 skip=1
+internal/store: exit=0 pass=12 fail=0 skip=0
+internal/verify: exit=0 pass=9 fail=0 skip=0
+templates: exit=0 pass=4 fail=0 skip=0
+PARTIAL: pass=138 fail=0 skip=1 (results in Y:\axiom-windows-validation-20261209-axi028\native\windows-amd64\results)
+
+--- stderr
+
+exit=2
+### W027-RERUN  2026-12-09T21:27:42.8938450Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-bb7cec5\internal\project
+> Y:\axiom-windows-validation-20261209-axi028\native\windows-amd64\bin\axiom-internal-project.test.exe -test.v -test.count=20 -test.run ^TestInitPartialFailureRollsBack$
+--- stdout
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.38s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.26s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.22s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.25s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.23s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.27s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (2.29s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.32s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.25s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (2.49s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.39s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.86s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.18s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.18s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.39s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.17s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.23s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.72s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.30s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.23s)
+PASS
+
+--- stderr
+
+exit=0
+### W028-E2E-RERUN  2026-12-09T21:28:20.5566633Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-bb7cec5\e2e
+> Y:\axiom-windows-validation-20261209-axi028\native\windows-amd64\bin\axiom-e2e.test.exe -test.v -test.count=3
+--- stdout
+=== RUN   TestE2ENewProject
+--- PASS: TestE2ENewProject (5.98s)
+=== RUN   TestE2EExistingProjects
+=== RUN   TestE2EExistingProjects/gatling
+--- PASS: TestE2EExistingProjects (6.42s)
+    --- PASS: TestE2EExistingProjects/gatling (6.42s)
+=== RUN   TestE2ENewProject
+--- PASS: TestE2ENewProject (5.93s)
+=== RUN   TestE2EExistingProjects
+=== RUN   TestE2EExistingProjects/gatling
+--- PASS: TestE2EExistingProjects (5.95s)
+    --- PASS: TestE2EExistingProjects/gatling (5.95s)
+=== RUN   TestE2ENewProject
+--- PASS: TestE2ENewProject (5.91s)
+=== RUN   TestE2EExistingProjects
+=== RUN   TestE2EExistingProjects/gatling
+--- PASS: TestE2EExistingProjects (6.36s)
+    --- PASS: TestE2EExistingProjects/gatling (6.36s)
+PASS
+
+--- stderr
+
+exit=0
+### W028-UNINSTALL  2026-12-09T21:28:32.7447499Z
+cwd: C:\Users\<user>\axiom-winval-work
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File Y:\axiom-windows-validation-20261209-axi028\dist\axiom-bb7cec5cff97\install.ps1 -Uninstall -Prefix C:\Users\<user>\axiom-winval-work\prefix
+--- stdout
+removed C:\Users\<user>\axiom-winval-work\prefix\axiom.exe
+
+--- stderr
+
+exit=0

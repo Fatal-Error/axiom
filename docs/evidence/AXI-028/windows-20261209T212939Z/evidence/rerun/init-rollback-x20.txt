@@ -1,0 +1,44 @@
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.38s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.26s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.22s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.25s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.23s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.27s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (2.29s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.32s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.25s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (2.49s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.39s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.86s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.18s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.18s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.39s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.17s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.23s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.72s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.30s)
+=== RUN   TestInitPartialFailureRollsBack
+--- PASS: TestInitPartialFailureRollsBack (1.23s)
+PASS
+
+
+exit=0

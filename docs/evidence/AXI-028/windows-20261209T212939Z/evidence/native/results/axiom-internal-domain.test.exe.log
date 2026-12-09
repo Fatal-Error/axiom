@@ -1,0 +1,57 @@
+=== RUN   TestLiteApprovedMicroPlanIsValidInGo
+--- PASS: TestLiteApprovedMicroPlanIsValidInGo (0.01s)
+=== RUN   TestSpecSectionEdgeCases
+--- PASS: TestSpecSectionEdgeCases (0.00s)
+=== RUN   TestTaskRefsRobust
+--- PASS: TestTaskRefsRobust (0.00s)
+=== RUN   TestMentionsNonTableLines
+--- PASS: TestMentionsNonTableLines (0.01s)
+=== RUN   TestReadyRankingAndProvisional
+--- PASS: TestReadyRankingAndProvisional (0.01s)
+=== RUN   TestReadyFastNeverProvisional
+--- PASS: TestReadyFastNeverProvisional (0.00s)
+=== RUN   TestBriefTaskAndBlock
+--- PASS: TestBriefTaskAndBlock (0.00s)
+=== RUN   TestReadySkipsUnknownDependency
+--- PASS: TestReadySkipsUnknownDependency (0.00s)
+=== RUN   TestReadyFastWithBlockNeverProvisional
+--- PASS: TestReadyFastWithBlockNeverProvisional (0.00s)
+=== RUN   TestLoadRejectsNullTask
+--- PASS: TestLoadRejectsNullTask (0.01s)
+=== RUN   TestValidateRejectsPathTraversal
+--- PASS: TestValidateRejectsPathTraversal (0.01s)
+=== RUN   TestValidateDeterministicOutput
+--- PASS: TestValidateDeterministicOutput (0.02s)
+=== RUN   TestValidateRejectsSymlinkEscape
+--- PASS: TestValidateRejectsSymlinkEscape (0.01s)
+=== RUN   TestValidateRejectsMissingExecutionModeOnActiveTask
+--- PASS: TestValidateRejectsMissingExecutionModeOnActiveTask (0.01s)
+=== RUN   TestValidateRejectsInvalidPriority
+--- PASS: TestValidateRejectsInvalidPriority (0.01s)
+=== RUN   TestIDPatternAnyPrefixAndNumber
+--- PASS: TestIDPatternAnyPrefixAndNumber (0.00s)
+=== RUN   TestDecodeRejectsTrailingData
+--- PASS: TestDecodeRejectsTrailingData (0.00s)
+=== RUN   TestValidFixturePasses
+--- PASS: TestValidFixturePasses (0.00s)
+=== RUN   TestRealRepoValidates
+--- PASS: TestRealRepoValidates (0.00s)
+=== RUN   TestCycleRejected
+--- PASS: TestCycleRejected (0.01s)
+=== RUN   TestDuplicateIDRejected
+--- PASS: TestDuplicateIDRejected (0.01s)
+=== RUN   TestBaselineAlteredRejected
+--- PASS: TestBaselineAlteredRejected (0.01s)
+=== RUN   TestUnknownFieldRejected
+--- PASS: TestUnknownFieldRejected (0.02s)
+=== RUN   TestLegacyDoneRejected
+--- PASS: TestLegacyDoneRejected (0.01s)
+=== RUN   TestMilestoneCountMismatch
+--- PASS: TestMilestoneCountMismatch (0.01s)
+=== RUN   TestMissingAnchorRejected
+--- PASS: TestMissingAnchorRejected (0.01s)
+=== RUN   TestReadDoesNotModifyFile
+--- PASS: TestReadDoesNotModifyFile (0.01s)
+=== RUN   TestStructuredErrorShape
+--- PASS: TestStructuredErrorShape (0.01s)
+PASS
