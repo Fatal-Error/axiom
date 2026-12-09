@@ -217,3 +217,39 @@ Stati dei comandi: `PASS` (exit 0), `FAIL` (exit diverso da 0, riportato), `TIME
 - 3: nessun fallimento ma almeno un profilo `NOT_RUN`, oppure niente eseguito;
 - 2: config, file di approvazioni o profilo selezionato non validi;
 - 4: fuori da Git.
+
+## Doctor e handoff (AXI-016)
+
+Entrambi i comandi leggono soltanto. Non scrivono file, non toccano HANDOFF.md, PROGRESS.md o DECISIONS.md e non aggiornano l'indice Git (`--no-optional-locks`).
+
+**`axiom doctor [--root DIR]`.** `data.doctor` contiene `root`, `checks[{id, level, message}]` e `counts`. I livelli sono `ok`, `warn` (deriva o prerequisito mancante: si può proseguire) e `fail` (stato non valido o inutilizzabile).
+
+| Controllo | ok | warn | fail |
+|---|---|---|---|
+| `env.git` | versione di Git | | |
+| `git.head` | branch corrente | HEAD staccato | |
+| `config` | config valida | config assente | config illeggibile o non valida |
+| `manifest`, `manifest.file` | file generati invariati | file generato mancante o personalizzato | manifest non valido |
+| `tracker` | `tasks.json` valido | `tasks.json` assente | `tasks.json` non valido |
+| `tracker.baseline` | | | deriva dei requisiti (SHA-256 diverso) |
+| `config.integration_branch` | | | config e tracker discordano |
+| `git.integration_branch` | il branch esiste | | il branch non esiste |
+| `claim.branch` | | task IN_PROGRESS o REVIEW su un branch che non esiste localmente | |
+| `evidence`, `evidence.artifact` | artefatti presenti | | artefatto non presente come file nel commit registrato |
+| `verify.profile` | profilo approvato | profilo senza comandi, non approvato o modificato dopo l'approvazione | |
+| `env.program` | | programma di un comando non trovato | |
+
+Exit: 0 senza `fail`; 1 con almeno un `fail`; 4 fuori da Git. Gli avvisi vanno anche su stderr.
+
+**`axiom handoff [--root DIR] [--markdown]`.** Calcola il punto di ripresa dallo stato reale, cioè tracker e Git, a ogni richiesta. Non viene salvato da nessuna parte, quindi non può divergere dallo stato.
+
+`data.handoff` contiene:
+- `project`, `revision`, `branch`, `head`, `integration_branch`;
+- `dirty` (al più 20 righe di `git status --porcelain`) e `dirty_count`;
+- `unmerged_branches` (non integrati nel branch di integrazione);
+- `status` (come `axiom status`);
+- `claims[{id, status, owner, branch, claim_id}]`;
+- `blocked[{id, reason, unblock_condition, continue_with, since}]`;
+- `problems` (i controlli `warn` e `fail` di doctor).
+
+`--markdown` stampa lo stesso contenuto in breve. Exit: 0; 1 se `tasks.json` manca o non è valido; 4 fuori da Git.

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"axiom/internal/doctor"
 	"axiom/internal/domain"
 	"axiom/internal/importer"
 	"axiom/internal/lifecycle"
@@ -52,7 +53,7 @@ func main() {
 func run(argv []string) int {
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify claim submit review done block unblock release reopen")
+		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify doctor handoff claim submit review done block unblock release reopen")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -74,6 +75,10 @@ func run(argv []string) int {
 		return cmdImport(rest)
 	case "verify":
 		return cmdVerify(rest)
+	case "doctor":
+		return cmdDoctor(rest)
+	case "handoff":
+		return cmdHandoff(rest)
 	case "claim":
 		return cmdClaim(rest)
 	case "submit":
@@ -574,6 +579,68 @@ func cmdVerify(argv []string) int {
 		}
 	}
 	return verify.ExitCode(rep)
+}
+
+// topLevel resolves --root to the repository top level (exit 4 outside Git).
+func topLevel(root string) (string, int) {
+	top, err := store.GitOut(root, "rev-parse", "--show-toplevel")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return "", exitGit
+	}
+	return top, 0
+}
+
+// cmdDoctor diagnoses the project; it only reads. Exit 1 when a check fails.
+func cmdDoctor(argv []string) int {
+	fs := flag.NewFlagSet("doctor", flag.ContinueOnError)
+	root := fs.String("root", ".", "directory inside the repository")
+	if err := fs.Parse(argv); err != nil || fs.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "usage: axiom doctor [--root DIR]")
+		return exitBadInput
+	}
+	top, code := topLevel(*root)
+	if code != 0 {
+		return code
+	}
+	rep := doctor.Run(top)
+	printJSON(envelope{SchemaVersion: 1, Command: "doctor", Data: map[string]interface{}{"doctor": rep}})
+	for _, c := range rep.Checks {
+		if c.Level != doctor.OK {
+			fmt.Fprintf(os.Stderr, "%s %s: %s\n", strings.ToUpper(c.Level), c.ID, c.Message)
+		}
+	}
+	if rep.Failed() {
+		return exitError
+	}
+	return exitOK
+}
+
+// cmdHandoff prints the resume point computed from the tracker and Git; it
+// writes nothing (HANDOFF.md and the decisions stay human-owned).
+func cmdHandoff(argv []string) int {
+	fs := flag.NewFlagSet("handoff", flag.ContinueOnError)
+	root := fs.String("root", ".", "directory inside the repository")
+	markdown := fs.Bool("markdown", false, "print Markdown instead of the JSON envelope")
+	if err := fs.Parse(argv); err != nil || fs.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "usage: axiom handoff [--root DIR] [--markdown]")
+		return exitBadInput
+	}
+	top, code := topLevel(*root)
+	if code != 0 {
+		return code
+	}
+	h, err := doctor.BuildHandoff(top)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitError
+	}
+	if *markdown {
+		fmt.Print(h.Markdown())
+		return exitOK
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "handoff", Revision: h.Revision, Data: map[string]interface{}{"handoff": h}})
+	return exitOK
 }
 
 // cmdInit plans (--plan, writes nothing) or applies (--apply) the Axiom scaffold.

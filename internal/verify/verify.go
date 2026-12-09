@@ -207,6 +207,31 @@ func readApprovals(dir string) (*approvals, error) {
 	return a, nil
 }
 
+// Approvals reports per profile id "approved", "stale" (approved for another
+// definition: it would not run) or "none".
+func Approvals(root string, profiles []Profile) (map[string]string, error) {
+	dir, err := axiomDir(root)
+	if err != nil {
+		return nil, err
+	}
+	a, err := readApprovals(dir)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, p := range profiles {
+		switch fp, ok := a.Profiles[p.ID]; {
+		case ok && fp == p.Fingerprint:
+			out[p.ID] = "approved"
+		case ok:
+			out[p.ID] = "stale"
+		default:
+			out[p.ID] = "none"
+		}
+	}
+	return out, nil
+}
+
 // Approve records the current fingerprint of each profile with commands. It is
 // the explicit, local consent to run exactly those commands.
 func Approve(root string, profiles []Profile) error {
