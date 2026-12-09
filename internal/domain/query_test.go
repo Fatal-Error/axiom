@@ -291,3 +291,11 @@ func TestIDPatternAnyPrefixAndNumber(t *testing.T) {
 		t.Fatalf("number: %d %d", number("GAT-009W"), number("MEM-113"))
 	}
 }
+
+func TestDecodeRejectsTrailingData(t *testing.T) {
+	for _, tail := range []string{"}", "]", "{}", "x"} {
+		if _, err := Decode([]byte(`{"schema_version": 2}` + tail)); err == nil {
+			t.Fatalf("trailing %q accepted", tail)
+		}
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 )
 
@@ -26,7 +27,7 @@ func Decode(raw []byte) (*Tracker, error) {
 	if err := dec.Decode(&t); err != nil {
 		return nil, fmt.Errorf("load tasks.json: %w", err)
 	}
-	if dec.More() {
+	if _, err := dec.Token(); err != io.EOF { // dec.More() misses a stray "}" or "]"
 		return nil, fmt.Errorf("load tasks.json: trailing data after top-level object")
 	}
 	if t.SchemaVersion != SchemaVersion {

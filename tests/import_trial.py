@@ -103,6 +103,7 @@ def main():
                               "--expect-revision", str(b["revision"])], clone)
         check("plan re-adding GAT-001 collides (exit 3), nothing written",
               code == 3 and before == (clone / "tasks.json").read_bytes() and "GAT-001" in out, err.strip())
+        check("envelope revision is the current one (CAS base)", out and json.loads(out)["revision"] == b["revision"])
 
         if args.memento:
             mem = tmp / "memento-tasks.json"

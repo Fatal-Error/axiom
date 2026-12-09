@@ -615,7 +615,7 @@ func cmdImport(argv []string) int {
 		return exitBadInput
 	}
 	if rep != nil {
-		printJSON(envelope{SchemaVersion: 1, Command: "import", Revision: rep.Revision, Data: map[string]interface{}{"import": rep}})
+		printJSON(envelope{SchemaVersion: 1, Command: "import", Revision: rep.Current, Data: map[string]interface{}{"import": rep}})
 		for _, e := range rep.Errors {
 			fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", e.Code, e.Message)
 		}

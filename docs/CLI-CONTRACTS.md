@@ -142,9 +142,11 @@ Garanzie comuni: binario verificato contro `SHA256SUMS` (voce mancante, duplicat
 - `preserved` (solo migrazione: numero di evidenze, review, `previous_attempts`, blocker, claim e DONE);
 - `collisions`, `errors` (codici di validazione);
 - `revision` (quella dopo l'import, o che avrebbe);
-- `applied`.
+- `current_revision`, la revisione attuale di `tasks.json` (0 se assente): è la base CAS, ed è anche il `revision` dell'envelope;
+- `applied`;
+- solo per `plan`: `in_authorized_milestones` (i nuovi task che finiscono in milestone già autorizzate, quindi eseguibili dal loop autonomo appena le dipendenze lo permettono) e `baseline_resync` (`before` e `after` quando il piano sposta la baseline dei requisiti).
 
-Il report è stampato anche quando l'import è rifiutato, come per `init` con conflitti, e la diagnostica va su stderr. Exit:
+Il report è stampato anche quando l'import è rifiutato dopo l'analisi della sorgente, come per `init` con conflitti. Un rifiuto in lettura o in decodifica stampa solo la diagnostica, che va comunque su stderr. Exit:
 - 0;
 - 2: input non valido o non conservabile (formato, valori che lo schema perderebbe, record legacy, stato risultante non valido, branch mancante o contraddittorio);
 - 3: collisione o revisione non corrente (niente viene scritto);
@@ -157,11 +159,14 @@ Le due operazioni sono separate e non si combinano:
   - Le definizioni hanno i campi `id`, `milestone`, `title`, `priority`, `dependencies`, `specification`, `deliverable`, `acceptance_criteria`, `execution_mode`, `mode_rationale` e `review_block`. Nessun campo di stato: uno `status`, `evidence` o simile è un errore, perché lo stato si migra con `memento-v2`.
   - I task sono aggiunti come TODO al `tasks.json` esistente, sotto lock e CAS (`--apply` richiede `--expect-revision`). I conteggi delle milestone sono aggiornati e la versione precedente è salvata in `tasks.json.bak`.
   - Un ID già presente, una milestone già esistente o un gate già definito sono collisioni (exit 3): non si sovrascrive mai.
+  - Ogni task deve appartenere a una milestone già presente o dichiarata dal piano. Una milestone chiusa (gate DONE) è rifiutata: il nuovo lavoro va in una milestone nuova.
+  - Un `--expect-revision` non corrente è rifiutato anche in dry-run.
   - `requirements_sha256` è l'impronta del file dei requisiti per cui il piano è scritto. Deve coincidere con il file attuale e diventa la nuova baseline. È l'unico caso in cui un `tasks.json` con baseline non aggiornata è accettato prima della scrittura; lo stato scritto è sempre valido per intero (ancore, dipendenze, gate).
 - **`memento-v2`, migrazione dello stato.** Il tracker sorgente ha `schema_version` 2 (Memento o Axiom Lite) e viene scritto così com'è (revisione compresa) in un progetto **senza** `tasks.json` (se esiste: exit 3).
   - `--integration-branch` completa `execution_policy.integration_branch` solo se la sorgente non ce l'ha, e non la sostituisce mai.
   - Ogni valore deve sopravvivere: ID, dipendenze, evidenze, review, `previous_attempts` (storia), blocker e claim. In caso contrario l'import è rifiutato con l'elenco dei percorsi interessati (per esempio un campo che lo schema Axiom non ha).
   - Le uniche equivalenze ammesse sono assente = `null` = lista o oggetto vuoti.
+- **Per entrambe:** sorgente in UTF-8 valido, senza surrogati UTF-16 spaiati negli escape (il decoder li altererebbe) e senza dati dopo l'oggetto JSON.
   - I record legacy (DONE senza `execution_mode`) e uno stato non valido nel progetto di destinazione (baseline, ancore) sono rifiutati con i codici di validazione.
 
 ID dei task: `PREFISSO-NNN[SUFFISSO]` (`AXI-001`, `GAT-009W`, `MEM-113`), come nel tracker Lite.

@@ -316,3 +316,85 @@ func TestImportPlanRefusals(t *testing.T) {
 		})
 	}
 }
+
+// rawSource writes the fixture with one string replaced at the byte level.
+func rawSource(t *testing.T, old, new string) string {
+	t.Helper()
+	raw := bytes.Replace(read(t, filepath.Join("testdata", "memento-v2.json")), []byte(old), []byte(new), 1)
+	path := filepath.Join(t.TempDir(), "source.json")
+	write(t, path, raw)
+	return path
+}
+
+func TestImportStateRefusesTextTheDecoderWouldAlter(t *testing.T) {
+	for name, title := range map[string]string{
+		"invalid UTF-8": "Task \xff", "lone high surrogate": `Task \ud800`, "lone low surrogate": `Task \udc00 x`,
+		"high surrogate then other escape": `Task \ud800\u0041`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := project(t)
+			if _, err := ImportState(root, rawSource(t, `"Task SYN-001"`, `"`+title+`"`), "main", true); !errors.Is(err, ErrInput) {
+				t.Fatalf("want input error, got %v", err)
+			}
+			if _, err := os.Stat(filepath.Join(root, "tasks.json")); !os.IsNotExist(err) {
+				t.Fatal("tasks.json written")
+			}
+		})
+	}
+	root := project(t)
+	src := source(t, nil)
+	write(t, src, append(read(t, src), ']'))
+	if _, err := ImportState(root, src, "main", true); !errors.Is(err, ErrInput) || !strings.Contains(err.Error(), "trailing data") {
+		t.Fatalf("trailing data accepted: %v", err)
+	}
+	for name, title := range map[string]string{"surrogate pair": `\ud83d\ude00 ok`, "escaped backslash": `C:\\ud800 is text`, "U+FFFD itself": "\ufffd \\ufffd"} {
+		t.Run(name, func(t *testing.T) {
+			root := project(t)
+			if _, err := ImportState(root, rawSource(t, `"Task SYN-001"`, `"`+title+`"`), "main", true); err != nil {
+				t.Fatalf("valid text refused: %v", err)
+			}
+		})
+	}
+}
+
+func TestImportPlanMilestoneRules(t *testing.T) {
+	setTask := func(k string, v interface{}) func(p map[string]interface{}) {
+		return func(p map[string]interface{}) { p["tasks"].([]interface{})[0].(map[string]interface{})[k] = v }
+	}
+	for name, c := range map[string]struct {
+		edit func(p map[string]interface{})
+		want string
+	}{
+		"undeclared milestone": {setTask("milestone", "ZZ"), `milestone "ZZ"`},
+		"empty milestone":      {setTask("milestone", ""), `milestone ""`},
+		"milestone without id": {func(p map[string]interface{}) { p["milestones"] = []map[string]string{{"id": ""}} }, "without id"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := migrated(t)
+			rev := 42
+			if _, err := ImportPlan(root, plan(t, root, c.edit), true, &rev); !errors.Is(err, ErrInput) || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("want input error naming %q, got %v", c.want, err)
+			}
+		})
+	}
+
+	// closed milestone: its gate is DONE
+	done := &domain.Tracker{Milestones: []domain.Milestone{{ID: "M1"}}, ExecutionPolicy: domain.ExecutionPolicy{Gates: map[string]string{"M1": "X-009"}},
+		Tasks: []*domain.Task{{ID: "X-009", Milestone: "M1", Status: "DONE"}}}
+	if _, err := planChecks(done, &Plan{Tasks: []PlanTask{{ID: "X-010", Milestone: "M1"}}}); err == nil || !strings.Contains(err.Error(), "closed") {
+		t.Fatalf("task added to a closed milestone: %v", err)
+	}
+
+	// report: current revision (CAS base), authorized milestones, baseline move; stale CAS refused in dry-run too
+	root := migrated(t)
+	src := plan(t, root, setTask("milestone", "M1"))
+	rep, err := ImportPlan(root, src, false, nil)
+	if err != nil || rep.Current != 42 || rep.Revision != 43 || strings.Join(rep.InAuthorized, ",") != "SYN-005" ||
+		rep.Baseline == nil || rep.Baseline.Before == rep.Baseline.After {
+		t.Fatalf("report: %v %+v", err, rep)
+	}
+	stale := 41
+	if _, err := ImportPlan(root, src, false, &stale); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale --expect-revision accepted in dry-run: %v", err)
+	}
+}

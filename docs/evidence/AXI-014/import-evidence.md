@@ -72,3 +72,35 @@ Mutazione di controllo: con `previous_attempts` azzerati prima della scrittura, 
 - Il tracker Lite di Gatling (`scripts/tasks.py`, `number()`) va in errore su `GAT-009W` (`int("009W")`) quando ordina i task pronti. Il problema è nel repository Gatling, che non va modificato: è da segnalare al proprietario per AXI-017. Il Go lo gestisce.
 - Il Lite di Axiom (`scripts/tasks.py`) non ha l'import: il comando è solo nella CLI Go.
 - Nessuna prova nativa Windows/macOS dell'import (codice senza dipendenze di piattaforma oltre a lock e store, già validati in AXI-024).
+
+## Round 2 — correzioni della review DEEP round 1 (deep-reviewer-m3-import-1, CHANGES_REQUESTED su 578b164)
+
+| Finding | Correzione | Test |
+|---|---|---|
+| F1 P2 bloccante: UTF-8 non valido e surrogati spaiati diventavano U+FFFD in silenzio | `checkText`: entrambe le operazioni rifiutano le sorgenti che il decoder altererebbe | `TestImportStateRefusesTextTheDecoderWouldAlter`: rifiutati UTF-8 non valido, surrogato alto o basso isolato e alto seguito da un altro escape; accettati coppia valida, backslash con escape e U+FFFD letterale |
+| F2 P2 bloccante: task del piano in una milestone non dichiarata o vuota | `planChecks` rifiuta la milestone se non è nel tracker né nel piano, e le milestone senza ID | `TestImportPlanMilestoneRules` |
+| F3 P2: task aggiunti a milestone chiuse o autorizzate senza segnalazione | Una milestone con gate DONE è rifiutata; il report elenca `in_authorized_milestones` | `TestImportPlanMilestoneRules` (`planChecks` con gate DONE; report) |
+| F4 P2: `revision` dell'envelope = revisione futura | L'envelope usa `current_revision`, la base CAS; `revision` resta nel report | `TestImportPlanMilestoneRules`; trial: envelope = revisione corrente |
+| F5 P2: `tests/parity.py` vacuo a questo head | Vedi sotto | — |
+
+P3 corretti:
+- **Trailing data:** `}` e `]` sono ora rifiutati da `domain.Decode` e dall'importer (`dec.Token() == io.EOF`). Test: `TestDecodeRejectsTrailingData` e il trailing nella migrazione.
+- **`store.Create`:** test diretto `TestCreateNeverReplacesAndWritesOnlyValidState`, che copre un file esistente, un symlink pendente, uno stato non valido e la creazione.
+- **`--expect-revision` in dry-run:** ora è verificato.
+- **Cambio di baseline:** è riportato (`baseline_resync`).
+- **Report sui rifiuti:** la documentazione è corretta.
+
+Mutazioni di controllo, con codice ripristinato dopo ciascuna: senza `checkText`, senza il controllo della milestone dichiarata, senza il controllo della milestone chiusa e senza il controllo del trailing data, i test di `internal/importer` falliscono in tutti e 4 i casi.
+
+**F5 — parità.** Lo scenario di `tests/parity.py` usa AXI-024 e AXI-009, entrambi DONE a questo head: ogni passo fallisce in entrambi i motori. "exit 0, nessuna deviazione" non prova quindi la parità delle transizioni per questo task.
+- Il reviewer ha confrontato a parte i binari c63233a e 578b164 sul tracker reale: `validate`, `status`, `ready` e `brief` per tutti i 25 task danno output identico.
+- Il dominio cambia solo nel pattern degli ID, in `number()` e nel tie-break, e i test di dominio passano.
+- Aggiornare lo scenario di `parity.py` (task non DONE di una fixture) è un follow-up.
+
+Follow-up P3 aperti:
+- `taskRefRe` è senza prefisso, come nel Lite generico (Gatling): `GAT-014` o `SHA-256` contano come menzioni del numero in `brief`. Il Lite di Axiom (`scripts/tasks.py`) usa solo AXI.
+- `number()` del Lite di Axiom e di Gatling va in errore su un ID con suffisso tra i task pronti.
+- Una chiave duplicata nella sorgente vale per l'ultima occorrenza, come in Python.
+- `store.Create` controlla e poi rinomina, senza creazione esclusiva, e `axiom init` scrive `tasks.json` senza il lock del tracker. Un `init --apply` concorrente con `import --apply` può sostituire il file (l'altro resta in `.bak` solo se presente).
+
+Suite del round 2: gofmt pulito, `go vet` exit 0, `go test -race -count=1 ./...` exit 0 (domain, importer, lifecycle, project, store, templates), `verify.py` 2/2 PASS, `test_dist.py` OK, `test_init_gate.py` OK, `import_trial.py --gatling ../gatling --memento ../memento/tasks.json` **19/19 PASS** (aggiunto il controllo sulla revisione dell'envelope).
