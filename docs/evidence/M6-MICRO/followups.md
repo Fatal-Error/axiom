@@ -8,3 +8,9 @@ Finding P3 della review indipendente di `119982e`: non corretti (decisione del p
 4. `Fingerprint` è calcolata dalla struttura Go: un `tasks.json` Lite privo di una chiave darebbe un'impronta diversa da Lite (i piani creati da `new` hanno tutte le chiavi).
 5. Il `tasks.json` Macro ora accetta `evidence[].sha256` (ignorato dal Macro, documentato nei contratti).
 6. Confronto dei percorsi di worktree ed evidenze su Windows basato su `EvalSymlinks` (maiuscole, nomi 8.3): verifica nativa in AXI-028.
+
+## Review DEEP round 2 (APPROVED, head `0914b0b`)
+
+7. Un agente che reclama dal proprio worktree con solo `--root` (senza `--worktree`/`--branch`) registra il branch del checkout principale; il suo lavoro non è accettato senza `--head` discendente dalla base. Possibile avviso futuro quando la cartella corrente è un altro worktree.
+8. Differenza voluta da Lite: in Micro `submit` senza `--head` usa la punta del branch del claim (Lite: `HEAD`); documentata nei contratti.
+9. L'intestazione di `micro-cycle-no-python.sh` potrebbe elencare gli strumenti POSIX richiesti (`wc`, ...).
