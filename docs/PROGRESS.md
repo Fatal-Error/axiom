@@ -91,3 +91,12 @@ Branch: axiom/m2-dist (73a5de1 codice+evidenza); prima esecuzione Windows FAIL (
 Checks: tests/test_dist.py 7/7; verify.py 2/2; go vet/test
 Review: STANDARD fresh-context APPROVED (P3 in dist-evidence.md)
 Next: esecuzione del proprietario di axiom-windows-validation-20261209-axi012.zip; macOS BLOCKED
+
+### 2026-12-09 M2 — AXI-012 DONE, gate AXI-013 DONE (M2 4/4)
+- AXI-012: evidenza Windows `axiom-windows-evidence-20261209T150703Z.zip` (SHA-256 5db662c8…), 18/18 obbligatori PASS; copia con dati personali oscurati in docs/evidence/AXI-012/windows-20261209T150703Z/. Review STANDARD APPROVED. Integrato 63cda47. macOS BLOCKED.
+- AXI-013: `tests/test_init_gate.py` (init end-to-end con il CLI installato: diff prima/dopo, idempotenza, input mancante headless, rollback e ripristino). Review DEEP APPROVED (P3 in docs/evidence/M2-GATE/followups.md). Integrato 88eceb5.
+
+### 2026-12-09 M3-IMPORT — AXI-014 BLOCKED (D007)
+- Branch `axiom/m3-import` (non integrato, head 1bd08e2): `axiom import` (`plan` | `memento-v2`), ID `PREFISSO-NNN[SUFFISSO]`, trial su Gatling (49 task conservati) e Memento (rifiuto esplicito).
+- Review DEEP: round 1 CHANGES_REQUESTED (2 P2 bloccanti) → corretti; round 2 CHANGES_REQUESTED con un nuovo P2 bloccante introdotto dalla correzione (N1, CLI `--expect-revision` in dry-run) → BLOCKED per regola D007. Dettagli: docs/evidence/M3-IMPORT/followups.md.
+- Next: decisione del proprietario sul round 3.

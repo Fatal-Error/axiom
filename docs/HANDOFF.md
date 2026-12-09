@@ -138,3 +138,19 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - Nuovo pacchetto (solo AXI-012, ignorato da Git): `.build/windows-validation/axiom-windows-validation-20261209-axi012.zip`, SHA-256 `90c71c2401af099e5135e358e5bdbb8735a8a30f8e4f0d6faca9c4673ef7fea6`; stesso flusso del precedente (`WINDOWS-VALIDATION.md`, ritorno `axiom-windows-evidence-<UTC>.zip` + `.sha256`). AXI-024 non va ripetuto.
 - Alla ripresa: verificare lo zip di evidenza, registrarlo in docs/evidence/AXI-012/, unblock e claim su `axiom/m2-dist` (prima portarvi main; conflitti su tasks.json: vale main), submit (AC02 con macOS BLOCKED se il proprietario lo conferma), review STANDARD cumulativa, integrazione e done; poi AXI-013 (gate M2, DEEP).
 - Nessun altro task ready (AXI-013 dipende da AXI-012). Nessun push.
+
+## 2026-12-09 — M2 chiusa; AXI-014 BLOCKED per D007
+
+- main: AXI-012 DONE (63cda47), AXI-013 DONE (88eceb5); tracker rev 119; M2 4/4, M3 2/6.
+- Evidenza Windows di AXI-012 verificata, con SHA-256 corrispondente. Copia nel repository oscurata (nome utente e PATH utente); lo zip originale resta non tracciato nella radice. Le copie della prima esecuzione (AXI-012 e AXI-024) contengono ancora il nome utente Windows nella storia locale: P2 da decidere dal proprietario prima di qualsiasi push (docs/evidence/M2-DIST/followups.md).
+- **AXI-014 BLOCKED**, branch `axiom/m3-import` non integrato.
+  - Il codice è a 1bd08e2; i commit del tracker sono riportati su main con cherry-pick.
+  - Il round 2 della review DEEP ha trovato N1: il CLI ignora `--expect-revision` in dry-run, mentre contratto ed evidenza dichiarano il controllo. È stato introdotto dalla correzione del round 1, quindi il blocco è obbligatorio per D007. La correzione è pronta (circa una riga più un test) ed è descritta in docs/evidence/M3-IMPORT/followups.md.
+  - Alla ripresa, se il proprietario approva il round 3:
+    1. `unblock` AXI-014 e `claim` su `axiom/m3-import`, portando prima main sul branch (in caso di conflitto su `tasks.json` vale main);
+    2. correggere N1, N2 e N4;
+    3. resubmit e nuova review DEEP fresh-context;
+    4. poi AXI-015 → AXI-016 → AXI-017.
+- AXI-017 richiederà l'esecuzione Windows del proprietario e la sua approvazione prima del cutover reale su Gatling.
+- Follow-up per Gatling (repository da non modificare): il `number()` del Lite di Gatling va in errore su `GAT-009W` tra i task pronti.
+- Nessun push.
