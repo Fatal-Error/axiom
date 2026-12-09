@@ -18,7 +18,14 @@ func number(taskID string) int {
 	if len(parts) != 2 {
 		return 0
 	}
-	n, _ := strconv.Atoi(parts[1])
+	digits := parts[1]
+	for i, r := range digits { // leading digits only: GAT-009W sorts as 9
+		if r < '0' || r > '9' {
+			digits = digits[:i]
+			break
+		}
+	}
+	n, _ := strconv.Atoi(digits)
 	return n
 }
 
@@ -128,7 +135,10 @@ func Ready(t *Tracker) []ReadyItem {
 		if a.Milestone != b.Milestone {
 			return a.Milestone < b.Milestone
 		}
-		return number(a.ID) < number(b.ID)
+		if number(a.ID) != number(b.ID) {
+			return number(a.ID) < number(b.ID)
+		}
+		return a.ID < b.ID // GAT-009 before GAT-009W, deterministically
 	})
 	return out
 }
@@ -219,9 +229,9 @@ func SpecSection(specText, anchor string) string {
 	return strings.TrimSpace(parts[1])
 }
 
-var taskRefRe = regexp.MustCompile(`AXI-(\d{3})((?:\s*[/–]\s*\d{3})*)`)
+var taskRefRe = regexp.MustCompile(`[A-Z][A-Z0-9]*-(\d{3})((?:\s*[/–]\s*\d{3})*)`)
 
-// TaskRefs parses a line and returns the set of AXI numbers it mentions,
+// TaskRefs parses a line and returns the set of task numbers (any prefix, as the Lite tracker) it mentions,
 // including ranges ("AXI-001–003" → 1,2,3; "AXI-001/002" → 1,2). More robust
 // than the bootstrap regex: tolerates en-dashes, slashes and mixed separators.
 func TaskRefs(line string) map[int]bool {

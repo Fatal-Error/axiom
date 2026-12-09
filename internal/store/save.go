@@ -3,6 +3,7 @@ package store
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,6 +19,13 @@ var TestCrashAfterTempWrite bool
 // validation, action, atomic save. No other writer may be active; worktrees
 // are refused. The tracker is returned in its post-write (persisted) state.
 func Write(root string, expectRevision *int, action func(t *domain.Tracker) error) (tr *domain.Tracker, err error) {
+	return Update(root, expectRevision, nil, action)
+}
+
+// Update is Write with one escape hatch: tolerate may accept specific errors of
+// the state found before the write (for example a requirements baseline the
+// action is about to resync). The state written is always fully valid.
+func Update(root string, expectRevision *int, tolerate func(domain.Error) bool, action func(t *domain.Tracker) error) (tr *domain.Tracker, err error) {
 	root = filepath.Clean(root)
 	lock, err := AcquireLock(root)
 	if err != nil {
@@ -36,7 +44,7 @@ func Write(root string, expectRevision *int, action func(t *domain.Tracker) erro
 	if expectRevision != nil && *expectRevision != t.Revision {
 		return nil, fmt.Errorf("revision is %d, expected %d", t.Revision, *expectRevision)
 	}
-	if errs := domain.Validate(t, root); len(errs) > 0 {
+	if errs := untolerated(domain.Validate(t, root), tolerate); len(errs) > 0 {
 		return nil, fmt.Errorf("invalid state before write: %v", errs)
 	}
 	if err := action(t); err != nil {
@@ -50,6 +58,46 @@ func Write(root string, expectRevision *int, action func(t *domain.Tracker) erro
 		return nil, err
 	}
 	return t, nil
+}
+
+func untolerated(errs domain.Errors, tolerate func(domain.Error) bool) domain.Errors {
+	if tolerate == nil {
+		return errs
+	}
+	var out domain.Errors
+	for _, e := range errs {
+		if !tolerate(e) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// ErrExists: Create never replaces a tracker.
+var ErrExists = errors.New("tasks.json already exists: not overwritten")
+
+// Create writes a new tasks.json under the lock, only if none exists, only if
+// t is fully valid; t is written as given (revision included).
+func Create(root string, t *domain.Tracker) (err error) {
+	root = filepath.Clean(root)
+	lock, err := AcquireLock(root)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if rErr := lock.Release(); rErr != nil && err == nil {
+			err = fmt.Errorf("release lock: %w", rErr)
+		}
+	}()
+	if _, err := os.Lstat(filepath.Join(root, "tasks.json")); err == nil {
+		return ErrExists
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("check tasks.json: %w", err)
+	}
+	if errs := domain.Validate(t, root); len(errs) > 0 {
+		return fmt.Errorf("refusing to write an invalid state: %v", errs)
+	}
+	return saveAtomic(root, t)
 }
 
 // saveAtomic writes tasks.json via temp file + fsync + rename in the same

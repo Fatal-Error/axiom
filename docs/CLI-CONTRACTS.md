@@ -132,3 +132,36 @@ Installer (per utente, nessun privilegio, nessuna rete):
 - Windows: `powershell -ExecutionPolicy Bypass -File install.ps1 [-Dist DIR] [-Prefix DIR] [-AddToPath] [-AllowAdmin]`, `-Uninstall [-Prefix DIR]`. Prefisso di default `%LOCALAPPDATA%\Programs\Axiom`. Distribuzione di default (`--dist`/`-Dist` assenti): la directory dello script, qualunque sia la directory corrente; un percorso relativo esplicito è risolto rispetto alla directory corrente. Il PATH utente (mai quello di macchina) cambia solo con `-AddToPath`, letto e scritto grezzo in `HKCU\Environment` come REG_EXPAND_SZ; la disinstallazione rimuove quella voce e la directory se vuota.
 
 Garanzie comuni: binario verificato contro `SHA256SUMS` (voce mancante, duplicata o hash diverso → rifiuto prima di qualsiasi scrittura); root/amministratore rifiutato salvo override esplicito (exit 2); scrittura in un file temporaneo nel prefisso, prova di esecuzione (`axiom version`), poi rename; un file esistente al posto del binario viene sostituito o rimosso solo se è un file regolare che si dichiara Axiom (symlink, directory o altro strumento omonimo → rifiuto, exit 1). La directory corrente non viene mai letta né scritta (`cd /` all'avvio di install.sh), nessun repository è toccato. L'hash è calcolato sulla copia temporanea che verrà installata (nessuna finestra tra verifica e copia). Nota: il controllo "è Axiom" esegue il file già presente nel prefisso dell'utente (da `/` o `%SystemRoot%`); un binario Axiom precedente al comando `version` non è riconosciuto e va rimosso a mano. `install.ps1 -Uninstall` rimuove la directory del prefisso se rimasta vuota; `install.sh` no (il prefisso di default è condiviso).
+
+## Import (AXI-014)
+
+`axiom import [--root DIR] --format plan|memento-v2 --from FILE [--apply] [--expect-revision N] [--integration-branch B]`. Sempre headless. Senza `--apply` è un dry-run e non scrive nulla. `data.import` contiene:
+- `format` e `operation` (`add-tasks` | `migrate-state`);
+- `source` e `source_sha256`;
+- `tasks` e `milestones` (gli ID importati);
+- `preserved` (solo migrazione: numero di evidenze, review, `previous_attempts`, blocker, claim e DONE);
+- `collisions`, `errors` (codici di validazione);
+- `revision` (quella dopo l'import, o che avrebbe);
+- `applied`.
+
+Il report è stampato anche quando l'import è rifiutato, come per `init` con conflitti, e la diagnostica va su stderr. Exit:
+- 0;
+- 2: input non valido o non conservabile (formato, valori che lo schema perderebbe, record legacy, stato risultante non valido, branch mancante o contraddittorio);
+- 3: collisione o revisione non corrente (niente viene scritto);
+- 4: Git;
+- 1: errore di scrittura.
+
+Le due operazioni sono separate e non si combinano:
+
+- **`plan`, nuovi task.** È un piano JSON versionato: `{"format": "axiom-plan", "version": 1, "requirements_sha256", "milestones": [{"id", "gate"?}], "tasks": [definizioni]}`.
+  - Le definizioni hanno i campi `id`, `milestone`, `title`, `priority`, `dependencies`, `specification`, `deliverable`, `acceptance_criteria`, `execution_mode`, `mode_rationale` e `review_block`. Nessun campo di stato: uno `status`, `evidence` o simile è un errore, perché lo stato si migra con `memento-v2`.
+  - I task sono aggiunti come TODO al `tasks.json` esistente, sotto lock e CAS (`--apply` richiede `--expect-revision`). I conteggi delle milestone sono aggiornati e la versione precedente è salvata in `tasks.json.bak`.
+  - Un ID già presente, una milestone già esistente o un gate già definito sono collisioni (exit 3): non si sovrascrive mai.
+  - `requirements_sha256` è l'impronta del file dei requisiti per cui il piano è scritto. Deve coincidere con il file attuale e diventa la nuova baseline. È l'unico caso in cui un `tasks.json` con baseline non aggiornata è accettato prima della scrittura; lo stato scritto è sempre valido per intero (ancore, dipendenze, gate).
+- **`memento-v2`, migrazione dello stato.** Il tracker sorgente ha `schema_version` 2 (Memento o Axiom Lite) e viene scritto così com'è (revisione compresa) in un progetto **senza** `tasks.json` (se esiste: exit 3).
+  - `--integration-branch` completa `execution_policy.integration_branch` solo se la sorgente non ce l'ha, e non la sostituisce mai.
+  - Ogni valore deve sopravvivere: ID, dipendenze, evidenze, review, `previous_attempts` (storia), blocker e claim. In caso contrario l'import è rifiutato con l'elenco dei percorsi interessati (per esempio un campo che lo schema Axiom non ha).
+  - Le uniche equivalenze ammesse sono assente = `null` = lista o oggetto vuoti.
+  - I record legacy (DONE senza `execution_mode`) e uno stato non valido nel progetto di destinazione (baseline, ancore) sono rifiutati con i codici di validazione.
+
+ID dei task: `PREFISSO-NNN[SUFFISSO]` (`AXI-001`, `GAT-009W`, `MEM-113`), come nel tracker Lite.

@@ -20,7 +20,7 @@ var (
 		"DEEP":     {"deep": true},
 	}
 	active    = map[string]bool{"IN_PROGRESS": true, "REVIEW": true}
-	idPattern = regexp.MustCompile(`^AXI-\d{3}$`)
+	idPattern = regexp.MustCompile(`^[A-Z][A-Z0-9]*-\d{3}[A-Z0-9]*$`) // any project prefix and suffix, as the Lite tracker (GAT-001, GAT-009W, MEM-001)
 )
 
 func isActive(status string) bool { return active[status] }
@@ -44,7 +44,7 @@ func Validate(t *Tracker, root string) Errors {
 			continue
 		}
 		if !idPattern.MatchString(task.ID) {
-			err("schema.id_format", fmt.Sprintf("%q: id must match AXI-NNN", task.ID))
+			err("schema.id_format", fmt.Sprintf("%q: id must match PREFIX-NNN[SUFFIX]", task.ID))
 		}
 		if ids[task.ID] {
 			err("schema.duplicate_id", fmt.Sprintf("%s: duplicate id", task.ID))

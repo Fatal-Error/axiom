@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"axiom/internal/domain"
+	"axiom/internal/importer"
 	"axiom/internal/lifecycle"
 	"axiom/internal/project"
 )
@@ -49,7 +50,7 @@ func main() {
 func run(argv []string) int {
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init claim submit review done block unblock release reopen")
+		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import claim submit review done block unblock release reopen")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -67,6 +68,8 @@ func run(argv []string) int {
 		return cmdDetect(rest)
 	case "init":
 		return cmdInit(rest)
+	case "import":
+		return cmdImport(rest)
 	case "claim":
 		return cmdClaim(rest)
 	case "submit":
@@ -562,4 +565,70 @@ func cmdInit(argv []string) int {
 	}
 	printJSON(envelope{SchemaVersion: 1, Command: "init", Data: data})
 	return exitOK
+}
+
+// cmdImport: dry-run by default; --apply writes (plan: under CAS; memento-v2: only
+// when tasks.json is absent). The report is printed even when the import is refused.
+func cmdImport(argv []string) int {
+	fs := flag.NewFlagSet("import", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root containing (plan) or receiving (memento-v2) tasks.json")
+	format := fs.String("format", "", "plan | memento-v2")
+	from := fs.String("from", "", "source file")
+	apply := fs.Bool("apply", false, "write; without it nothing is written (dry-run)")
+	branch := fs.String("integration-branch", "", "memento-v2: integration branch when the source has none")
+	expect := fs.String("expect-revision", "", "plan --apply: compare-and-set guard")
+	usage := "usage: axiom import [--root DIR] --format plan|memento-v2 --from FILE [--apply] [--expect-revision N] [--integration-branch B]"
+	if err := fs.Parse(argv); err != nil || fs.NArg() != 0 || *from == "" {
+		fmt.Fprintln(os.Stderr, usage)
+		return exitBadInput
+	}
+	rootAbs, err := filepath.Abs(*root)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitError
+	}
+	var rep *importer.Report
+	switch *format {
+	case importer.FormatPlan:
+		if *branch != "" {
+			fmt.Fprintln(os.Stderr, "ERROR: --integration-branch applies to --format memento-v2 only")
+			return exitBadInput
+		}
+		var rev *int
+		if *apply {
+			n, convErr := strconv.Atoi(*expect)
+			if convErr != nil {
+				fmt.Fprintln(os.Stderr, "ERROR: plan --apply requires a numeric --expect-revision (current revision: `axiom status`)")
+				return exitBadInput
+			}
+			rev = &n
+		}
+		rep, err = importer.ImportPlan(rootAbs, *from, *apply, rev)
+	case importer.FormatMementoV2:
+		if *expect != "" {
+			fmt.Fprintln(os.Stderr, "ERROR: --expect-revision does not apply: a migration only creates a missing tasks.json")
+			return exitBadInput
+		}
+		rep, err = importer.ImportState(rootAbs, *from, *branch, *apply)
+	default:
+		fmt.Fprintln(os.Stderr, usage)
+		return exitBadInput
+	}
+	if rep != nil {
+		printJSON(envelope{SchemaVersion: 1, Command: "import", Revision: rep.Revision, Data: map[string]interface{}{"import": rep}})
+		for _, e := range rep.Errors {
+			fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", e.Code, e.Message)
+		}
+	}
+	switch {
+	case err == nil:
+		return exitOK
+	case errors.Is(err, importer.ErrInput):
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitBadInput
+	case errors.Is(err, importer.ErrConflict):
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitState
+	}
+	return mapTransitionError(err)
 }

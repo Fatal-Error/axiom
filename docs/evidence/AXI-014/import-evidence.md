@@ -1,0 +1,74 @@
+# AXI-014 — Import backlog e Memento — evidenza
+
+Branch `axiom/m3-import`, base 8f5cfc7 (main con il gate M2 DONE, rev 113). Linux x86_64, Go 1.27.4 locale (`GOTOOLCHAIN=local`, `GOFLAGS=-mod=readonly`), Python 3. Contratto: docs/CLI-CONTRACTS.md, sezione "Import".
+
+## Modifiche
+
+- `internal/importer`, nuovo, con il comando `axiom import` in `cmd/axiom/main.go`. Due operazioni separate:
+  - `plan` aggiunge nuovi task come TODO;
+  - `memento-v2` migra lo stato completo in un progetto senza `tasks.json`.
+  
+  Entrambe sono dry-run di default e scrivono solo con `--apply`.
+- `internal/store`:
+  - `Create` scrive un tracker solo se manca, sotto lock e dopo la validazione;
+  - `Update` è `Write` con una tolleranza esplicita sugli errori dello stato precedente, usata solo per la baseline che il piano dichiara;
+  - `Write` resta invariato (delega a `Update` senza tolleranze).
+- `internal/domain`:
+  - `Decode` è `Load` su byte già letti;
+  - gli ID diventano `PREFISSO-NNN[SUFFISSO]` come nel tracker Lite (prima solo `AXI-NNN`, che rendeva impossibile validare in Go i backlog Gatling e Memento);
+  - `number()` legge le cifre iniziali (`GAT-009W` → 9), con tie-break deterministico sull'ID nell'ordinamento di `ready`.
+
+## AC01 — ID, dipendenze, evidenze e history conservati o errore esplicito
+
+Test unitari in `internal/importer/importer_test.go`, con la fixture sintetica `testdata/memento-v2.json` e `SPEC.md` (prefisso SYN, revisione 42). La fixture contiene:
+- un DONE con evidenza, review e `previous_attempts` (review CHANGES_REQUESTED ed evidenza FAIL del tentativo precedente);
+- un BLOCKED con blocker e `continue_with`;
+- un IN_PROGRESS con claim;
+- un gate DEEP con ID suffissato (`SYN-003B`);
+- nessun `integration_branch`, come in Memento.
+
+| Test | Prova |
+|---|---|
+| `TestImportStateDryRunThenApplyPreservesEverything` | Il dry-run non scrive e conta i valori preservati. Apply: il confronto completo sorgente ↔ scritto non trova differenze (equivalenze ammesse: assente = null = vuoto). Revisione 42 e storia conservate. Il risultato è valido. |
+| `TestImportStateNeverOverwrites` | `tasks.json` esistente: conflitto sia in dry-run sia in apply, file intatto byte per byte. |
+| `TestImportStateRefusesLossAndAmbiguity` | Ogni caso è un errore esplicito e nessun `tasks.json` viene scritto. Il campo sconosciuto annidato (il percorso `/tasks/0/evidence/0/integrated_sha` è nominato) e quello di primo livello sono gli unici casi di possibile perdita. Gli altri casi: branch d'integrazione mancante o contraddittorio, `schema_version` 1, record DONE legacy (`legacy.record_rejected`), dipendenza inesistente (`dependency.unknown`). |
+| `TestImportPlanAddsTodoTasksOnly` | Dry-run senza scritture. Revisione non corrente rifiutata. Apply: due nuovi TODO puliti, milestone M2 e gate aggiunti, task esistenti identici, `tasks.json.bak` uguale allo stato precedente. Lo stesso piano di nuovo dà collisioni (ID, milestone, gate) e nessuna scrittura. |
+| `TestImportPlanRefusals` | Ogni caso è un errore esplicito con `tasks.json` intatto: ID esistente (conflitto), campo di stato nel piano, baseline errata, dipendenza inesistente, ancora mancante, ID duplicato, formato o versione diversi. |
+| `TestIDPatternAnyPrefixAndNumber` (domain) | ID accettati e rifiutati; `number()` con suffisso. |
+
+Mutazione di controllo: con `previous_attempts` azzerati prima della scrittura, `TestImportStateDryRunThenApplyPreservesEverything` fallisce indicando `/tasks/0/previous_attempts`. Il codice è stato poi ripristinato.
+
+## AC02 — nessun overwrite automatico; prova con fixture sintetica v2 e backlog Gatling
+
+- Nessun overwrite: la migrazione rifiuta un `tasks.json` esistente (exit 3); il piano rifiuta ID, milestone e gate già presenti (exit 3) e scrive sotto CAS con backup.
+- Fixture sintetica v2: i test sopra.
+- `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json`: **18/18 PASS**. Le sorgenti sono state solo lette, con SHA-256 verificato invariato alla fine.
+  - Gatling (96c7632, `tasks.json` sha256 `753ce982…dea5d`, 49 task) clonato in una directory temporanea, con `tasks.json` spostato fuori.
+  - Il dry-run riporta 49 task e non scrive nulla.
+  - L'apply ha exit 0. Ogni valore e l'ordine dei task sono conservati, la revisione resta 1 e GAT-001 resta BLOCKED con il suo blocker.
+  - Il tracker Lite e `axiom validate`, `status` e `ready` accettano il risultato.
+  - Una seconda apply dà exit 3 con il file invariato. Un piano che riaggiunge GAT-001 dà exit 3 senza scritture.
+  - Unica normalizzazione: `blocker.continue_with: null` viene scritto come campo assente.
+- Memento live (`tasks.json` sha256 `7c9eb4d8…412c`, copiato) è **rifiutato esplicitamente** (exit 2) e non scrive nulla.
+  - I task MEM-001..004 sono record legacy: DONE senza `execution_mode`, review ed evidenze incomplete e un campo `integrated_sha` dentro le evidenze, che lo schema Axiom non ha.
+  - L'errore elenca i percorsi, 48 in totale.
+  - Migrare Memento richiede una conversione esplicita di quei record, non prevista dal criterio ("o errore esplicito").
+
+## Suite eseguita
+
+| Comando | Esito |
+|---|---|
+| `gofmt -l cmd internal templates` | nessun file |
+| `go vet ./...` | exit 0 |
+| `go test -race -count=1 ./...` | exit 0 (domain, importer, lifecycle, project, store, templates) |
+| `python3 scripts/verify.py` | 2/2 PASS |
+| `python3 tests/test_dist.py` / `tests/test_init_gate.py` | OK / OK |
+| `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json` | 18/18 PASS |
+| `python3 tests/parity.py --ref <HEAD>` | exit 0, nessuna deviazione inattesa |
+
+## Limitazioni e follow-up
+
+- Normalizzazione della migrazione: assente, `null` e lista o oggetto vuoti sono equivalenti. Un `null` della sorgente può quindi essere scritto come campo assente (`continue_with`, `previous_attempts`).
+- Il tracker Lite di Gatling (`scripts/tasks.py`, `number()`) va in errore su `GAT-009W` (`int("009W")`) quando ordina i task pronti. Il problema è nel repository Gatling, che non va modificato: è da segnalare al proprietario per AXI-017. Il Go lo gestisce.
+- Il Lite di Axiom (`scripts/tasks.py`) non ha l'import: il comando è solo nella CLI Go.
+- Nessuna prova nativa Windows/macOS dell'import (codice senza dipendenze di piattaforma oltre a lock e store, già validati in AXI-024).

@@ -15,6 +15,11 @@ func Load(path string) (*Tracker, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load tasks.json: %w", err)
 	}
+	return Decode(raw)
+}
+
+// Decode is Load on bytes already read (strict, normalized, nothing written).
+func Decode(raw []byte) (*Tracker, error) {
 	var t Tracker
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()

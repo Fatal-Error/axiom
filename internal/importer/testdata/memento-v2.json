@@ -1,0 +1,267 @@
+{
+  "schema_version": 2,
+  "project": "Synthetic",
+  "revision": 42,
+  "requirements_source": "docs/SPEC.md",
+  "requirements_sha256": "e974995801f74ba0d8a3e5e02ec5a1de4f3c2dea2e4810e78b90136bf6b9fae0",
+  "state_owner": "coordinator",
+  "allowed_statuses": [
+    "TODO",
+    "IN_PROGRESS",
+    "REVIEW",
+    "DONE",
+    "BLOCKED"
+  ],
+  "authorized_milestones": [
+    "M1"
+  ],
+  "post_release_milestones": [],
+  "execution_policy": {
+    "initial_task": "SYN-001",
+    "priority_order": [
+      "P0",
+      "P1",
+      "P2"
+    ],
+    "dependency_required_status": "DONE",
+    "review_policy": {
+      "FAST": "self + gate",
+      "STANDARD": "independent block",
+      "DEEP": "independent deep"
+    },
+    "release_approval_required": true,
+    "release_task": "SYN-003B",
+    "protocol": "docs/DEVELOPMENT-PROTOCOL.md",
+    "protocol_version": 2,
+    "default_agent_topology": "single coordinator",
+    "provisional_start": "same review block only",
+    "max_open_blocks": 1,
+    "gates": {
+      "M1": "SYN-003B"
+    }
+  },
+  "milestones": [
+    {
+      "id": "M1",
+      "task_count": 5
+    }
+  ],
+  "tasks": [
+    {
+      "id": "SYN-001",
+      "milestone": "M1",
+      "title": "Task SYN-001",
+      "priority": "P1",
+      "dependencies": [],
+      "specification": "docs/SPEC.md#syn-001",
+      "deliverable": "d",
+      "acceptance_criteria": [
+        {
+          "id": "SYN-001-AC01",
+          "description": "works"
+        }
+      ],
+      "status": "DONE",
+      "owner": "coordinator",
+      "claim_id": "c-1",
+      "attempt": 2,
+      "branch": "mem/b1",
+      "worktree": null,
+      "base_sha": "0000000000000000000000000000000000000000",
+      "head_sha": "1111111111111111111111111111111111111111",
+      "integrated_sha": "2222222222222222222222222222222222222222",
+      "claimed_at": "2026-01-01T00:00:00Z",
+      "updated_at": "2026-01-02T00:00:00Z",
+      "review": {
+        "type": "block",
+        "block": "B1",
+        "reviewer": "reviewer-1",
+        "result": "APPROVED",
+        "head_sha": "1111111111111111111111111111111111111111",
+        "summary": "ok",
+        "reviewed_at": "2026-01-02T00:00:00Z"
+      },
+      "evidence": [
+        {
+          "acceptance_id": "SYN-001-AC01",
+          "artifact": "docs/evidence/SYN-001.md",
+          "result": "PASS",
+          "head_sha": "1111111111111111111111111111111111111111"
+        }
+      ],
+      "blocker": null,
+      "execution_mode": "STANDARD",
+      "mode_rationale": "ordinary",
+      "review_block": "B1",
+      "previous_attempts": [
+        {
+          "attempt": 1,
+          "claim_id": "c-0",
+          "status": "REVIEW",
+          "head_sha": "0000000000000000000000000000000000000000",
+          "review": {
+            "type": "block",
+            "block": "B1",
+            "reviewer": "reviewer-1",
+            "result": "CHANGES_REQUESTED",
+            "head_sha": "0000000000000000000000000000000000000000",
+            "summary": "fix it",
+            "reviewed_at": "2026-01-02T00:00:00Z"
+          },
+          "evidence": [
+            {
+              "acceptance_id": "SYN-001-AC01",
+              "artifact": "docs/evidence/SYN-001.md",
+              "result": "FAIL",
+              "head_sha": "0000000000000000000000000000000000000000"
+            }
+          ],
+          "reason": "changes requested",
+          "at": "2026-01-01T12:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "SYN-002",
+      "milestone": "M1",
+      "title": "Task SYN-002",
+      "priority": "P1",
+      "dependencies": [
+        "SYN-001"
+      ],
+      "specification": "docs/SPEC.md#syn-002",
+      "deliverable": "d",
+      "acceptance_criteria": [
+        {
+          "id": "SYN-002-AC01",
+          "description": "works"
+        }
+      ],
+      "status": "BLOCKED",
+      "owner": null,
+      "claim_id": null,
+      "attempt": 0,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "evidence": [],
+      "blocker": {
+        "reason": "needs hardware",
+        "owner": "coordinator",
+        "unblock_condition": "owner runs it",
+        "continue_with": "SYN-003",
+        "since": "2026-01-03T00:00:00Z"
+      },
+      "execution_mode": "FAST",
+      "mode_rationale": "small",
+      "review_block": null
+    },
+    {
+      "id": "SYN-003",
+      "milestone": "M1",
+      "title": "Task SYN-003",
+      "priority": "P1",
+      "dependencies": [
+        "SYN-001"
+      ],
+      "specification": "docs/SPEC.md#syn-003",
+      "deliverable": "d",
+      "acceptance_criteria": [
+        {
+          "id": "SYN-003-AC01",
+          "description": "works"
+        }
+      ],
+      "status": "IN_PROGRESS",
+      "owner": "coordinator",
+      "claim_id": "c-3",
+      "attempt": 1,
+      "branch": "mem/b3",
+      "worktree": null,
+      "base_sha": "0000000000000000000000000000000000000000",
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": "2026-01-01T00:00:00Z",
+      "updated_at": "2026-01-02T00:00:00Z",
+      "review": null,
+      "evidence": [],
+      "blocker": null,
+      "execution_mode": "STANDARD",
+      "mode_rationale": "ordinary",
+      "review_block": "B1"
+    },
+    {
+      "id": "SYN-003B",
+      "milestone": "M1",
+      "title": "Task SYN-003B",
+      "priority": "P1",
+      "dependencies": [
+        "SYN-003"
+      ],
+      "specification": "docs/SPEC.md#syn-003b",
+      "deliverable": "d",
+      "acceptance_criteria": [
+        {
+          "id": "SYN-003B-AC01",
+          "description": "works"
+        }
+      ],
+      "status": "TODO",
+      "owner": null,
+      "claim_id": null,
+      "attempt": 0,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "evidence": [],
+      "blocker": null,
+      "execution_mode": "DEEP",
+      "mode_rationale": "gate",
+      "review_block": "G1"
+    },
+    {
+      "id": "SYN-004",
+      "milestone": "M1",
+      "title": "Task SYN-004",
+      "priority": "P2",
+      "dependencies": [
+        "SYN-003"
+      ],
+      "specification": "docs/SPEC.md#syn-004",
+      "deliverable": "d",
+      "acceptance_criteria": [
+        {
+          "id": "SYN-004-AC01",
+          "description": "works"
+        }
+      ],
+      "status": "TODO",
+      "owner": null,
+      "claim_id": null,
+      "attempt": 0,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "evidence": [],
+      "blocker": null,
+      "execution_mode": "STANDARD",
+      "mode_rationale": "ordinary",
+      "review_block": "B1"
+    }
+  ]
+}

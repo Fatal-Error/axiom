@@ -275,3 +275,19 @@ func TestValidateRejectsInvalidPriority(t *testing.T) {
 		t.Fatalf("expected schema.priority_invalid, got %v", errs)
 	}
 }
+
+func TestIDPatternAnyPrefixAndNumber(t *testing.T) {
+	for _, id := range []string{"AXI-001", "GAT-009W", "MEM-113", "MT-001", "A1-123"} {
+		if !idPattern.MatchString(id) {
+			t.Fatalf("%s rejected", id)
+		}
+	}
+	for _, id := range []string{"gat-001", "GAT-01", "GAT001", "-001", "GAT-0001-x", ""} {
+		if idPattern.MatchString(id) {
+			t.Fatalf("%s accepted", id)
+		}
+	}
+	if number("GAT-009W") != 9 || number("MEM-113") != 113 {
+		t.Fatalf("number: %d %d", number("GAT-009W"), number("MEM-113"))
+	}
+}
