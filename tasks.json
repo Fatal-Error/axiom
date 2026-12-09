@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 108,
+  "revision": 109,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -757,7 +757,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M2-DIST",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 3,
       "evidence": [
         {
@@ -779,9 +779,9 @@
       "worktree": null,
       "base_sha": "50eced44a8a53c547575d694f5bf603b19728f48",
       "head_sha": "e85970bcb224d2b9bffc1447d02af0de69a621f2",
-      "integrated_sha": null,
+      "integrated_sha": "63cda472ad8689fe24070fcaa256a3723750b440",
       "claimed_at": "2026-12-09T15:12:40Z",
-      "updated_at": "2026-12-09T15:19:19Z",
+      "updated_at": "2026-12-09T15:20:06Z",
       "review": {
         "type": "block",
         "block": "M2-DIST",
