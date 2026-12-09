@@ -7,7 +7,7 @@ Builds every target into a temporary distribution, checks each binary's format,
 then installs, upgrades and uninstalls with install.sh into a temporary HOME
 while the working directory is a Git repository that must stay byte-identical.
 """
-import hashlib, json, os, platform, shutil, subprocess, sys, tempfile, unittest
+import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,6 +100,17 @@ class Dist(unittest.TestCase):
         self.assertTrue(target.parent.is_dir(), "uninstall must not remove the user's bin directory")
         self.assertIn("not installed", self.run_sh("--uninstall").stdout)
 
+    def test_install_from_another_directory(self):
+        """The default distribution is the script's directory, not the caller's (relative invocation)."""
+        prefix = self.home / "bin"
+        script = os.path.relpath(self.dist / "install.sh", self.repo)
+        e = {"HOME": str(self.home), "PATH": os.environ["PATH"]}
+        for args in ((), ("--uninstall",)):
+            p = subprocess.run(["sh", script, "--prefix", str(prefix), *args], cwd=self.repo, env=e, capture_output=True, text=True)
+            self.assertEqual(0, p.returncode, p.stderr)
+        self.assertIn("removed", p.stdout)
+        self.assertFalse((prefix / "axiom").exists())
+
     def test_distribution_built_on_windows_installs(self):
         """SHA256SUMS with CRLF line endings and a path containing a backslash still verify."""
         dist = self.tmp / "crlf\\dist"
@@ -160,6 +171,36 @@ class Dist(unittest.TestCase):
             self.assertEqual(1, self.run_sh("--prefix", str(prefix), *args).returncode, args)
         self.assertEqual("keep\n", victim.read_text())
         self.assertTrue(foreign.is_symlink())
+
+
+class PowerShellScripts(unittest.TestCase):
+    """Windows PowerShell 5.1 leaves $PSScriptRoot empty in the param() defaults of a [CmdletBinding()]
+    script run with -File (AXI-012: install.ps1 then looked for the distribution in the current directory)."""
+
+    AUTOMATIC = re.compile(r"\$(PSScriptRoot|PSCommandPath|MyInvocation)\b", re.IGNORECASE)
+
+    @staticmethod
+    def param_block(text):
+        m = re.search(r"^\s*param\s*\(", text, re.IGNORECASE | re.MULTILINE)
+        if not m:
+            return ""
+        depth, i = 1, m.end()
+        while depth and i < len(text):  # shortcut: parentheses inside strings are counted too; fine for these scripts
+            depth += {"(": 1, ")": -1}.get(text[i], 0)
+            i += 1
+        return text[m.end():i]
+
+    def test_no_script_location_in_param_defaults(self):
+        files = subprocess.run(["git", "ls-files", "*.ps1"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        self.assertIn("install/install.ps1", files)
+        for f in files:
+            block = self.param_block((ROOT / f).read_text(encoding="utf-8"))
+            self.assertIsNone(self.AUTOMATIC.search(block), f"{f}: resolve the script location after param(), not in a default")
+
+    def test_check_detects_the_original_defect(self):
+        bad = "[CmdletBinding()]\nparam(\n    [string]$Dist = $PSScriptRoot,\n    [string]$Prefix = (Join-Path $env:X 'y')\n)\n$x = $PSScriptRoot\n"
+        self.assertIsNotNone(self.AUTOMATIC.search(self.param_block(bad)))
+        self.assertIsNone(self.AUTOMATIC.search(self.param_block(bad.replace(" = $PSScriptRoot", ""))))
 
 
 if __name__ == "__main__":

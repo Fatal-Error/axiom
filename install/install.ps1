@@ -11,7 +11,7 @@
 # user PATH and PREFIX itself when left empty.
 [CmdletBinding()]
 param(
-    [string]$Dist = $PSScriptRoot,
+    [string]$Dist, # default: the directory of this script (resolved below)
     [string]$Prefix = (Join-Path $env:LOCALAPPDATA 'Programs\Axiom'),
     [switch]$AddToPath,
     [switch]$AllowAdmin,
@@ -19,6 +19,9 @@ param(
 )
 Set-StrictMode -Version 3
 $ErrorActionPreference = 'Stop'
+# Not a param() default: Windows PowerShell 5.1 leaves $PSScriptRoot empty there in a
+# [CmdletBinding()] script run with -File, and $Dist would silently become the current directory.
+if (-not $Dist) { $Dist = $PSScriptRoot }
 
 function Fail([string]$Message, [int]$Code = 1) {
     [Console]::Error.WriteLine("ERROR: $Message")
