@@ -171,3 +171,49 @@ Le due operazioni sono separate e non si combinano:
   - I record legacy (DONE senza `execution_mode`) e uno stato non valido nel progetto di destinazione (baseline, ancore) sono rifiutati con i codici di validazione.
 
 ID dei task: `PREFISSO-NNN[SUFFISSO]` (`AXI-001`, `GAT-009W`, `MEM-113`), come nel tracker Lite.
+
+## Verify (AXI-015)
+
+`axiom verify [--root DIR] [--profile KIND@PATH]... [--approve]`.
+
+**Profili.** Ogni `[[stacks]]` di `.axiom/config.toml` è un profilo con id `kind@path`. I comandi predefiniti sono:
+
+| Profilo | Comandi |
+|---|---|
+| go | `go vet ./...`, `go test ./...` |
+| rust | `cargo test` |
+| node | `npm test` |
+| php | `composer validate --strict`, `vendor/bin/phpunit` |
+| python | `python3 -m pytest` (Windows: `py -3 -m pytest`) |
+| compose | `docker compose config --quiet` |
+| generic | nessuno |
+
+I comandi personalizzati si dichiarano con tabelle `[[verify]]` (`stack`, `path`, `name` in `[a-z0-9][a-z0-9_-]*`, `argv` come array di stringhe, `timeout_seconds` opzionale 1..86400, predefinito 600). Un profilo con comandi `[[verify]]` esegue solo quelli. Una voce deve corrispondere a uno stack dichiarato; chiavi sconosciute o valori non validi danno exit 2.
+
+**Esecuzione.**
+- I comandi sono eseguiti come argv, senza shell, uno dopo l'altro, nella directory del profilo. La directory deve esistere e non uscire dal repository tramite symlink, altrimenti il comando è `ERROR`.
+- Lo stdin è chiuso.
+- L'ambiente è minimo: passano solo PATH, HOME/USERPROFILE, TMP/TEMP/TMPDIR, LANG/LC_ALL e le variabili di sistema di Windows. Token e segreti dell'ambiente non passano.
+- Allo scadere del timeout viene terminato l'intero albero di processi: gruppo di processi su POSIX, `taskkill /T` su Windows.
+- Il log completo di ogni comando è in `<git-common-dir>/axiom/verify/<timestamp>/`. Il report riporta le ultime 20 righe (`tail`).
+
+**Approvazione.**
+- Nessun comando viene eseguito senza l'approvazione esplicita della definizione esatta del profilo: `--approve` registra l'impronta SHA-256 di kind, path e comandi in `<git-common-dir>/axiom/verify-approvals.json`.
+- Il file è locale, fuori dall'albero e non versionato. Un repository clonato o importato quindi non porta approvazioni.
+- Qualsiasi modifica ai comandi invalida l'approvazione.
+- `--approve` non esegue nulla e stampa i comandi approvati.
+- Un agente non approva profili di repository non fidati senza il proprietario.
+
+**Report.** `data.verify` contiene:
+- `profiles[{id, kind, path, builtin, commands, fingerprint, approved, status, reason, results[{name, argv, timeout_seconds, status, exit_code, duration_ms, log, tail, reason}]}]`;
+- `summary` (comandi per stato, più `not_run_profiles`);
+- `log_dir`.
+
+Stati dei comandi: `PASS` (exit 0), `FAIL` (exit diverso da 0, riportato), `TIMEOUT` (`exit_code` null), `ERROR` (programma assente o directory non sicura). Un profilo non approvato o senza comandi è `NOT_RUN` e non avvia nulla. `NOT_RUN` non è mai `PASS`.
+
+**Exit:**
+- 0: tutto `PASS`;
+- 1: almeno un `FAIL`, `TIMEOUT` o `ERROR`;
+- 3: nessun fallimento ma almeno un profilo `NOT_RUN`, oppure niente eseguito;
+- 2: config, file di approvazioni o profilo selezionato non validi;
+- 4: fuori da Git.

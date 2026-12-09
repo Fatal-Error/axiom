@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -23,13 +24,29 @@ var knownAdapters = map[string]bool{"claude": true, "gemini": true, "copilot": t
 
 // Config is .axiom/config.toml: versioned project settings, no secrets.
 type Config struct {
-	SchemaVersion     int           `json:"schema_version"`
-	Project           string        `json:"project"`
-	IntegrationBranch string        `json:"integration_branch"`
-	Tracker           string        `json:"tracker"`
-	Adapters          []string      `json:"adapters"`
-	Stacks            []ConfigStack `json:"stacks"`
+	SchemaVersion     int            `json:"schema_version"`
+	Project           string         `json:"project"`
+	IntegrationBranch string         `json:"integration_branch"`
+	Tracker           string         `json:"tracker"`
+	Adapters          []string       `json:"adapters"`
+	Stacks            []ConfigStack  `json:"stacks"`
+	Verify            []ConfigVerify `json:"verify"`
 }
+
+// ConfigVerify is one custom verification command of the profile kind@path; a
+// profile with custom commands runs only those (no built-in defaults).
+type ConfigVerify struct {
+	Stack          string   `json:"stack"`
+	Path           string   `json:"path"`
+	Name           string   `json:"name"`
+	Argv           []string `json:"argv"`
+	TimeoutSeconds int      `json:"timeout_seconds,omitempty"` // 0: default
+}
+
+// MaxVerifyTimeout bounds timeout_seconds (one day).
+const MaxVerifyTimeout = 86400
+
+var verifyName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
 
 // ConfigStack enables a verification profile for a directory.
 type ConfigStack struct {
@@ -41,7 +58,7 @@ type ConfigStack struct {
 // depend on an unresolved ambiguity stay empty and are returned as open.
 func ProposeConfig(d *Discovery, project string) (*Config, []string) {
 	c := &Config{SchemaVersion: ConfigSchemaVersion, Project: project, IntegrationBranch: d.IntegrationBranch,
-		Tracker: "tasks.json", Adapters: append([]string{}, d.Adapters...), Stacks: []ConfigStack{}}
+		Tracker: "tasks.json", Adapters: append([]string{}, d.Adapters...), Stacks: []ConfigStack{}, Verify: []ConfigVerify{}}
 	for _, s := range d.Stacks {
 		c.Stacks = append(c.Stacks, ConfigStack{Kind: s.Kind, Path: s.Path})
 	}
@@ -95,6 +112,31 @@ func (c *Config) Validate() []string {
 		}
 		stacks[s.Kind+"@"+s.Path] = true
 	}
+	names := map[string]bool{}
+	for _, v := range c.Verify {
+		id := v.Stack + "@" + v.Path
+		if !stacks[id] {
+			errs = append(errs, fmt.Sprintf("verify %q: no [[stacks]] entry %s", v.Name, id))
+		}
+		if !verifyName.MatchString(v.Name) {
+			errs = append(errs, fmt.Sprintf("verify name %q must match [a-z0-9][a-z0-9_-]*", v.Name))
+		}
+		if names[id+" "+v.Name] {
+			errs = append(errs, fmt.Sprintf("duplicate verify %q for %s", v.Name, id))
+		}
+		names[id+" "+v.Name] = true
+		if len(v.Argv) == 0 || v.Argv[0] == "" {
+			errs = append(errs, fmt.Sprintf("verify %q: argv needs a program", v.Name))
+		}
+		for _, a := range v.Argv {
+			if strings.ContainsRune(a, 0) {
+				errs = append(errs, fmt.Sprintf("verify %q: argv contains NUL", v.Name))
+			}
+		}
+		if v.TimeoutSeconds < 0 || v.TimeoutSeconds > MaxVerifyTimeout {
+			errs = append(errs, fmt.Sprintf("verify %q: timeout_seconds must be 1..%d (0 or absent: default)", v.Name, MaxVerifyTimeout))
+		}
+	}
 	return errs
 }
 
@@ -137,6 +179,16 @@ func (c *Config) RenderTOML() string {
 	for _, s := range c.Stacks {
 		fmt.Fprintf(&b, "\n[[stacks]]\nkind = %s\npath = %s\n", quote(s.Kind), quote(s.Path))
 	}
+	for _, v := range c.Verify {
+		argv := make([]string, len(v.Argv))
+		for i, a := range v.Argv {
+			argv[i] = quote(a)
+		}
+		fmt.Fprintf(&b, "\n[[verify]]\nstack = %s\npath = %s\nname = %s\nargv = [%s]\n", quote(v.Stack), quote(v.Path), quote(v.Name), strings.Join(argv, ", "))
+		if v.TimeoutSeconds != 0 {
+			fmt.Fprintf(&b, "timeout_seconds = %d\n", v.TimeoutSeconds)
+		}
+	}
 	return b.String()
 }
 
@@ -160,12 +212,12 @@ func quote(s string) string {
 }
 
 // ParseConfigTOML reads the TOML subset RenderTOML produces: comments, integers,
-// basic strings, arrays of strings and [[stacks]] tables. Anything else, unknown
+// basic strings, arrays of strings, [[stacks]] and [[verify]] tables. Anything else, unknown
 // keys and duplicate keys are errors; the result is not validated (see Validate).
 func ParseConfigTOML(text string) (*Config, error) {
-	c := &Config{Adapters: []string{}, Stacks: []ConfigStack{}}
+	c := &Config{Adapters: []string{}, Stacks: []ConfigStack{}, Verify: []ConfigVerify{}}
 	seen := map[string]bool{}
-	inStack := false
+	inStack, inVerify := false, false
 	for n, raw := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
 		line := strings.TrimSpace(raw)
 		where := fmt.Sprintf("line %d", n+1)
@@ -174,7 +226,12 @@ func ParseConfigTOML(text string) (*Config, error) {
 		}
 		if line == "[[stacks]]" {
 			c.Stacks = append(c.Stacks, ConfigStack{})
-			inStack, seen = true, map[string]bool{}
+			inStack, inVerify, seen = true, false, map[string]bool{}
+			continue
+		}
+		if line == "[[verify]]" {
+			c.Verify = append(c.Verify, ConfigVerify{})
+			inStack, inVerify, seen = false, true, map[string]bool{}
 			continue
 		}
 		key, value, ok := strings.Cut(line, "=")
@@ -187,7 +244,26 @@ func ParseConfigTOML(text string) (*Config, error) {
 		}
 		seen[key] = true
 		var err error
-		if inStack {
+		if inVerify {
+			v := &c.Verify[len(c.Verify)-1]
+			switch key {
+			case "stack":
+				v.Stack, err = parseString(value)
+			case "path":
+				v.Path, err = parseString(value)
+			case "name":
+				v.Name, err = parseString(value)
+			case "argv":
+				v.Argv, err = parseStringArray(value)
+			case "timeout_seconds":
+				v.TimeoutSeconds, err = strconv.Atoi(value)
+				if err == nil && v.TimeoutSeconds == 0 {
+					err = fmt.Errorf("must be positive (omit it for the default)")
+				}
+			default:
+				return nil, fmt.Errorf("%s: unknown key %q in [[verify]]", where, key)
+			}
+		} else if inStack {
 			s := &c.Stacks[len(c.Stacks)-1]
 			switch key {
 			case "kind":
@@ -220,6 +296,11 @@ func ParseConfigTOML(text string) (*Config, error) {
 	for _, s := range c.Stacks {
 		if s.Kind == "" || s.Path == "" {
 			return nil, fmt.Errorf("[[stacks]] needs kind and path")
+		}
+	}
+	for _, v := range c.Verify {
+		if v.Stack == "" || v.Path == "" || v.Name == "" || v.Argv == nil {
+			return nil, fmt.Errorf("[[verify]] needs stack, path, name and argv")
 		}
 	}
 	return c, nil

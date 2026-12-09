@@ -8,7 +8,8 @@ import (
 
 func TestConfigRoundTrip(t *testing.T) {
 	c := &Config{SchemaVersion: 1, Project: "naïve \"quoted\" \\ \x01 名", IntegrationBranch: "main", Tracker: "tasks.json",
-		Adapters: []string{"claude", "gemini"}, Stacks: []ConfigStack{{"go", "."}, {"node", "web/app"}}}
+		Adapters: []string{"claude", "gemini"}, Stacks: []ConfigStack{{"go", "."}, {"node", "web/app"}},
+		Verify: []ConfigVerify{{"node", "web/app", "lint", []string{"npm", "run", "lint", "--", "a \"b\""}, 120}, {"go", ".", "test", []string{"go", "test", "./..."}, 0}}}
 	text := c.RenderTOML()
 	got, err := ParseConfigTOML(text)
 	if err != nil {
@@ -20,7 +21,7 @@ func TestConfigRoundTrip(t *testing.T) {
 	if got.RenderTOML() != text {
 		t.Fatal("rendering must be deterministic")
 	}
-	empty := &Config{SchemaVersion: 1, Project: "p", IntegrationBranch: "main", Tracker: "tasks.json", Adapters: []string{}, Stacks: []ConfigStack{}}
+	empty := &Config{SchemaVersion: 1, Project: "p", IntegrationBranch: "main", Tracker: "tasks.json", Adapters: []string{}, Stacks: []ConfigStack{}, Verify: []ConfigVerify{}}
 	if got, err := ParseConfigTOML(empty.RenderTOML()); err != nil || !reflect.DeepEqual(got, empty) {
 		t.Fatalf("empty lists: %+v %v", got, err)
 	}
@@ -44,6 +45,10 @@ func TestConfigParseRejects(t *testing.T) {
 		"not an integer":       "schema_version = \"1\"\n",
 		"no equals":            "project\n",
 		"control char in text": "project = \"a\tb\"\n",
+		"incomplete verify":    base + "[[verify]]\nstack = \"go\"\npath = \".\"\nname = \"t\"\n",
+		"unknown verify key":   base + "[[verify]]\nstack = \"go\"\npath = \".\"\nname = \"t\"\nargv = [\"go\"]\nshell = \"sh\"\n",
+		"verify argv string":   base + "[[verify]]\nstack = \"go\"\npath = \".\"\nname = \"t\"\nargv = \"go test\"\n",
+		"verify zero timeout":  base + "[[verify]]\nstack = \"go\"\npath = \".\"\nname = \"t\"\nargv = [\"go\"]\ntimeout_seconds = 0\n",
 	}
 	for name, text := range cases {
 		if _, err := ParseConfigTOML(text); err == nil {
@@ -60,10 +65,14 @@ func TestConfigValidate(t *testing.T) {
 	}
 	bad := Config{SchemaVersion: 2, Project: " ", IntegrationBranch: "a..b", Tracker: "../tasks.json",
 		Adapters: []string{"cursor", "cursor"}, Stacks: []ConfigStack{{"cobol", "."}, {"go", "/abs"}, {"go", "x/../y"}, {"go", "/abs"}}}
+	bad.Verify = []ConfigVerify{{"go", "x", "t", []string{"go"}, 0}, {"go", ".", "Bad Name", []string{""}, -1},
+		{"generic", "tools", "t", []string{"make"}, MaxVerifyTimeout + 1}, {"generic", "tools", "t", []string{"a\x00"}, 0}}
+	bad.Stacks = append(bad.Stacks, ConfigStack{"generic", "tools"})
 	errs := strings.Join(bad.Validate(), "\n")
 	for _, want := range []string{"schema_version 2", "project is required", "integration_branch", "tracker:",
 		"unknown adapter \"cursor\"", "duplicate adapter", "unknown stack kind \"cobol\"", "stack path: \"/abs\"",
-		"stack path: \"x/../y\"", "duplicate stack go at /abs"} {
+		"stack path: \"x/../y\"", "duplicate stack go at /abs", "no [[stacks]] entry go@x", "verify name \"Bad Name\"",
+		"argv needs a program", "timeout_seconds must be", "duplicate verify \"t\" for generic@tools", "argv contains NUL"} {
 		if !strings.Contains(errs, want) {
 			t.Errorf("missing error %q in:\n%s", want, errs)
 		}

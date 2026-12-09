@@ -1,0 +1,53 @@
+# AXI-015 — Profili di verifica: evidenza
+
+Contratto: docs/CLI-CONTRACTS.md, sezione "Verify (AXI-015)". Codice in `internal/verify` (con `proc_unix.go` e `proc_windows.go`), `[[verify]]` in `internal/project/config.go`, comando in `cmd/axiom/main.go` (`cmdVerify`).
+
+## AXI-015-AC01 — Exit code, timeout, output sintetico e log; NOT_RUN distinto da PASS
+
+Test in `internal/verify/verify_test.go`. I profili eseguono il binario di test stesso come programma (`TestHelperProcess`), mai comandi di un repository reale.
+- `TestNothingRunsWithoutApprovalOfTheExactProfile`:
+  - il comando che passa dà `PASS` con `exit_code` 0, quello che fallisce `FAIL` con `exit_code` 3;
+  - `tail` contiene le ultime 20 righe (`line 29`, `boom on stderr` da stderr);
+  - il log contiene l'output completo (`line 0` … `line 29`).
+- `TestOnlyPassIsPass`:
+  - tutto `PASS` dà exit 0;
+  - nessuna selezione dà exit 3;
+  - `PASS` con un profilo `NOT_RUN` dà exit 3, non 0.
+- `TestTimeoutKillsTheProcessTree`: con un timeout di 1 s il risultato è `TIMEOUT` con `exit_code` null, e il nipote avviato dal comando viene terminato (gruppo di processi).
+- `TestMinimalEnvironmentAndMissingProgram`:
+  - una variabile segreta del genitore non arriva al comando, mentre PATH sì;
+  - un programma assente dà `ERROR` con exit 1.
+- `TestProfilesResolution`:
+  - comandi predefiniti di Go;
+  - `generic` senza comandi è `NOT_RUN` ("no commands");
+  - un profilo sconosciuto, una config non valida o un campo sconosciuto nel file delle approvazioni danno `ErrInput`.
+- `TestProfileDirectoryMustStayInside`: una directory del profilo collegata con symlink fuori dal repository dà `ERROR`.
+- CLI: `cmd/axiom/verify_test.go` (`TestVerifyExitCodes`) verifica gli exit code reali:
+  - 3 se non approvato;
+  - 0 dopo `--approve`;
+  - 3 dopo la modifica della definizione;
+  - 1 per un comando che fallisce;
+  - 2 per un profilo sconosciuto;
+  - 4 fuori da Git.
+
+## AXI-015-AC02 — I test non eseguono comandi importati senza approvazione esplicita del profilo
+
+- L'approvazione è locale (`<git-common-dir>/axiom/verify-approvals.json`) e legata all'impronta di kind, path e comandi.
+- Il repository può dichiarare comandi ma non approvarli.
+- In `TestNothingRunsWithoutApprovalOfTheExactProfile` un comando non approvato non crea il proprio marker. Dopo l'approvazione lo crea. Dopo una modifica della definizione torna `NOT_RUN` e il marker non viene creato.
+- La suite di Axiom non esegue comandi di repository reali: usa solo il binario di test e `git --version` o un sottocomando git inesistente.
+
+Controlli di mutazione:
+- senza `killTree` il nipote sopravvive e `TestTimeoutKillsTheProcessTree` fallisce;
+- con l'approvazione non legata all'impronta, il profilo modificato viene eseguito e `TestNothingRunsWithoutApprovalOfTheExactProfile` fallisce.
+
+## Comandi eseguiti (Linux, Go 1.27.4)
+
+`gofmt -l`, `go vet ./...` (anche con `GOOS=windows`), `go test -race -count=1 ./...`, `scripts/verify.py`, `tests/test_dist.py`, `tests/test_init_gate.py`. Gli esiti sono nel commit di submit.
+
+## Limiti e verifiche non eseguite
+
+- **Windows nativo: non eseguito.** `proc_windows.go` (`taskkill /T /F`) e `alive_windows_test.go` sono solo compilati (`GOOS=windows go vet`). Su Windows `taskkill /T` non raggiunge i nipoti già orfani; un Job Object sarebbe più robusto (shortcut dichiarato nel codice).
+- **macOS nativo: non eseguito.**
+- Su POSIX i processi lasciati in background da un comando che termina normalmente non vengono uccisi, perché il gruppo è terminato solo al timeout. `WaitDelay` (5 s) evita di restare bloccati su pipe tenute aperte.
+- I comandi predefiniti (Go, Rust, Node, PHP, Python, Compose) non sono eseguiti nei test, che non lanciano comandi di progetto. Sono proposte da approvare, con impronta visibile prima dell'approvazione.

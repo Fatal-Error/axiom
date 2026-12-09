@@ -15,6 +15,8 @@ import (
 	"axiom/internal/importer"
 	"axiom/internal/lifecycle"
 	"axiom/internal/project"
+	"axiom/internal/store"
+	"axiom/internal/verify"
 )
 
 // Exit codes from docs/CLI-CONTRACTS.md (stable, machine-readable).
@@ -50,7 +52,7 @@ func main() {
 func run(argv []string) int {
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import claim submit review done block unblock release reopen")
+		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify claim submit review done block unblock release reopen")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -70,6 +72,8 @@ func run(argv []string) int {
 		return cmdInit(rest)
 	case "import":
 		return cmdImport(rest)
+	case "verify":
+		return cmdVerify(rest)
 	case "claim":
 		return cmdClaim(rest)
 	case "submit":
@@ -513,6 +517,63 @@ func cmdDetect(argv []string) int {
 	printJSON(envelope{SchemaVersion: 1, Command: "detect", Data: map[string]interface{}{
 		"discovery": d, "proposed_config": cfg, "open_fields": open}})
 	return exitOK
+}
+
+type listFlag []string
+
+func (l *listFlag) String() string { return strings.Join(*l, ",") }
+
+func (l *listFlag) Set(v string) error { *l = append(*l, v); return nil }
+
+// cmdVerify runs the approved verification profiles (--approve records the
+// local consent to run the current definition of the selected profiles).
+func cmdVerify(argv []string) int {
+	fs := flag.NewFlagSet("verify", flag.ContinueOnError)
+	root := fs.String("root", ".", "directory inside the repository")
+	approve := fs.Bool("approve", false, "approve the current commands of the selected profiles; run nothing")
+	var ids listFlag
+	fs.Var(&ids, "profile", "profile id kind@path (repeatable; default: all)")
+	if err := fs.Parse(argv); err != nil || fs.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "usage: axiom verify [--root DIR] [--profile KIND@PATH]... [--approve]")
+		return exitBadInput
+	}
+	top, err := store.GitOut(*root, "rev-parse", "--show-toplevel")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitGit
+	}
+	profiles, err := verify.Load(top, ids)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitBadInput
+	}
+	if *approve {
+		if err := verify.Approve(top, profiles); err != nil {
+			fmt.Fprintln(os.Stderr, "ERROR:", err)
+			if errors.Is(err, verify.ErrInput) {
+				return exitBadInput
+			}
+			return exitError
+		}
+		printJSON(envelope{SchemaVersion: 1, Command: "verify", Data: map[string]interface{}{"approved": profiles}})
+		return exitOK
+	}
+	rep, err := verify.Run(top, profiles)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		if errors.Is(err, verify.ErrInput) {
+			return exitBadInput
+		}
+		return exitError
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "verify", Data: map[string]interface{}{"verify": rep}})
+	for _, p := range rep.Profiles {
+		fmt.Fprintf(os.Stderr, "%-8s %s %s\n", p.Status, p.ID, p.Reason)
+		for _, r := range p.Results {
+			fmt.Fprintf(os.Stderr, "  %-8s %s %s\n", r.Status, r.Name, r.Reason)
+		}
+	}
+	return verify.ExitCode(rep)
 }
 
 // cmdInit plans (--plan, writes nothing) or applies (--apply) the Axiom scaffold.
