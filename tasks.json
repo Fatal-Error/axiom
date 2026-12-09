@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 111,
+  "revision": 112,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -864,8 +864,16 @@
       "head_sha": "c6a0f2a7757d4320bd607aac6b4fa774ea69ea39",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T15:20:10Z",
-      "updated_at": "2026-12-09T15:21:51Z",
-      "review": null,
+      "updated_at": "2026-12-09T15:27:25Z",
+      "review": {
+        "type": "deep",
+        "block": "M2-GATE",
+        "reviewer": "deep-gate-reviewer-m2-1",
+        "result": "APPROVED",
+        "head_sha": "c6a0f2a7757d4320bd607aac6b4fa774ea69ea39",
+        "summary": "Gate M2 DEEP 3fcf4c9..c6a0f2a: nessun P0/P1/P2 bloccante; rollback reale e diff con .git/indice/lavoro non committato verificati; 7 mutazioni (M1/M2 catturate, M3-M7 P3); scenari avversari (symlink, .axiom, repo sporco, CRLF, annidati, worktree) senza perdita di dati; audit M2 coerente. P3 in docs/evidence/M2-GATE/followups.md.",
+        "reviewed_at": "2026-12-09T15:27:25Z"
+      },
       "blocker": null
     },
     {
