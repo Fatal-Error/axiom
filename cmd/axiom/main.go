@@ -588,24 +588,28 @@ func cmdImport(argv []string) int {
 		return exitError
 	}
 	var rep *importer.Report
+	var rev *int // checked whenever given, dry-run included (contract)
+	if *expect != "" {
+		n, convErr := strconv.Atoi(*expect)
+		if convErr != nil {
+			fmt.Fprintf(os.Stderr, "ERROR: invalid --expect-revision %q\n", *expect)
+			return exitBadInput
+		}
+		rev = &n
+	}
 	switch *format {
 	case importer.FormatPlan:
 		if *branch != "" {
 			fmt.Fprintln(os.Stderr, "ERROR: --integration-branch applies to --format memento-v2 only")
 			return exitBadInput
 		}
-		var rev *int
-		if *apply {
-			n, convErr := strconv.Atoi(*expect)
-			if convErr != nil {
-				fmt.Fprintln(os.Stderr, "ERROR: plan --apply requires a numeric --expect-revision (current revision: `axiom status`)")
-				return exitBadInput
-			}
-			rev = &n
+		if *apply && rev == nil {
+			fmt.Fprintln(os.Stderr, "ERROR: plan --apply requires --expect-revision (current revision: `axiom status`)")
+			return exitBadInput
 		}
 		rep, err = importer.ImportPlan(rootAbs, *from, *apply, rev)
 	case importer.FormatMementoV2:
-		if *expect != "" {
+		if rev != nil {
 			fmt.Fprintln(os.Stderr, "ERROR: --expect-revision does not apply: a migration only creates a missing tasks.json")
 			return exitBadInput
 		}

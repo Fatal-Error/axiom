@@ -32,3 +32,9 @@ F1–F5 risultano risolti.
 Il task è BLOCCATO secondo la regola D007 (sezione Autonomy): la correzione ha introdotto un nuovo finding bloccante, quindi non c'è progresso concreto. I finding bloccanti sono scesi da 2 a 1, ma la regola vale comunque.
 
 Per sbloccare serve la decisione del proprietario: continuare le riparazioni con un round 3 (applicare la correzione di N1 e i P3 economici N2 e N4, poi una nuova review DEEP), oppure un'altra indicazione. Il branch `axiom/m3-import` (1bd08e2 e successivi) non è integrato.
+
+## Round 3 (autorizzato dal proprietario, 2026-12-09)
+
+- N1 corretto.
+- Il rischio di concorrenza tra `init --apply` e `import --apply` è stato verificato reale e trattato come bloccante su richiesta del proprietario; è corretto con la creazione esclusiva. I dettagli sono in docs/evidence/AXI-014/import-evidence.md, sezione Round 3.
+- Restano follow-up P3: N3, N4, i P3 del round 1 e le finestre sui passi `update` di `init` (I4, senza perdita grazie al backup).

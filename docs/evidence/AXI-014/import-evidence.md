@@ -104,3 +104,29 @@ Follow-up P3 aperti:
 - `store.Create` controlla e poi rinomina, senza creazione esclusiva, e `axiom init` scrive `tasks.json` senza il lock del tracker. Un `init --apply` concorrente con `import --apply` può sostituire il file (l'altro resta in `.bak` solo se presente).
 
 Suite del round 2: gofmt pulito, `go vet` exit 0, `go test -race -count=1 ./...` exit 0 (domain, importer, lifecycle, project, store, templates), `verify.py` 2/2 PASS, `test_dist.py` OK, `test_init_gate.py` OK, `import_trial.py --gatling ../gatling --memento ../memento/tasks.json` **19/19 PASS** (aggiunto il controllo sulla revisione dell'envelope).
+
+## Round 3 — autorizzato dal proprietario (2026-12-09) dopo il blocco D007
+
+Correzioni:
+- **N1 (P2 bloccante del round 2).** `cmdImport` legge `--expect-revision` ogni volta che è presente: non numerico → exit 2; non corrente → exit 3, anche in dry-run. `plan --apply` lo richiede; `memento-v2` lo rifiuta. Implementazione, contratto (docs/CLI-CONTRACTS.md) ed evidenza ora coincidono.
+  - Test di regressione: `cmd/axiom/import_test.go`, `TestImportExpectRevisionCheckedInDryRun`. Esegue il CLI in-process e controlla, per ogni caso, exit code e `tasks.json` invariato: revisione non corrente in dry-run e in apply, valore non numerico in dry-run e in apply, apply senza CAS, `memento-v2` con `--expect-revision`.
+  - Sul dry-run riuscito verifica che l'envelope porti la revisione corrente (42) e il report quella futura (43); questo copre anche il P3 N2.
+  - Sul CLI del round 2 il test fallisce (`[--expect-revision 41]: exit 0, want 3`), con la correzione passa.
+- **Concorrenza tra `init --apply` e `import --apply`: finding bloccante (richiesta del proprietario), corretto.**
+  - Causa: il passo `create` di `init` scriveva con un rename, che sostituisce qualsiasi file comparso dopo il piano. `store.Create` controllava l'esistenza e poi rinominava.
+  - Riprodotto prima della correzione:
+    - `TestApplyNeverReplacesAFileCreatedAfterThePlan` (internal/project): `init` sostituiva un `tasks.json`, un `AGENTS.md` e un `docs/PROGRESS.md` comparsi dopo il piano.
+    - `TestInitAndImportRaceNeverLoseTheTracker` (internal/importer, 40 round di `ApplyInit` e `ImportState` concorrenti): "both init and import report writing tasks.json" già al round 0, in 3 esecuzioni su 3. L'import riportava `applied` mentre il tracker migrato poteva essere sostituito da un template vuoto.
+  - Correzione: `store.PublishNew` pubblica un file temporaneo con un hard link, che è atomico ed esclusivo e fallisce con `fs.ErrExist` senza sostituire. La usano `store.Create` (con `saveAtomic(..., exclusive)`) e ogni passo `create` di `init` (`createFile`). Un file comparso dopo il piano fa fallire l'apply, che annulla solo le proprie scritture.
+  - Dopo la correzione entrambi i test passano, anche con `-race` e con `-count=10` (400 corse concorrenti).
+  - Limite: servono hard link (POSIX, NTFS); su altri filesystem la creazione è rifiutata con errore, senza sostituire nulla. Su Windows nativo non è verificato.
+  - Restano aperte le finestre sui passi `update` di `init` (file gestito modificato tra piano e apply): l'originale letto subito prima viene comunque salvato nel backup, quindi senza perdita (I4).
+
+P3 lasciati come follow-up (D007), elencati in docs/evidence/M3-IMPORT/followups.md:
+- N3: mutanti sopravvissuti;
+- N4: `GAT-0001`, milestone dichiarata vuota, `current_revision` in un conflitto `memento-v2`;
+- i P3 del round 1.
+
+Dati personali nella storia Git: inventario in docs/evidence/PRIVACY-HISTORY.md (nessuna riscrittura, per decisione del proprietario).
+
+Validazioni native: Windows e macOS dell'import **non eseguite**. Restano non verificate e non sono dichiarate superate.

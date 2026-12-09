@@ -497,7 +497,11 @@ func ApplyInit(p *InitPlan) (res *ApplyResult, err error) {
 				return nil, rollback(fmt.Errorf("backup %s: %w", s.rel, err))
 			}
 		}
-		if err := atomicWrite(p.Root, s.rel, s.data, s.mode, &created); err != nil {
+		write := atomicWrite
+		if s.entry.Op == "create" {
+			write = createFile
+		}
+		if err := write(p.Root, s.rel, s.data, s.mode, &created); err != nil {
 			return nil, rollback(err)
 		}
 		done = append(done, s)
@@ -558,7 +562,17 @@ func mkdirs(root, rel string, created *[]string) error {
 
 // atomicWrite replaces rel with data: temp file in the same directory, fsync,
 // rename (which replaces a path, never writes through it), directory fsync.
+// atomicWrite replaces rel atomically; createFile publishes it only if it does
+// not exist (a file that appeared after the plan is never replaced).
 func atomicWrite(root, rel string, data []byte, mode fs.FileMode, created *[]string) error {
+	return writeFile(root, rel, data, mode, created, false)
+}
+
+func createFile(root, rel string, data []byte, mode fs.FileMode, created *[]string) error {
+	return writeFile(root, rel, data, mode, created, true)
+}
+
+func writeFile(root, rel string, data []byte, mode fs.FileMode, created *[]string, exclusive bool) error {
 	if dir := path.Dir(rel); dir != "." {
 		if err := mkdirs(root, dir, created); err != nil {
 			return err
@@ -584,7 +598,14 @@ func atomicWrite(root, rel string, data []byte, mode fs.FileMode, created *[]str
 	if err := os.Chmod(tmp.Name(), mode); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp.Name(), full); err != nil {
+	publish := os.Rename
+	if exclusive {
+		publish = store.PublishNew
+	}
+	if err := publish(tmp.Name(), full); err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return fmt.Errorf("%s appeared after the plan: not replaced", rel)
+		}
 		return err
 	}
 	return store.SyncDir(filepath.Dir(full))

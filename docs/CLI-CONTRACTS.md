@@ -160,12 +160,13 @@ Le due operazioni sono separate e non si combinano:
   - I task sono aggiunti come TODO al `tasks.json` esistente, sotto lock e CAS (`--apply` richiede `--expect-revision`). I conteggi delle milestone sono aggiornati e la versione precedente è salvata in `tasks.json.bak`.
   - Un ID già presente, una milestone già esistente o un gate già definito sono collisioni (exit 3): non si sovrascrive mai.
   - Ogni task deve appartenere a una milestone già presente o dichiarata dal piano. Una milestone chiusa (gate DONE) è rifiutata: il nuovo lavoro va in una milestone nuova.
-  - Un `--expect-revision` non corrente è rifiutato anche in dry-run.
+  - `--expect-revision` è controllato ogni volta che è presente, anche in dry-run: non numerico → exit 2; non corrente → exit 3. `--apply` lo richiede. Con `memento-v2` non si applica (exit 2).
   - `requirements_sha256` è l'impronta del file dei requisiti per cui il piano è scritto. Deve coincidere con il file attuale e diventa la nuova baseline. È l'unico caso in cui un `tasks.json` con baseline non aggiornata è accettato prima della scrittura; lo stato scritto è sempre valido per intero (ancore, dipendenze, gate).
 - **`memento-v2`, migrazione dello stato.** Il tracker sorgente ha `schema_version` 2 (Memento o Axiom Lite) e viene scritto così com'è (revisione compresa) in un progetto **senza** `tasks.json` (se esiste: exit 3).
   - `--integration-branch` completa `execution_policy.integration_branch` solo se la sorgente non ce l'ha, e non la sostituisce mai.
   - Ogni valore deve sopravvivere: ID, dipendenze, evidenze, review, `previous_attempts` (storia), blocker e claim. In caso contrario l'import è rifiutato con l'elenco dei percorsi interessati (per esempio un campo che lo schema Axiom non ha).
   - Le uniche equivalenze ammesse sono assente = `null` = lista o oggetto vuoti.
+- **Concorrenza:** la migrazione crea `tasks.json` in modo esclusivo (hard link atomico: mai sostituito). Lo stesso vale per ogni file `create` di `axiom init --apply`, che quindi non sostituisce un file comparso dopo il piano (fallisce e annulla le proprie scritture). Di due `init`/`import` concorrenti ne riesce uno solo, e chi riporta successo possiede il file. Servono filesystem con hard link (POSIX, NTFS); altrove la creazione è rifiutata con errore, senza sostituire nulla.
 - **Per entrambe:** sorgente in UTF-8 valido, senza surrogati UTF-16 spaiati negli escape (il decoder li altererebbe) e senza dati dopo l'oggetto JSON.
   - I record legacy (DONE senza `execution_mode`) e uno stato non valido nel progetto di destinazione (baseline, ancore) sono rifiutati con i codici di validazione.
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -54,7 +55,7 @@ func Update(root string, expectRevision *int, tolerate func(domain.Error) bool, 
 	if errs := domain.Validate(t, root); len(errs) > 0 {
 		return nil, fmt.Errorf("refusing to write an invalid state: %v", errs)
 	}
-	if err := saveAtomic(root, t); err != nil {
+	if err := saveAtomic(root, t, false); err != nil {
 		return nil, err
 	}
 	return t, nil
@@ -97,19 +98,41 @@ func Create(root string, t *domain.Tracker) (err error) {
 	if errs := domain.Validate(t, root); len(errs) > 0 {
 		return fmt.Errorf("refusing to write an invalid state: %v", errs)
 	}
-	return saveAtomic(root, t)
+	if err := saveAtomic(root, t, true); err != nil {
+		if errors.Is(err, fs.ErrExist) { // appeared after the check above (a concurrent `axiom init`)
+			return ErrExists
+		}
+		return err
+	}
+	return nil
+}
+
+// PublishNew moves a finished temporary file to path only if path does not
+// exist yet. A hard link is atomic and exclusive (it fails with fs.ErrExist and
+// never replaces), unlike a rename.
+// shortcut: needs hard links (POSIX filesystems, NTFS); elsewhere the create is
+// refused with an error, nothing replaced; add an O_EXCL fallback if such
+// filesystems must be supported.
+func PublishNew(tmp, path string) error {
+	if err := os.Link(tmp, path); err != nil {
+		return err
+	}
+	return os.Remove(tmp)
 }
 
 // saveAtomic writes tasks.json via temp file + fsync + rename in the same
 // filesystem. The previous good file is kept as tasks.json.bak before the
 // replace; a failed backup aborts the save rather than risk data loss.
-func saveAtomic(root string, t *domain.Tracker) error {
+// exclusive: create tasks.json, never replace it (Create).
+func saveAtomic(root string, t *domain.Tracker, exclusive bool) error {
 	path := filepath.Join(root, "tasks.json")
 
 	// Preserve the existing file as a recovery backup (same mode, fsynced,
 	// written atomically so a crash mid-backup cannot leave a truncated .bak).
 	var origMode os.FileMode = 0o644
-	if raw, err := os.ReadFile(path); err == nil {
+	if raw, err := os.ReadFile(path); err == nil && exclusive {
+		return fs.ErrExist
+	} else if err == nil {
 		if st, err := os.Stat(path); err == nil {
 			origMode = st.Mode().Perm()
 		}
@@ -184,7 +207,11 @@ func saveAtomic(root string, t *domain.Tracker) error {
 	if err := os.Chmod(tmpName, origMode); err != nil {
 		return fmt.Errorf("preserve mode: %w", err)
 	}
-	if err := os.Rename(tmpName, path); err != nil {
+	if exclusive {
+		if err := PublishNew(tmpName, path); err != nil {
+			return fmt.Errorf("exclusive create: %w", err)
+		}
+	} else if err := os.Rename(tmpName, path); err != nil {
 		return fmt.Errorf("atomic replace: %w", err)
 	}
 	if err := syncDir(root); err != nil {

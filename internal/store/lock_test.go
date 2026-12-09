@@ -105,7 +105,7 @@ func lockWorker() {
 		os.Exit(3)
 	}
 	t.Revision++
-	if err := saveAtomic(root, t); err != nil {
+	if err := saveAtomic(root, t, false); err != nil {
 		fmt.Fprintln(os.Stderr, "save:", err)
 		os.Exit(3)
 	}
@@ -303,7 +303,7 @@ func TestCrashMidSaveLeavesStateIntact(t *testing.T) {
 		}
 		t.Revision++
 		TestCrashAfterTempWrite = true
-		if err := saveAtomic(root, t); err != nil {
+		if err := saveAtomic(root, t, false); err != nil {
 			fmt.Fprintln(os.Stderr, "save:", err)
 			os.Exit(4) // save-error path (distinct from the crash hook's exit 3)
 		}
