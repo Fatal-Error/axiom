@@ -38,3 +38,17 @@ Per sbloccare serve la decisione del proprietario: continuare le riparazioni con
 - N1 corretto.
 - Il rischio di concorrenza tra `init --apply` e `import --apply` è stato verificato reale e trattato come bloccante su richiesta del proprietario; è corretto con la creazione esclusiva. I dettagli sono in docs/evidence/AXI-014/import-evidence.md, sezione Round 3.
 - Restano follow-up P3: N3, N4, i P3 del round 1 e le finestre sui passi `update` di `init` (I4, senza perdita grazie al backup).
+
+## Round 3 (deep-reviewer-m3-import-3, 6cc9a94): APPROVED
+
+Nessun P0, P1 o P2 bloccante. Follow-up P3 (D007):
+- **R3-1:** l'esclusività lato store non ha un test deterministico. Il mutante `store.Create` con rename sopravvive, perché la finestra è di microsecondi. Serve un test che crei `tasks.json` tra il controllo e la pubblicazione.
+- **R3-2:** `PublishNew` restituisce errore se la rimozione del temporaneo fallisce dopo un link riuscito, cosa plausibile su Windows con antivirus. Nessuna perdita di dati, ma un esito riportato in modo errato (import "non applicato", journal di `init` "rolled-back"). Una rimozione fallita andrebbe trattata come successo.
+- **R3-3:** il rollback di `init` rimuove un file creato senza verificare che sia ancora il suo (scenario: un import di piano concorrente dopo il link). Problema preesistente e molto improbabile. Va confrontato l'hash prima di rimuovere.
+- **R3-4:** sui filesystem senza hard link (FAT, exFAT, alcuni SMB/FUSE) `init --apply` e la migrazione ora falliscono in modo esplicito. È una regressione di usabilità, non una perdita di dati; è documentata.
+- **R3-5:**
+  - l'help di `--expect-revision` è da aggiornare;
+  - `--expect-revision ""` è trattato come assente;
+  - import-evidence.md cita come "già validati in AXI-024" gli store, ma il percorso `os.Link` non è stato validato in nativo.
+- **R3-6:** la regex `TaskRefs` estesa fa comparire `SHA-256`, `ISO-8601` e simili tra le menzioni del brief.
+- **I4:** "senza perdita" è un'affermazione leggermente eccessiva. Una scrittura tra la lettura per il backup e il rename di un passo `update` va persa; la finestra è di microsecondi e riguarda solo i documenti gestiti.

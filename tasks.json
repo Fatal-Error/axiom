@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 122,
+  "revision": 123,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -923,8 +923,16 @@
       "head_sha": "6cc9a942bddbae3cf732072ccaa1d3994dd7a87b",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T16:08:50Z",
-      "updated_at": "2026-12-09T16:12:27Z",
-      "review": null,
+      "updated_at": "2026-12-09T16:19:41Z",
+      "review": {
+        "type": "deep",
+        "block": "M3-IMPORT",
+        "reviewer": "deep-reviewer-m3-import-3",
+        "result": "APPROVED",
+        "head_sha": "6cc9a942bddbae3cf732072ccaa1d3994dd7a87b",
+        "summary": "Round 3: N1 corretto (test CLI fallisce sul round 2); corsa init/import chiusa con creazione esclusiva (mutazione init rilevata); evidenza veritiera, nativi non dichiarati. Solo P3 R3-1..R3-6 come follow-up.",
+        "reviewed_at": "2026-12-09T16:19:41Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
