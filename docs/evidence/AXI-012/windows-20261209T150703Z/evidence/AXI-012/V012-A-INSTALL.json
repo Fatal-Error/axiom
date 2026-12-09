@@ -1,0 +1,16 @@
+{
+    "Result":  {
+                   "Id":  "V012-A-INSTALL",
+                   "Exit":  0,
+                   "Out":  "installed C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom\\axiom.exe (0.0.0-dev+73a5de1bdf13)\r\nadded C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom to the user PATH (open a new terminal to use \u0027axiom\u0027)\r\n",
+                   "Err":  ""
+               },
+    "State":  {
+                  "InstalledHash":  "d9c09b60b91484a62417685498cce72f208718a0e23e913bb0e14ae1110b7039",
+                  "DistHash":  "d9c09b60b91484a62417685498cce72f208718a0e23e913bb0e14ae1110b7039",
+                  "Leftovers":  [
+
+                                ],
+                  "PrefixExists":  true
+              }
+}

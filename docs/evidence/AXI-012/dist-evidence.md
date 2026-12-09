@@ -84,3 +84,19 @@ Follow-up P3 (non bloccanti, codice e pacchetto approvati non modificati):
 ## Nuovo pacchetto di validazione Windows (solo AXI-012)
 
 `.build/windows-validation/axiom-windows-validation-20261209-axi012.zip` (ignorato da Git), SHA-256 `90c71c2401af099e5135e358e5bdbb8735a8a30f8e4f0d6faca9c4673ef7fea6`, anche nel `.zip.sha256` accanto. Commit sotto test 73a5de1bdf134692f2e167a72c2ff12f35bba0a5, distribuzione `axiom-73a5de1bdf13` (`0.0.0-dev+73a5de1bdf13`) ricostruita da un checkout pulito; bundle con `main` e `axiom/m2-dist`; prompt `WINDOWS-VALIDATION.md` e helper `tools/winval.ps1` derivati dal pacchetto revisionato del 2026-12-08 (AXI-024 rimosso: già validato, codice invariato). macOS resta BLOCKED.
+
+## Seconda esecuzione nativa Windows (2026-12-09, commit 73a5de1) — PASS
+
+Pacchetto `axiom-windows-validation-20261209-axi012` eseguito da un agente sulla macchina del proprietario (Windows 11 Pro 10.0.26300 amd64, Windows PowerShell 5.1.26100, utente non elevato, Smart App Control Off), 15:00–15:06 UTC. Evidenza `axiom-windows-evidence-20261209T150703Z.zip`, SHA-256 `5db662c8f39e349a92350155093e95d1179efbc49f91aac5b6af0fc83e1dd9be` (verificato contro il `.zip.sha256`; `testzip` senza errori, nessun percorso fuori dalla cartella di estrazione, estrazione con `python3 -I`). Distribuzione `axiom-73a5de1bdf13` (`0.0.0-dev+73a5de1bdf13`); bundle con `main` 5ac453e e `axiom/m2-dist` 73a5de1.
+
+**Completezza.** 51 file; `summary.json` elenca 24 controlli (18 obbligatori), ogni file di evidenza citato esiste, `open_questions` vuoto. Controllato con uno script sui 18 obbligatori: tutti **PASS**. V012-A-INSTALL, A-PATH, A-NEWTERM, A-REINSTALL, TAMPER (exit 1 `checksum mismatch`), REL-PREFIX (exit 2), FOREIGN (exit 1 `not Axiom`), ELEVATED (eseguito dal proprietario, exit 2 `refusing to run elevated`), A-UNINSTALL, A-UNINSTALL-AGAIN, B-INSTALL, B-PATH (PATH a voce singola, P1 assente), B-NEWTERM, B-UNINSTALL, PATH-RESTORED (PATH utente identico al backup), CWD-REL e CWD-OTHER (regressione `$PSScriptRoot` assente, anche con spazio e `è`), REPO (`repo-diff.txt` vuoto: **AC01**). Deviazioni solo procedurali (ordine dei passi, verifiche aggiuntive in sola lettura), elencate in `summary.json`.
+
+**Copia nel repository.** Si trova in `windows-20261209T150703Z/`, senza dati personali. Elenco dei file modificati: `REDACTED.txt`, 20 file. Le modifiche sono di due tipi:
+- il nome utente Windows nei percorsi del profilo è sostituito da `<user>`;
+- gli 8 valori con il PATH utente completo sono sostituiti da `<redacted: user PATH, N entries>`. I file interessati sono `user-path-backup.json`, `path-restored.json`, `V012-A-PATH.json`, `V012-A-REINSTALL.json`, `V012-A-UNINSTALL.json`, `V012-A-UNINSTALL-AGAIN.json` e `final-state.json`.
+
+I booleani calcolati sulla macchina restano invariati: `EntriesEqualOriginalPlusPrefix`, `PrefixCount`, `Restored`. `ZIP-CONTENTS.sha256` riporta gli hash dei file **originali**, quindi l'integrità resta verificabile sullo zip conservato dal proprietario; i file oscurati hanno hash diversi. Lo zip originale non è versionato.
+
+**Codice.** Tra 73a5de1 e l'head sottomesso cambiano solo `docs/` e `tasks.json`, compreso il merge di main: `git diff --stat 73a5de1 HEAD -- . ':!docs' ':!tasks.json'` è vuoto.
+
+**Esito AC02.** Smoke Windows **PASS**, smoke Linux **PASS** (sezione Linux), build macOS verificata (Mach-O arm64/amd64 riproducibili). Smoke nativa macOS **BLOCKED**: non c'è nessuna macchina macOS e non è stata eseguita né considerata superata. Il criterio la ammette come "registrata o bloccata"; il proprietario ha confermato il blocco il 2026-12-09. La prova macOS resta obbligatoria prima della release multipiattaforma (AXIOM-SPEC).

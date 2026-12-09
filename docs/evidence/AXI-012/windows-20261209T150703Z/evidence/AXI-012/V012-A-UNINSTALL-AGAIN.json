@@ -1,0 +1,17 @@
+{
+    "Result":  {
+                   "Id":  "V012-A-UNINSTALL-AGAIN",
+                   "Exit":  0,
+                   "Out":  "axiom is not installed in C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom\r\n",
+                   "Err":  ""
+               },
+    "PrefixExists":  false,
+    "PathUnchanged":  true,
+    "Path":  {
+                 "Kind":  "ExpandString",
+                 "Raw":  "<redacted: user PATH, 20 entries>",
+                 "EntriesEqualOriginal":  true,
+                 "RawEqualOriginal":  false,
+                 "PrefixCount":  0
+             }
+}

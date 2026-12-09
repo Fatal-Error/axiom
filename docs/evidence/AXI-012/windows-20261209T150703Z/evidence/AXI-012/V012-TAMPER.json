@@ -1,0 +1,17 @@
+{
+    "TamperedHash":  "81da597d5400380934bd1f945b424632c46c79a8a94f73bd84348180933f12f9",
+    "Result":  {
+                   "Id":  "V012-TAMPER",
+                   "Exit":  1,
+                   "Out":  "",
+                   "Err":  "ERROR: checksum mismatch for windows-amd64/axiom.exe: expected d9c09b60b91484a62417685498cce72f208718a0e23e913bb0e14ae1110b7039, got 81da597d5400380934bd1f945b424632c46c79a8a94f73bd84348180933f12f9\r\n"
+               },
+    "State":  {
+                  "InstalledHash":  "d9c09b60b91484a62417685498cce72f208718a0e23e913bb0e14ae1110b7039",
+                  "DistHash":  "d9c09b60b91484a62417685498cce72f208718a0e23e913bb0e14ae1110b7039",
+                  "Leftovers":  [
+
+                                ],
+                  "PrefixExists":  true
+              }
+}

@@ -1,0 +1,22 @@
+{
+    "Result":  {
+                   "Id":  "V012-A-REINSTALL",
+                   "Exit":  0,
+                   "Out":  "installed C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom\\axiom.exe (0.0.0-dev+73a5de1bdf13)\r\n",
+                   "Err":  ""
+               },
+    "State":  {
+                  "InstalledHash":  "d9c09b60b91484a62417685498cce72f208718a0e23e913bb0e14ae1110b7039",
+                  "DistHash":  "d9c09b60b91484a62417685498cce72f208718a0e23e913bb0e14ae1110b7039",
+                  "Leftovers":  [
+
+                                ],
+                  "PrefixExists":  true
+              },
+    "Path":  {
+                 "Kind":  "ExpandString",
+                 "Raw":  "<redacted: user PATH, 21 entries>",
+                 "EntriesEqualOriginalPlusPrefix":  true,
+                 "PrefixCount":  1
+             }
+}

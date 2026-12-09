@@ -1,0 +1,24 @@
+{
+    "os":  "Microsoft Windows 11 Pro 10.0.26300 build 26300",
+    "arch":  "AMD64",
+    "native_arch":  "amd64",
+    "step_powershell":  "5.1.26100.10068",
+    "powershell_51":  true,
+    "execution_policy":  [
+                             "MachinePolicy=Undefined",
+                             "UserPolicy=Undefined",
+                             "Process=Bypass",
+                             "CurrentUser=RemoteSigned",
+                             "LocalMachine=Undefined"
+                         ],
+    "git":  "git version 2.54.0.windows.1",
+    "elevated":  false,
+    "developer_mode":  true,
+    "smart_app_control":  "Off",
+    "profile_has_space":  false,
+    "profile_non_ascii":  false,
+    "console_encoding":  "utf-8",
+    "prefix_exists":  false,
+    "prefix_in_user_path":  false,
+    "earlier_path_backup":  false
+}

@@ -1,0 +1,20 @@
+{
+    "HashBefore":  "08887299c131e6fe81abc04beb197eba86a0f5beb68865c9962feb83ee5cac3a",
+    "Install":  {
+                    "Id":  "V012-FOREIGN-INSTALL",
+                    "Exit":  1,
+                    "Out":  "",
+                    "Err":  "ERROR: C:\\Users\\<user>\\axiom-winval-work\\foreign\\axiom.exe exists and is not Axiom: not replaced\r\n"
+                },
+    "Uninstall":  {
+                      "Id":  "V012-FOREIGN-UNINSTALL",
+                      "Exit":  1,
+                      "Out":  "",
+                      "Err":  "ERROR: C:\\Users\\<user>\\axiom-winval-work\\foreign\\axiom.exe is not Axiom: not removed\r\n"
+                  },
+    "HashAfter":  "08887299c131e6fe81abc04beb197eba86a0f5beb68865c9962feb83ee5cac3a",
+    "Unchanged":  true,
+    "ForeignDirFiles":  [
+                            "axiom.exe"
+                        ]
+}

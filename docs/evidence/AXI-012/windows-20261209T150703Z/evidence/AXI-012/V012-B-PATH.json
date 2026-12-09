@@ -1,0 +1,6 @@
+{
+    "Kind":  "ExpandString",
+    "Raw":  "%USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom",
+    "Expected":  "%USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom",
+    "Match":  true
+}

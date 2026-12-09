@@ -1,0 +1,13 @@
+{
+    "Result":  {
+                   "Id":  "V012-B-UNINSTALL",
+                   "Exit":  0,
+                   "Out":  "removed C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom\\axiom.exe\r\nremoved C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom from the user PATH\r\n",
+                   "Err":  ""
+               },
+    "Kind":  "ExpandString",
+    "Raw":  "%USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps",
+    "Expected":  "%USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps",
+    "Match":  true,
+    "PrefixExists":  false
+}

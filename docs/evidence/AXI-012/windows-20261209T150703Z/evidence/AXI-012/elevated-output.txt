@@ -1,0 +1,4 @@
+PS C:\WINDOWS\system32> powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1"; "exit=$LASTEXITCODE"
+ERROR: refusing to run elevated: Axiom installs per user (pass -AllowAdmin to override)
+exit=2
+PS C:\WINDOWS\system32>

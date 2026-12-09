@@ -1,0 +1,15 @@
+{
+    "Cwd":  "C:\\Users\\<user>\\axiom-winval-work\\altra cartella è",
+    "Script":  "C:\\Users\\<user>\\Downloads\\axiom-windows-validation-20261209-axi012\\dist\\axiom-73a5de1bdf13\\install.ps1",
+    "Prefix":  "C:\\Users\\<user>\\axiom-winval-work\\prefisso è",
+    "InstallExit":  0,
+    "InstallOut":  "installed C:\\Users\\<user>\\axiom-winval-work\\prefisso è\\axiom.exe (0.0.0-dev+73a5de1bdf13)\r\nnote: C:\\Users\\<user>\\axiom-winval-work\\prefisso è is not on the user PATH; rerun with -AddToPath or add it yourself\r\n",
+    "InstallErr":  "",
+    "InstalledHash":  "d9c09b60b91484a62417685498cce72f208718a0e23e913bb0e14ae1110b7039",
+    "DistHash":  "d9c09b60b91484a62417685498cce72f208718a0e23e913bb0e14ae1110b7039",
+    "UninstallExit":  0,
+    "UninstallOut":  "removed C:\\Users\\<user>\\axiom-winval-work\\prefisso è\\axiom.exe\r\n",
+    "UninstallErr":  "",
+    "PrefixRemoved":  true,
+    "CwdUnchanged":  true
+}

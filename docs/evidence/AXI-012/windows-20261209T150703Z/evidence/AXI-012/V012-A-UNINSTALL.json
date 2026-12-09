@@ -1,0 +1,16 @@
+{
+    "Result":  {
+                   "Id":  "V012-A-UNINSTALL",
+                   "Exit":  0,
+                   "Out":  "removed C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom\\axiom.exe\r\nremoved C:\\Users\\<user>\\AppData\\Local\\Programs\\Axiom from the user PATH\r\n",
+                   "Err":  ""
+               },
+    "PrefixExists":  false,
+    "Path":  {
+                 "Kind":  "ExpandString",
+                 "Raw":  "<redacted: user PATH, 20 entries>",
+                 "EntriesEqualOriginal":  true,
+                 "RawEqualOriginal":  false,
+                 "PrefixCount":  0
+             }
+}

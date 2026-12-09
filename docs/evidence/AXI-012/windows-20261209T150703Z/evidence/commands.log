@@ -1,0 +1,216 @@
+### V0-BUNDLE  2026-12-09T15:01:08.4074617Z
+cwd: C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012
+> d:\programmi\git\cmd\git.exe bundle list-heads C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\repo\axiom.bundle
+--- stdout
+5ac453ec9d1f20208c2d6a8bca8bdfa10891b73d refs/heads/main
+73a5de1bdf134692f2e167a72c2ff12f35bba0a5 refs/heads/axiom/m2-dist
+
+--- stderr
+
+exit=0
+### clone-axiom-73a5de1  2026-12-09T15:02:00.2226914Z
+cwd: C:\Users\<user>\axiom-winval-work
+> d:\programmi\git\cmd\git.exe clone --no-checkout C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\repo\axiom.bundle C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+--- stdout
+
+--- stderr
+Cloning into 'C:\Users\<user>\axiom-winval-work\axiom-73a5de1'...
+
+exit=0
+### checkout-axiom-73a5de1  2026-12-09T15:02:01.2568864Z
+cwd: C:\Users\<user>\axiom-winval-work
+> d:\programmi\git\cmd\git.exe -C C:\Users\<user>\axiom-winval-work\axiom-73a5de1 checkout --detach 73a5de1bdf134692f2e167a72c2ff12f35bba0a5
+--- stdout
+
+--- stderr
+HEAD is now at 73a5de1 evidence(AXI-012): prima esecuzione nativa Windows (FAIL), causa e correzione
+
+exit=0
+### bundle-verify-axiom-73a5de1  2026-12-09T15:02:02.2912320Z
+cwd: C:\Users\<user>\axiom-winval-work
+> d:\programmi\git\cmd\git.exe -C C:\Users\<user>\axiom-winval-work\axiom-73a5de1 bundle verify C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\repo\axiom.bundle
+--- stdout
+The bundle contains these 2 refs:
+5ac453ec9d1f20208c2d6a8bca8bdfa10891b73d refs/heads/main
+73a5de1bdf134692f2e167a72c2ff12f35bba0a5 refs/heads/axiom/m2-dist
+The bundle records a complete history.
+The bundle uses this hash algorithm: sha1
+
+--- stderr
+C:/Users/<user>/Downloads/axiom-windows-validation-20261209-axi012/repo/axiom.bundle is okay
+
+exit=0
+### V012-A-INSTALL  2026-12-09T15:02:42.1381586Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -AddToPath
+--- stdout
+installed C:\Users\<user>\AppData\Local\Programs\Axiom\axiom.exe (0.0.0-dev+73a5de1bdf13)
+added C:\Users\<user>\AppData\Local\Programs\Axiom to the user PATH (open a new terminal to use 'axiom')
+
+--- stderr
+
+exit=0
+### V012-A-NEWTERM  2026-12-09T15:02:43.2705197Z
+cwd: C:\WINDOWS
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -EncodedCommand JABlAG4AdgA6AFAAYQB0AGgAIAA9ACAAWwBFAG4AdgBpAHIAbwBuAG0AZQBuAHQAXQA6ADoARwBlAHQARQBuAHYAaQByAG8AbgBtAGUAbgB0AFYAYQByAGkAYQBiAGwAZQAoACcAUABhAHQAaAAnACwAJwBNAGEAYwBoAGkAbgBlACcAKQAgACsAIAAnADsAJwAgACsAIABbAEUAbgB2AGkAcgBvAG4AbQBlAG4AdABdADoAOgBHAGUAdABFAG4AdgBpAHIAbwBuAG0AZQBuAHQAVgBhAHIAaQBhAGIAbABlACgAJwBQAGEAdABoACcALAAnAFUAcwBlAHIAJwApADsAIAAkAGMAIAA9ACAARwBlAHQALQBDAG8AbQBtAGEAbgBkACAAYQB4AGkAbwBtACAALQBDAG8AbQBtAGEAbgBkAFQAeQBwAGUAIABBAHAAcABsAGkAYwBhAHQAaQBvAG4AIAAtAEUAcgByAG8AcgBBAGMAdABpAG8AbgAgAFMAdABvAHAAIAB8ACAAUwBlAGwAZQBjAHQALQBPAGIAagBlAGMAdAAgAC0ARgBpAHIAcwB0ACAAMQA7ACAAVwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAoACcAcgBlAHMAbwBsAHYAZQBkAD0AJwAgACsAIAAkAGMALgBTAG8AdQByAGMAZQApADsAIAAmACAAJABjAC4AUwBvAHUAcgBjAGUAIAB2AGUAcgBzAGkAbwBuADsAIABlAHgAaQB0ACAAJABMAEEAUwBUAEUAWABJAFQAQwBPAEQARQA=
+--- stdout
+resolved=C:\Users\<user>\AppData\Local\Programs\Axiom\axiom.exe
+{
+  "schema_version": 1,
+  "command": "version",
+  "revision": 0,
+  "data": {
+    "arch": "amd64",
+    "go": "go1.27.4",
+    "os": "windows",
+    "version": "0.0.0-dev+73a5de1bdf13"
+  }
+}
+
+--- stderr
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>Preparazione dei moduli per il primo utilizzo.</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+exit=0
+### V012-A-REINSTALL  2026-12-09T15:02:44.2833683Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -AddToPath
+--- stdout
+installed C:\Users\<user>\AppData\Local\Programs\Axiom\axiom.exe (0.0.0-dev+73a5de1bdf13)
+
+--- stderr
+
+exit=0
+### V012-TAMPER  2026-12-09T15:02:45.5782240Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\axiom-winval-work\dist-tampered\install.ps1
+--- stdout
+
+--- stderr
+ERROR: checksum mismatch for windows-amd64/axiom.exe: expected d9c09b60b91484a62417685498cce72f208718a0e23e913bb0e14ae1110b7039, got 81da597d5400380934bd1f945b424632c46c79a8a94f73bd84348180933f12f9
+
+exit=1
+### V012-REL-PREFIX  2026-12-09T15:02:46.6113016Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -Prefix rel\axiom
+--- stdout
+
+--- stderr
+ERROR: -Prefix must be an absolute path (C:\... or \\server\...)
+
+exit=2
+### V012-FOREIGN-INSTALL  2026-12-09T15:02:47.6467816Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -Prefix C:\Users\<user>\axiom-winval-work\foreign
+--- stdout
+
+--- stderr
+ERROR: C:\Users\<user>\axiom-winval-work\foreign\axiom.exe exists and is not Axiom: not replaced
+
+exit=1
+### V012-FOREIGN-UNINSTALL  2026-12-09T15:02:48.6762830Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -Uninstall -Prefix C:\Users\<user>\axiom-winval-work\foreign
+--- stdout
+
+--- stderr
+ERROR: C:\Users\<user>\axiom-winval-work\foreign\axiom.exe is not Axiom: not removed
+
+exit=1
+### V012-A-UNINSTALL  2026-12-09T15:05:08.4780755Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -Uninstall
+--- stdout
+removed C:\Users\<user>\AppData\Local\Programs\Axiom\axiom.exe
+removed C:\Users\<user>\AppData\Local\Programs\Axiom from the user PATH
+
+--- stderr
+
+exit=0
+### V012-A-UNINSTALL-AGAIN  2026-12-09T15:05:09.5340899Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -Uninstall
+--- stdout
+axiom is not installed in C:\Users\<user>\AppData\Local\Programs\Axiom
+
+--- stderr
+
+exit=0
+### V012-B-INSTALL  2026-12-09T15:05:18.8146132Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -AddToPath
+--- stdout
+installed C:\Users\<user>\AppData\Local\Programs\Axiom\axiom.exe (0.0.0-dev+73a5de1bdf13)
+added C:\Users\<user>\AppData\Local\Programs\Axiom to the user PATH (open a new terminal to use 'axiom')
+
+--- stderr
+
+exit=0
+### V012-B-NEWTERM  2026-12-09T15:05:19.9237694Z
+cwd: C:\WINDOWS
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -EncodedCommand JABlAG4AdgA6AFAAYQB0AGgAIAA9ACAAWwBFAG4AdgBpAHIAbwBuAG0AZQBuAHQAXQA6ADoARwBlAHQARQBuAHYAaQByAG8AbgBtAGUAbgB0AFYAYQByAGkAYQBiAGwAZQAoACcAUABhAHQAaAAnACwAJwBNAGEAYwBoAGkAbgBlACcAKQAgACsAIAAnADsAJwAgACsAIABbAEUAbgB2AGkAcgBvAG4AbQBlAG4AdABdADoAOgBHAGUAdABFAG4AdgBpAHIAbwBuAG0AZQBuAHQAVgBhAHIAaQBhAGIAbABlACgAJwBQAGEAdABoACcALAAnAFUAcwBlAHIAJwApADsAIAAkAGMAIAA9ACAARwBlAHQALQBDAG8AbQBtAGEAbgBkACAAYQB4AGkAbwBtACAALQBDAG8AbQBtAGEAbgBkAFQAeQBwAGUAIABBAHAAcABsAGkAYwBhAHQAaQBvAG4AIAAtAEUAcgByAG8AcgBBAGMAdABpAG8AbgAgAFMAdABvAHAAIAB8ACAAUwBlAGwAZQBjAHQALQBPAGIAagBlAGMAdAAgAC0ARgBpAHIAcwB0ACAAMQA7ACAAVwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAoACcAcgBlAHMAbwBsAHYAZQBkAD0AJwAgACsAIAAkAGMALgBTAG8AdQByAGMAZQApADsAIAAmACAAJABjAC4AUwBvAHUAcgBjAGUAIAB2AGUAcgBzAGkAbwBuADsAIABlAHgAaQB0ACAAJABMAEEAUwBUAEUAWABJAFQAQwBPAEQARQA=
+--- stdout
+resolved=C:\Users\<user>\AppData\Local\Programs\Axiom\axiom.exe
+{
+  "schema_version": 1,
+  "command": "version",
+  "revision": 0,
+  "data": {
+    "arch": "amd64",
+    "go": "go1.27.4",
+    "os": "windows",
+    "version": "0.0.0-dev+73a5de1bdf13"
+  }
+}
+
+--- stderr
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>Preparazione dei moduli per il primo utilizzo.</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>
+exit=0
+### V012-B-UNINSTALL  2026-12-09T15:05:20.9495874Z
+cwd: C:\Users\<user>\axiom-winval-work\axiom-73a5de1
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -Uninstall
+--- stdout
+removed C:\Users\<user>\AppData\Local\Programs\Axiom\axiom.exe
+removed C:\Users\<user>\AppData\Local\Programs\Axiom from the user PATH
+
+--- stderr
+
+exit=0
+### V012-CWD-REL-INSTALL  2026-12-09T15:05:29.2661273Z
+cwd: C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File axiom-73a5de1bdf13\install.ps1 -Prefix C:\Users\<user>\axiom-winval-work\cwd-prefix-rel
+--- stdout
+installed C:\Users\<user>\axiom-winval-work\cwd-prefix-rel\axiom.exe (0.0.0-dev+73a5de1bdf13)
+note: C:\Users\<user>\axiom-winval-work\cwd-prefix-rel is not on the user PATH; rerun with -AddToPath or add it yourself
+
+--- stderr
+
+exit=0
+### V012-CWD-REL-UNINSTALL  2026-12-09T15:05:30.3095608Z
+cwd: C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File axiom-73a5de1bdf13\install.ps1 -Uninstall -Prefix C:\Users\<user>\axiom-winval-work\cwd-prefix-rel
+--- stdout
+removed C:\Users\<user>\axiom-winval-work\cwd-prefix-rel\axiom.exe
+
+--- stderr
+
+exit=0
+### V012-CWD-OTHER-INSTALL  2026-12-09T15:05:31.4193590Z
+cwd: C:\Users\<user>\axiom-winval-work\altra cartella è
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -Prefix "C:\Users\<user>\axiom-winval-work\prefisso è"
+--- stdout
+installed C:\Users\<user>\axiom-winval-work\prefisso è\axiom.exe (0.0.0-dev+73a5de1bdf13)
+note: C:\Users\<user>\axiom-winval-work\prefisso è is not on the user PATH; rerun with -AddToPath or add it yourself
+
+--- stderr
+
+exit=0
+### V012-CWD-OTHER-UNINSTALL  2026-12-09T15:05:32.4502032Z
+cwd: C:\Users\<user>\axiom-winval-work\altra cartella è
+> C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\<user>\Downloads\axiom-windows-validation-20261209-axi012\dist\axiom-73a5de1bdf13\install.ps1 -Uninstall -Prefix "C:\Users\<user>\axiom-winval-work\prefisso è"
+--- stdout
+removed C:\Users\<user>\axiom-winval-work\prefisso è\axiom.exe
+
+--- stderr
+
+exit=0

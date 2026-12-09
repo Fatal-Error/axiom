@@ -1,0 +1,372 @@
+{
+    "package":  "axiom-windows-validation-20261209-axi012",
+    "commits":  {
+                    "AXI-012":  "73a5de1bdf134692f2e167a72c2ff12f35bba0a5"
+                },
+    "agent":  {
+                  "product":  "Claude Code",
+                  "model":  "claude-opus-5-5",
+                  "shell":  "PowerShell (step eseguiti con Windows PowerShell 5.1 powershell.exe -NoProfile -ExecutionPolicy Bypass -File)"
+              },
+    "started_at":  "2026-12-09T15:00:50Z",
+    "finished_at":  "2026-12-09T15:06:40Z",
+    "machine":  {
+                    "os":  "Microsoft Windows 11 Pro 10.0.26300 build 26300",
+                    "arch":  "AMD64",
+                    "native_arch":  "amd64",
+                    "step_powershell":  "5.1.26100.10068",
+                    "powershell_51":  true,
+                    "execution_policy":  [
+                                             "MachinePolicy=Undefined",
+                                             "UserPolicy=Undefined",
+                                             "Process=Bypass",
+                                             "CurrentUser=RemoteSigned",
+                                             "LocalMachine=Undefined"
+                                         ],
+                    "git":  "git version 2.54.0.windows.1",
+                    "elevated":  false,
+                    "developer_mode":  true,
+                    "smart_app_control":  "Off",
+                    "profile_has_space":  false,
+                    "profile_non_ascii":  false,
+                    "console_encoding":  "utf-8",
+                    "prefix_exists":  false,
+                    "prefix_in_user_path":  false,
+                    "earlier_path_backup":  false
+                },
+    "resumed_previous_attempt":  false,
+    "checks":  [
+                   {
+                       "id":  "V0-REPAIR",
+                       "task":  "prereq",
+                       "mandatory":  false,
+                       "status":  "PASS",
+                       "exit_code":  null,
+                       "command":  "Invoke-V012Cleanup V0-REPAIR (steps/00-resume.ps1)",
+                       "evidence":  [
+                                        "resume.json"
+                                    ],
+                       "notes":  "PathRestored=no-backup: nessun tentativo precedente di questo pacchetto; nulla toccato. Esisteva %USERPROFILE%\\axiom-winval-work della prima esecuzione (pacchetto 20261208): rinominata in axiom-winval-work-20261209T150051Z, non cancellata."
+                   },
+                   {
+                       "id":  "V0-ENV",
+                       "task":  "prereq",
+                       "mandatory":  false,
+                       "status":  "PASS",
+                       "exit_code":  null,
+                       "command":  "Save-Json machine.json (Get-MachineInfo)",
+                       "evidence":  [
+                                        "machine.json"
+                                    ],
+                       "notes":  "elevated False, native_arch amd64, git 2.54.0.windows.1, powershell_51 True. smart_app_control Off, profile_non_ascii False, console_encoding utf-8, developer_mode True, prefix_exists False, prefix_in_user_path False. Execution policy: nessuna GPO (MachinePolicy/UserPolicy Undefined)."
+                   },
+                   {
+                       "id":  "V0-INTEGRITY",
+                       "task":  "prereq",
+                       "mandatory":  false,
+                       "status":  "PASS",
+                       "exit_code":  null,
+                       "command":  "Save-Json integrity-before.json (Test-PackageIntegrity)",
+                       "evidence":  [
+                                        "integrity-before.json"
+                                    ],
+                       "notes":  "15 file, Bad vuoto. Hash della tabella del par. 1 verificati anche singolarmente (refs-check.json, tutti Match True; VERSION = 0.0.0-dev+73a5de1bdf13)."
+                   },
+                   {
+                       "id":  "V0-UNBLOCK",
+                       "task":  "prereq",
+                       "mandatory":  false,
+                       "status":  "PASS",
+                       "exit_code":  null,
+                       "command":  "Get-ChildItem -LiteralPath $P -Recurse -File | Unblock-File",
+                       "evidence":  [
+                                        "unblock.json"
+                                    ],
+                       "notes":  "Nessun file aveva Zone.Identifier; integrita invariata dopo Unblock-File."
+                   },
+                   {
+                       "id":  "V0-BUNDLE",
+                       "task":  "prereq",
+                       "mandatory":  false,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "git bundle list-heads repo\\axiom.bundle",
+                       "evidence":  [
+                                        "bundle-heads.json"
+                                    ],
+                       "notes":  "Exit 0, Match True (main 5ac453e, axiom/m2-dist 73a5de1)."
+                   },
+                   {
+                       "id":  "V012-SETUP",
+                       "task":  "AXI-012",
+                       "mandatory":  false,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "New-Clone axiom-73a5de1 73a5de1...; Save-UserPathBackup; snapshot",
+                       "evidence":  [
+                                        "AXI-012/clone.json",
+                                        "AXI-012/user-path-backup.json",
+                                        "AXI-012/repo-before.txt",
+                                        "AXI-012/git-status-before.txt"
+                                    ],
+                       "notes":  "CloneExit 0, CheckoutExit 0, BundleVerifyExit 0, Head 73a5de1bdf13..., Tree da9aee1a.... PATH utente originale: ExpandString, 20 voci, con ; finale."
+                   },
+                   {
+                       "id":  "V012-A-INSTALL",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "install.ps1 -AddToPath (cwd = clone)",
+                       "evidence":  [
+                                        "AXI-012/V012-A-INSTALL.json"
+                                    ],
+                       "notes":  "installed \u003cPrefix\u003e\\axiom.exe (0.0.0-dev+73a5de1bdf13) + added \u003cPrefix\u003e to the user PATH; hash installato = dist; nessun residuo."
+                   },
+                   {
+                       "id":  "V012-A-PATH",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  null,
+                       "command":  "Get-UserPathRaw",
+                       "evidence":  [
+                                        "AXI-012/V012-A-PATH.json"
+                                    ],
+                       "notes":  "Kind ExpandString; voci = originali nello stesso ordine + Prefix in coda, una volta."
+                   },
+                   {
+                       "id":  "V012-A-NEWTERM",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "Test-NewTerminal V012-A-NEWTERM",
+                       "evidence":  [
+                                        "AXI-012/V012-A-NEWTERM.json"
+                                    ],
+                       "notes":  "resolved=\u003cPrefix\u003e\\axiom.exe; JSON \"command\": \"version\", version 0.0.0-dev+73a5de1bdf13. Lo stderr contiene solo un record CLIXML di avanzamento di PowerShell (\"Preparazione dei moduli per il primo utilizzo\"), non un errore."
+                   },
+                   {
+                       "id":  "V012-A-REINSTALL",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "install.ps1 -AddToPath",
+                       "evidence":  [
+                                        "AXI-012/V012-A-REINSTALL.json"
+                                    ],
+                       "notes":  "installed ... senza nuovo added; Prefix una sola volta nel PATH; hash = dist; nessun residuo."
+                   },
+                   {
+                       "id":  "V012-TAMPER",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  1,
+                       "command":  "install.ps1 (Dist = copia manomessa)",
+                       "evidence":  [
+                                        "AXI-012/V012-TAMPER.json"
+                                    ],
+                       "notes":  "exit 1, \"checksum mismatch for windows-amd64/axiom.exe\"; binario installato invariato; nessun residuo."
+                   },
+                   {
+                       "id":  "V012-REL-PREFIX",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  2,
+                       "command":  "install.ps1 -Prefix rel\\axiom",
+                       "evidence":  [
+                                        "AXI-012/V012-REL-PREFIX.json"
+                                    ],
+                       "notes":  "exit 2, \"-Prefix must be an absolute path\"; nessuna cartella rel nel clone (confermato da V012-REPO)."
+                   },
+                   {
+                       "id":  "V012-FOREIGN",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  1,
+                       "command":  "install.ps1 -Prefix \u003cW\u003e\\foreign ; install.ps1 -Uninstall -Prefix \u003cW\u003e\\foreign",
+                       "evidence":  [
+                                        "AXI-012/V012-FOREIGN.json"
+                                    ],
+                       "notes":  "install exit 1 \u0027exists and is not Axiom: not replaced\u0027; uninstall exit 1 \u0027is not Axiom: not removed\u0027; hash del file estraneo invariato (08887299c131e6fe81abc04beb197eba86a0f5beb68865c9962feb83ee5cac3a)."
+                   },
+                   {
+                       "id":  "V012-ELEVATED",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  2,
+                       "command":  "install.ps1 da Windows PowerShell elevata (eseguito dal proprietario)",
+                       "evidence":  [
+                                        "AXI-012/elevated-output.txt",
+                                        "AXI-012/V012-ELEVATED-state-after.json"
+                                    ],
+                       "notes":  "Proprietario: exit=2, \"ERROR: refusing to run elevated: Axiom installs per user (pass -AllowAdmin to override)\". Lanciato senza -Dist da C:\\WINDOWS\\system32. Installazione invariata dopo il passo."
+                   },
+                   {
+                       "id":  "V012-A-UNINSTALL",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "install.ps1 -Uninstall",
+                       "evidence":  [
+                                        "AXI-012/V012-A-UNINSTALL.json"
+                                    ],
+                       "notes":  "removed \u003cPrefix\u003e\\axiom.exe + removed \u003cPrefix\u003e from the user PATH; Prefix assente; voci = originali. Valore grezzo diverso per progetto: l originale terminava con \";\" (voce vuota finale), l installer riscrive solo le voci non vuote; unica differenza il \";\" finale."
+                   },
+                   {
+                       "id":  "V012-A-UNINSTALL-AGAIN",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "install.ps1 -Uninstall",
+                       "evidence":  [
+                                        "AXI-012/V012-A-UNINSTALL-AGAIN.json"
+                                    ],
+                       "notes":  "exit 0, \"axiom is not installed in \u003cPrefix\u003e\"; PATH invariato."
+                   },
+                   {
+                       "id":  "V012-B-INSTALL",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "Set-UserPathRaw \u003cuna voce\u003e; install.ps1 -AddToPath",
+                       "evidence":  [
+                                        "AXI-012/V012-B-path-set.json",
+                                        "AXI-012/V012-B-INSTALL.json"
+                                    ],
+                       "notes":  "installed ... + added ...; hash = dist; nessun residuo."
+                   },
+                   {
+                       "id":  "V012-B-PATH",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  null,
+                       "command":  "Get-UserPathRaw",
+                       "evidence":  [
+                                        "AXI-012/V012-B-PATH.json"
+                                    ],
+                       "notes":  "Raw esattamente %USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps;\u003cPrefix\u003e, Kind ExpandString (regressione P1 assente)."
+                   },
+                   {
+                       "id":  "V012-B-NEWTERM",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "Test-NewTerminal V012-B-NEWTERM",
+                       "evidence":  [
+                                        "AXI-012/V012-B-NEWTERM.json"
+                                    ],
+                       "notes":  "Come V012-A-NEWTERM (stesso record CLIXML innocuo su stderr)."
+                   },
+                   {
+                       "id":  "V012-B-UNINSTALL",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "install.ps1 -Uninstall",
+                       "evidence":  [
+                                        "AXI-012/V012-B-UNINSTALL.json"
+                                    ],
+                       "notes":  "removed ... ; Raw esattamente %USERPROFILE%\\AppData\\Local\\Microsoft\\WindowsApps; Prefix rimosso."
+                   },
+                   {
+                       "id":  "V012-PATH-RESTORED",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  null,
+                       "command":  "Restore-UserPath",
+                       "evidence":  [
+                                        "AXI-012/path-restored.json"
+                                    ],
+                       "notes":  "Restored True (valore grezzo e tipo identici al backup)."
+                   },
+                   {
+                       "id":  "V012-CWD-REL",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "cwd=\u003cpacchetto\u003e\\dist; install.ps1 relativo senza -Dist -Prefix \u003cW\u003e\\cwd-prefix-rel; poi -Uninstall",
+                       "evidence":  [
+                                        "AXI-012/V012-CWD-REL.json"
+                                    ],
+                       "notes":  "Regressione PSScriptRoot assente. InstallExit 0 \u0027installed ...\\cwd-prefix-rel\\axiom.exe (0.0.0-dev+73a5de1bdf13)\u0027 (piu la riga \u0027note: ... is not on the user PATH\u0027, attesa senza -AddToPath); InstalledHash = DistHash; UninstallExit 0 \u0027removed ...\u0027; PrefixRemoved True; CwdUnchanged True; InstallErr vuoto."
+                   },
+                   {
+                       "id":  "V012-CWD-OTHER",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  0,
+                       "command":  "cwd=\u003cW\u003e\\altra cartella e-grave; install.ps1 assoluto senza -Dist -Prefix \u003cW\u003e\\prefisso e-grave; poi -Uninstall",
+                       "evidence":  [
+                                        "AXI-012/V012-CWD-OTHER.json"
+                                    ],
+                       "notes":  "Regressione PSScriptRoot assente con spazio e lettera non ASCII. InstallExit 0, InstalledHash = DistHash, UninstallExit 0, PrefixRemoved True, CwdUnchanged True; percorsi con e-grave decodificati correttamente; InstallErr vuoto."
+                   },
+                   {
+                       "id":  "V012-REPO",
+                       "task":  "AXI-012",
+                       "mandatory":  true,
+                       "status":  "PASS",
+                       "exit_code":  null,
+                       "command":  "Get-TreeSnapshot + git status --porcelain --ignored, prima/dopo",
+                       "evidence":  [
+                                        "AXI-012/repo-before.txt",
+                                        "AXI-012/repo-after.txt",
+                                        "AXI-012/git-status-before.txt",
+                                        "AXI-012/git-status-after.txt",
+                                        "AXI-012/repo-diff.txt"
+                                    ],
+                       "notes":  "repo-diff.txt vuoto (294 voci prima e dopo, git status vuoto prima e dopo): AC01."
+                   }
+               ],
+    "tasks":  {
+                  "AXI-012":  {
+                                  "windows":  "PASS",
+                                  "macos":  "BLOCKED",
+                                  "macos_reason":  "nessuna macchina macOS disponibile"
+                              }
+              },
+    "deviations":  [
+                       {
+                           "original":  "(nessuno)",
+                           "substitute":  "steps/02-refs.ps1: verifica aggiuntiva in sola lettura degli hash della tabella del par. 1",
+                           "reason":  "Controllo incrociato aggiuntivo. La prima esecuzione serializzava VERSION con le NoteProperty del provider (~99 MB, difetto dello script del validatore, non del pacchetto). Script corretto con un cast [string] e rilanciato; il file e stato sovrascritto. Nessun impatto sui controlli."
+                       },
+                       {
+                           "original":  "Giro A in un unico passo",
+                           "substitute":  "steps/21-axi012-a.ps1 (A-INSTALL..FOREIGN) + V012-ELEVATED dal proprietario + steps/21b-axi012-a-uninstall.ps1 (A-UNINSTALL, A-UNINSTALL-AGAIN)",
+                           "reason":  "V012-ELEVATED deve precedere V012-A-UNINSTALL e richiede l intervento del proprietario."
+                       },
+                       {
+                           "original":  "Ordine 23-axi012-repo poi 24-axi012-cwd",
+                           "substitute":  "24-axi012-cwd eseguito prima di 23-axi012-repo",
+                           "reason":  "V012-REPO per ultimo, cosi copre ogni esecuzione dell installer. I passi 24 non usano il clone."
+                       },
+                       {
+                           "original":  "(nessuno)",
+                           "substitute":  "Lettura eventi CodeIntegrity/Operational (01-prereq, 90-close) e verifica Zone.Identifier (01-prereq)",
+                           "reason":  "Evidenza aggiuntiva facoltativa prevista dal par. 0; lettura senza privilegi riuscita."
+                       }
+                   ],
+    "user_path_restored":  true,
+    "prefix_removed":  true,
+    "source_untouched":  true,
+    "open_questions":  [
+
+                       ]
+}
