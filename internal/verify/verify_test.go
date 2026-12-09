@@ -295,3 +295,40 @@ func TestInterruptKillsTheTreeAndStopsTheRun(t *testing.T) {
 		time.Sleep(100 * time.Millisecond)
 	}
 }
+
+// flipCtx reports Canceled from the at-th Err call on, without killing anything:
+// it lands an interrupt deterministically between two checks of Run.
+type flipCtx struct {
+	context.Context
+	calls, at int
+}
+
+func (f *flipCtx) Err() error {
+	f.calls++
+	if f.calls >= f.at {
+		return context.Canceled
+	}
+	return nil
+}
+
+// N1 (AXI-015 round 2): an interrupt that lands between commands of a profile,
+// or before its first command, never leaves the run PASS / exit 0.
+func TestInterruptBetweenCommandsIsNeverPass(t *testing.T) {
+	for _, at := range []int{2, 4} { // 2: before the first command; 4: between the first and the second
+		marker := filepath.Join(t.TempDir(), "marker")
+		root := repo(t, cmd("ok", 0, helper("pass", filepath.Join(t.TempDir(), "m"))...), cmd("after", 0, helper("pass", marker)...))
+		ps := generic(t, root)
+		Approve(root, ps)
+		rep, err := Run(&flipCtx{Context: context.Background(), at: at}, root, ps)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := rep.Profiles[0]
+		if p.Status == StatusPass || ExitCode(rep) != 1 || rep.Summary["not_started"] == 0 || !strings.Contains(p.Reason, "not started") {
+			t.Fatalf("interrupt at check %d: status %s exit %d summary %v reason %q", at, p.Status, ExitCode(rep), rep.Summary, p.Reason)
+		}
+		if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("interrupt at check %d: a command started after it", at)
+		}
+	}
+}

@@ -195,7 +195,7 @@ I comandi personalizzati si dichiarano con tabelle `[[verify]]` (`stack`, `path`
 - Lo stdin è chiuso.
 - L'ambiente è minimo: passano solo PATH, HOME/USERPROFILE, TMP/TEMP/TMPDIR, LANG/LC_ALL e le variabili di sistema di Windows. Token e segreti dell'ambiente non passano.
 - Allo scadere del timeout viene terminato l'intero albero di processi: gruppo di processi su POSIX, `taskkill /T` su Windows.
-- Su SIGINT o SIGTERM ad axiom (Ctrl-C), axiom termina l'albero del comando in corso prima di uscire, perché su POSIX il comando è in un gruppo di processi proprio e il Ctrl-C del terminale non lo raggiunge. Il comando interrotto risulta `ERROR` ("interrupted"), i successivi non partono e i profili restanti risultano `NOT_RUN`.
+- Su SIGINT o SIGTERM ad axiom (Ctrl-C), axiom termina l'albero del comando in corso prima di uscire, perché su POSIX il comando è in un gruppo di processi proprio e il Ctrl-C del terminale non lo raggiunge. Il comando interrotto risulta `ERROR` ("interrupted"). I comandi successivi dello stesso profilo non partono e vengono contati in `summary.not_started`; il profilo diventa `FAIL` con il motivo "interrupted: N of M commands not started". I profili restanti risultano `NOT_RUN`. Un'esecuzione interrotta non dà mai exit 0.
 - Limiti:
   - un SIGKILL ad axiom non può essere gestito;
   - un discendente che esce dal gruppo (`setsid`) sfugge alla terminazione;
@@ -223,7 +223,7 @@ Stati dei comandi: `PASS` (exit 0), `FAIL` (exit diverso da 0, riportato), `TIME
 
 **Exit:**
 - 0: tutto `PASS`;
-- 1: almeno un `FAIL`, `TIMEOUT` o `ERROR`;
+- 1: almeno un `FAIL`, `TIMEOUT` o `ERROR`, oppure comandi non avviati per un'interruzione (`not_started`);
 - 3: nessun fallimento ma almeno un profilo `NOT_RUN`, oppure niente eseguito;
 - 2: config, file di approvazioni o profilo selezionato non validi;
 - 4: fuori da Git.

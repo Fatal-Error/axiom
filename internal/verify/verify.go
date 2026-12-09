@@ -76,7 +76,7 @@ type ProfileReport struct {
 
 type Report struct {
 	Profiles []ProfileReport `json:"profiles"`
-	Summary  map[string]int  `json:"summary"` // commands per status; profiles NOT_RUN count as not_run_profiles
+	Summary  map[string]int  `json:"summary"` // commands per status; profiles NOT_RUN count as not_run_profiles; commands an interrupt kept from starting as not_started
 	LogDir   string          `json:"log_dir,omitempty"`
 }
 
@@ -284,7 +284,7 @@ func Run(ctx context.Context, root string, profiles []Profile) (*Report, error) 
 	if err != nil {
 		return nil, err
 	}
-	rep := &Report{Profiles: []ProfileReport{}, Summary: map[string]int{StatusPass: 0, StatusFail: 0, StatusTimeout: 0, StatusError: 0, "not_run_profiles": 0}}
+	rep := &Report{Profiles: []ProfileReport{}, Summary: map[string]int{StatusPass: 0, StatusFail: 0, StatusTimeout: 0, StatusError: 0, "not_run_profiles": 0, "not_started": 0}}
 	logDir := filepath.Join(dir, "verify", time.Now().UTC().Format("20060102T150405.000000000Z"))
 	n := 0
 	for _, p := range profiles {
@@ -325,15 +325,20 @@ func Run(ctx context.Context, root string, profiles []Profile) (*Report, error) 
 			}
 			pr.Results = append(pr.Results, r)
 		}
+		if skipped := len(p.Commands) - len(pr.Results); skipped > 0 { // interrupted before these started
+			pr.Status, pr.Reason = StatusFail, fmt.Sprintf("interrupted: %d of %d commands not started", skipped, len(p.Commands))
+			rep.Summary["not_started"] += skipped
+		}
 		rep.Profiles = append(rep.Profiles, pr)
 	}
 	return rep, nil
 }
 
-// ExitCode: 0 all PASS; 1 something failed, timed out or could not run;
-// 3 nothing failed but something was NOT_RUN (or nothing was selected).
+// ExitCode: 0 all PASS; 1 something failed, timed out, could not run or was
+// cut off by an interrupt; 3 nothing failed but something was NOT_RUN (or
+// nothing was selected).
 func ExitCode(r *Report) int {
-	if r.Summary[StatusFail]+r.Summary[StatusTimeout]+r.Summary[StatusError] > 0 {
+	if r.Summary[StatusFail]+r.Summary[StatusTimeout]+r.Summary[StatusError]+r.Summary["not_started"] > 0 {
 		return 1
 	}
 	if r.Summary["not_run_profiles"] > 0 || r.Summary[StatusPass] == 0 {
