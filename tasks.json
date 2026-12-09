@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 118,
+  "revision": 119,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -899,7 +899,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M3-IMPORT",
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "attempt": 1,
       "evidence": [
         {
@@ -923,7 +923,7 @@
       "head_sha": "1bd08e2088238fd9001a7467983f640dd4a42146",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T15:28:09Z",
-      "updated_at": "2026-12-09T15:56:28Z",
+      "updated_at": "2026-12-09T15:56:33Z",
       "review": {
         "type": "deep",
         "block": "M3-IMPORT",
@@ -933,7 +933,13 @@
         "summary": "Round 2: F1-F5 risolti; nuovo P2 bloccante N1 introdotto dalla correzione: il CLI ignora --expect-revision in dry-run (non numerico incluso) mentre contratto ed evidenza dichiarano il controllo. P3: N2 controllo envelope del trial non discriminante, N3 quattro mutanti sopravvissuti, N4 GAT-0001/milestone vuota/current_revision in conflitto.",
         "reviewed_at": "2026-12-09T15:56:28Z"
       },
-      "blocker": null
+      "blocker": {
+        "reason": "D007: la correzione del round 1 ha introdotto un nuovo P2 bloccante (N1: il CLI ignora --expect-revision in dry-run, contratto ed evidenza dichiarano il controllo). Bloccanti scesi da 2 a 1 ma la regola impone il blocco. Dettagli e correzione pronta in docs/evidence/M3-IMPORT/followups.md; branch axiom/m3-import non integrato.",
+        "owner": "coordinator",
+        "unblock_condition": "decisione del proprietario: proseguire con il round 3 di riparazione (correzione N1 + P3 N2/N4, nuova review DEEP) o altra indicazione",
+        "continue_with": null,
+        "since": "2026-12-09T15:56:33Z"
+      }
     },
     {
       "id": "AXI-015",
