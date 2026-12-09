@@ -51,3 +51,19 @@ Controlli di mutazione:
 - **macOS nativo: non eseguito.**
 - Su POSIX i processi lasciati in background da un comando che termina normalmente non vengono uccisi, perché il gruppo è terminato solo al timeout. `WaitDelay` (5 s) evita di restare bloccati su pipe tenute aperte.
 - I comandi predefiniti (Go, Rust, Node, PHP, Python, Compose) non sono eseguiti nei test, che non lanciano comandi di progetto. Sono proposte da approvare, con impronta visibile prima dell'approvazione.
+
+## Round 1 di review (standard-reviewer-m3-verify-1, aa157a1): CHANGES_REQUESTED
+
+**F1 — P2 bloccante: corretto.**
+- Problema: con `Setpgid` i comandi escono dal gruppo in primo piano del terminale. Un Ctrl-C o un SIGTERM ad axiom lasciava l'albero del comando vivo e senza timeout.
+- Correzione: `cmdVerify` crea un contesto con `signal.NotifyContext(SIGINT, SIGTERM)` e lo passa a `verify.Run` ed `execute` come contesto padre. Quando il contesto viene annullato, `Cancel` termina il gruppo; il comando interrotto risulta `ERROR` ("interrupted"), i comandi successivi non partono e i profili restanti risultano `NOT_RUN`.
+- Test:
+  - `TestInterruptKillsTheTreeAndStopsTheRun` (internal/verify): annullamento del contesto durante un comando che ha avviato un nipote. Il nipote viene terminato, il comando successivo non crea il proprio marker, il profilo seguente è `NOT_RUN` ed exit 1.
+  - `TestVerifySignalKillsTheCommandTree` (cmd/axiom, solo POSIX): un vero SIGTERM al processo durante `axiom verify` con `sh -c "sleep 60 & …; wait"`. Exit 1 e il `sleep` non sopravvive.
+- Mutazione: con `signal.NotifyContext` sostituito da un contesto senza segnali, il SIGTERM uccide il processo di test (`signal: terminated`) e il `sleep` sopravvive. Il test rileva la regressione.
+
+**P3 corretti:**
+- F7: `--profile` ripetuto ora esegue il profilo una sola volta; `--approve` elenca solo i profili con comandi.
+- F2, F3, F5, F6, F8: limiti e portata ora documentati nel contratto (confine di fiducia della git dir, portata dell'approvazione, file batch su Windows, casi `ERROR`, `setsid`, SIGKILL).
+
+**Follow-up:** F4 (`--approve --fingerprint` per legare l'approvazione all'impronta vista), elencato in docs/evidence/M3-VERIFY/followups.md.

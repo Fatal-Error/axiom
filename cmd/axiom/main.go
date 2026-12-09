@@ -1,15 +1,18 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"axiom/internal/doctor"
 	"axiom/internal/domain"
@@ -560,10 +563,20 @@ func cmdVerify(argv []string) int {
 			}
 			return exitError
 		}
-		printJSON(envelope{SchemaVersion: 1, Command: "verify", Data: map[string]interface{}{"approved": profiles}})
+		approved := []verify.Profile{} // commandless profiles have nothing to approve
+		for _, p := range profiles {
+			if len(p.Commands) > 0 {
+				approved = append(approved, p)
+			}
+		}
+		printJSON(envelope{SchemaVersion: 1, Command: "verify", Data: map[string]interface{}{"approved": approved}})
 		return exitOK
 	}
-	rep, err := verify.Run(top, profiles)
+	// Commands run in their own process group, out of reach of a terminal's
+	// Ctrl-C: on SIGINT/SIGTERM the context kills their tree before we exit.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	rep, err := verify.Run(ctx, top, profiles)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		if errors.Is(err, verify.ErrInput) {

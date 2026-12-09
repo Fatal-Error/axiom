@@ -195,13 +195,23 @@ I comandi personalizzati si dichiarano con tabelle `[[verify]]` (`stack`, `path`
 - Lo stdin è chiuso.
 - L'ambiente è minimo: passano solo PATH, HOME/USERPROFILE, TMP/TEMP/TMPDIR, LANG/LC_ALL e le variabili di sistema di Windows. Token e segreti dell'ambiente non passano.
 - Allo scadere del timeout viene terminato l'intero albero di processi: gruppo di processi su POSIX, `taskkill /T` su Windows.
+- Su SIGINT o SIGTERM ad axiom (Ctrl-C), axiom termina l'albero del comando in corso prima di uscire, perché su POSIX il comando è in un gruppo di processi proprio e il Ctrl-C del terminale non lo raggiunge. Il comando interrotto risulta `ERROR` ("interrupted"), i successivi non partono e i profili restanti risultano `NOT_RUN`.
+- Limiti:
+  - un SIGKILL ad axiom non può essere gestito;
+  - un discendente che esce dal gruppo (`setsid`) sfugge alla terminazione;
+  - su Windows i nipoti già orfani sfuggono a `taskkill /T`;
+  - su POSIX i processi lasciati in background da un comando che termina normalmente non vengono uccisi: dopo 5 s di pipe aperte il comando risulta `ERROR`.
+- "Senza shell" non vale per i file batch di Windows: `npm` corrisponde a `npm.cmd` e `vendor/bin/phpunit` a un `.bat`, eseguiti tramite cmd.exe, che interpreta `&`, `|` e `%VAR%` negli argomenti. Gli argv predefiniti sono costanti; quelli personalizzati vanno controllati prima di approvarli.
 - Il log completo di ogni comando è in `<git-common-dir>/axiom/verify/<timestamp>/`. Il report riporta le ultime 20 righe (`tail`).
 
 **Approvazione.**
 - Nessun comando viene eseguito senza l'approvazione esplicita della definizione esatta del profilo: `--approve` registra l'impronta SHA-256 di kind, path e comandi in `<git-common-dir>/axiom/verify-approvals.json`.
 - Il file è locale, fuori dall'albero e non versionato. Un repository clonato o importato quindi non porta approvazioni.
 - Qualsiasi modifica ai comandi invalida l'approvazione.
-- `--approve` non esegue nulla e stampa i comandi approvati.
+- `--approve` non esegue nulla e stampa i profili approvati, cioè solo quelli con comandi.
+- `--profile` ripetuto esegue il profilo una sola volta.
+- **Portata:** l'approvazione lega gli argv, non il codice che eseguono. Script di `package.json`, `vendor/bin/phpunit`, script locali e i test stessi possono cambiare con un pull senza una nuova approvazione, come avviene per qualsiasi esecuzione di test.
+- **Confine di fiducia:** le approvazioni valgono quanto la directory Git che le contiene. Un albero copiato o estratto da un archivio insieme ai propri metadati Git (non un `git clone`) può portare approvazioni precompilate. Un albero del genere può già eseguire codice con i normali comandi git tramite `.git/config`: va trattato come non fidato e inizializzato con un clone.
 - Un agente non approva profili di repository non fidati senza il proprietario.
 
 **Report.** `data.verify` contiene:
@@ -209,7 +219,7 @@ I comandi personalizzati si dichiarano con tabelle `[[verify]]` (`stack`, `path`
 - `summary` (comandi per stato, più `not_run_profiles`);
 - `log_dir`.
 
-Stati dei comandi: `PASS` (exit 0), `FAIL` (exit diverso da 0, riportato), `TIMEOUT` (`exit_code` null), `ERROR` (programma assente o directory non sicura). Un profilo non approvato o senza comandi è `NOT_RUN` e non avvia nulla. `NOT_RUN` non è mai `PASS`.
+Stati dei comandi: `PASS` (exit 0), `FAIL` (exit diverso da 0, riportato), `TIMEOUT` (`exit_code` null; anche un comando che termina esattamente alla scadenza), `ERROR` (programma assente, directory non sicura, interruzione, terminazione per segnale, output lasciato aperto da processi in background; `reason` lo descrive). Un profilo non approvato o senza comandi è `NOT_RUN` e non avvia nulla. `NOT_RUN` non è mai `PASS`.
 
 **Exit:**
 - 0: tutto `PASS`;

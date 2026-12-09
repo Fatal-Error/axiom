@@ -31,7 +31,7 @@ const (
 	StatusPass    = "PASS"
 	StatusFail    = "FAIL"
 	StatusTimeout = "TIMEOUT"
-	StatusError   = "ERROR"   // the command could not run (program missing, unsafe directory)
+	StatusError   = "ERROR"   // could not run or finish normally (program missing, unsafe directory, interrupted, killed by a signal, output left open)
 	StatusNotRun  = "NOT_RUN" // never PASS: not approved or nothing to run
 
 	DefaultTimeout = 600 // seconds
@@ -153,7 +153,12 @@ func Load(root string, ids []string) ([]Profile, error) {
 		byID[p.ID] = p
 	}
 	out := []Profile{}
+	picked := map[string]bool{}
 	for _, id := range ids {
+		if picked[id] {
+			continue // a profile runs once however often it is named
+		}
+		picked[id] = true
 		p, ok := byID[id]
 		if !ok {
 			return nil, fmt.Errorf("%w: unknown profile %q (declared: %s)", ErrInput, id, ids2(all))
@@ -268,8 +273,9 @@ func Approve(root string, profiles []Profile) error {
 }
 
 // Run executes every approved profile; unapproved or empty ones are NOT_RUN
-// and none of their commands is started.
-func Run(root string, profiles []Profile) (*Report, error) {
+// and none of their commands is started. Cancelling ctx (an interrupt) kills
+// the running command's process tree and starts nothing more.
+func Run(ctx context.Context, root string, profiles []Profile) (*Report, error) {
 	dir, err := axiomDir(root)
 	if err != nil {
 		return nil, err
@@ -284,6 +290,8 @@ func Run(root string, profiles []Profile) (*Report, error) {
 	for _, p := range profiles {
 		pr := ProfileReport{Profile: p, Approved: a.Profiles[p.ID] == p.Fingerprint, Results: []Result{}}
 		switch {
+		case ctx.Err() != nil:
+			pr.Status, pr.Reason = StatusNotRun, "interrupted before start"
 		case len(p.Commands) == 0:
 			pr.Status, pr.Reason = StatusNotRun, "no commands: declare [[verify]] entries for this profile"
 		case !pr.Approved:
@@ -301,12 +309,15 @@ func Run(root string, profiles []Profile) (*Report, error) {
 		pr.Status = StatusPass
 		wd, reason := workDir(root, p.Path)
 		for _, c := range p.Commands {
+			if ctx.Err() != nil {
+				break // interrupted: the remaining commands never start
+			}
 			n++
 			var r Result
 			if reason != "" {
 				r = Result{Command: c, Status: StatusError, Reason: reason}
 			} else {
-				r = execute(wd, c, filepath.Join(logDir, fmt.Sprintf("%02d-%s-%s.log", n, safe(p.ID), c.Name)))
+				r = execute(ctx, wd, c, filepath.Join(logDir, fmt.Sprintf("%02d-%s-%s.log", n, safe(p.ID), c.Name)))
 			}
 			rep.Summary[r.Status]++
 			if r.Status != StatusPass {
@@ -402,7 +413,7 @@ func (t *tail) lines() []string {
 	return ls
 }
 
-func execute(dir string, c Command, logPath string) Result {
+func execute(parent context.Context, dir string, c Command, logPath string) Result {
 	r := Result{Command: c, Log: logPath}
 	f, err := os.OpenFile(logPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -410,7 +421,7 @@ func execute(dir string, c Command, logPath string) Result {
 		return r
 	}
 	defer f.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(c.TimeoutSeconds)*time.Second)
+	ctx, cancel := context.WithTimeout(parent, time.Duration(c.TimeoutSeconds)*time.Second)
 	defer cancel()
 	t := &tail{}
 	cmd := exec.CommandContext(ctx, c.Argv[0], c.Argv[1:]...)
@@ -425,6 +436,8 @@ func execute(dir string, c Command, logPath string) Result {
 	r.Tail = t.lines()
 	var exitErr *exec.ExitError
 	switch {
+	case parent.Err() != nil:
+		r.Status, r.Reason = StatusError, "interrupted: process tree killed"
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		r.Status, r.Reason = StatusTimeout, fmt.Sprintf("killed (process tree) after %ds", c.TimeoutSeconds)
 	case err == nil:

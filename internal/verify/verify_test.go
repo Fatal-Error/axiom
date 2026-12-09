@@ -1,6 +1,7 @@
 package verify
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -98,7 +99,7 @@ func generic(t *testing.T, root string) []Profile {
 func TestNothingRunsWithoutApprovalOfTheExactProfile(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "marker")
 	root := repo(t, cmd("ok", 0, helper("pass", marker)...), cmd("bad", 0, helper("fail")...))
-	rep, err := Run(root, generic(t, root))
+	rep, err := Run(context.Background(), root, generic(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +113,7 @@ func TestNothingRunsWithoutApprovalOfTheExactProfile(t *testing.T) {
 	if err := Approve(root, generic(t, root)); err != nil {
 		t.Fatal(err)
 	}
-	rep, err = Run(root, generic(t, root))
+	rep, err = Run(context.Background(), root, generic(t, root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +134,7 @@ func TestNothingRunsWithoutApprovalOfTheExactProfile(t *testing.T) {
 
 	os.Remove(marker) // changing the definition voids the approval
 	writeConfig(t, root, cmd("ok", 0, helper("pass", marker, "x")...), cmd("bad", 0, helper("fail")...))
-	rep, _ = Run(root, generic(t, root))
+	rep, _ = Run(context.Background(), root, generic(t, root))
 	if rep.Profiles[0].Status != StatusNotRun || ExitCode(rep) != 3 {
 		t.Fatalf("a changed profile must need a new approval: %+v", rep.Profiles[0])
 	}
@@ -146,7 +147,7 @@ func TestOnlyPassIsPass(t *testing.T) {
 	root := repo(t, cmd("ok", 0, helper("pass", filepath.Join(t.TempDir(), "m"))...))
 	ps := generic(t, root)
 	Approve(root, ps)
-	rep, _ := Run(root, ps)
+	rep, _ := Run(context.Background(), root, ps)
 	if ExitCode(rep) != 0 || rep.Summary[StatusPass] != 1 {
 		t.Fatalf("all PASS must exit 0: %+v", rep.Summary)
 	}
@@ -154,7 +155,7 @@ func TestOnlyPassIsPass(t *testing.T) {
 		t.Fatal("nothing selected must not be PASS")
 	}
 	all, _ := Load(root, nil) // the go profile is not approved
-	rep, _ = Run(root, all)
+	rep, _ = Run(context.Background(), root, all)
 	if ExitCode(rep) != 3 || rep.Summary["not_run_profiles"] != 1 {
 		t.Fatalf("PASS plus NOT_RUN must not be PASS: %+v", rep.Summary)
 	}
@@ -166,7 +167,7 @@ func TestTimeoutKillsTheProcessTree(t *testing.T) {
 	ps := generic(t, root)
 	Approve(root, ps)
 	start := time.Now()
-	rep, err := Run(root, ps)
+	rep, err := Run(context.Background(), root, ps)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +193,7 @@ func TestMinimalEnvironmentAndMissingProgram(t *testing.T) {
 	root := repo(t, cmd("env", 0, helper("env")...), cmd("missing", 0, "axiom-no-such-program-xyz"))
 	ps := generic(t, root)
 	Approve(root, ps)
-	rep, _ := Run(root, ps)
+	rep, _ := Run(context.Background(), root, ps)
 	env, missing := rep.Profiles[0].Results[0], rep.Profiles[0].Results[1]
 	log, _ := os.ReadFile(env.Log)
 	if env.Status != StatusPass || strings.Contains(string(log), "s3cret") || !strings.Contains(strings.ToUpper(string(log)), "PATH=") {
@@ -213,7 +214,7 @@ func TestProfilesResolution(t *testing.T) {
 		strings.Join(all[1].Commands[1].Argv, " ") != "go test ./..." || all[1].Commands[1].TimeoutSeconds != DefaultTimeout {
 		t.Fatalf("profiles: %+v", all)
 	}
-	rep, _ := Run(root, all)
+	rep, _ := Run(context.Background(), root, all)
 	if rep.Profiles[0].Status != StatusNotRun || !strings.Contains(rep.Profiles[0].Reason, "no commands") {
 		t.Fatalf("generic without commands: %+v", rep.Profiles[0])
 	}
@@ -227,7 +228,7 @@ func TestProfilesResolution(t *testing.T) {
 	dir, _ := axiomDir(root)
 	os.MkdirAll(dir, 0o755)
 	os.WriteFile(filepath.Join(dir, "verify-approvals.json"), []byte(`{"schema_version":1,"profiles":{},"all":true}`), 0o644)
-	if _, err := Run(root, all); !errors.Is(err, ErrInput) {
+	if _, err := Run(context.Background(), root, all); !errors.Is(err, ErrInput) {
 		t.Fatalf("unknown approvals field must be refused: %v", err)
 	}
 }
@@ -245,8 +246,52 @@ func TestProfileDirectoryMustStayInside(t *testing.T) {
 	os.WriteFile(filepath.Join(root, ".axiom", "config.toml"), []byte(c.RenderTOML()), 0o644)
 	ps, _ := Load(root, nil)
 	Approve(root, ps)
-	rep, _ := Run(root, ps)
+	rep, _ := Run(context.Background(), root, ps)
 	if r := rep.Profiles[0].Results[0]; r.Status != StatusError || !strings.Contains(r.Reason, "leaves the repository") {
 		t.Fatalf("symlinked profile directory: %+v", r)
+	}
+}
+
+// F1 (AXI-015 round 1): an interrupt kills the running tree and starts nothing more.
+func TestInterruptKillsTheTreeAndStopsTheRun(t *testing.T) {
+	pidFile, marker := filepath.Join(t.TempDir(), "pid"), filepath.Join(t.TempDir(), "marker")
+	root := repo(t, cmd("hang", 60, helper("tree", pidFile)...), cmd("after", 0, helper("pass", marker)...))
+	ps := generic(t, root)
+	Approve(root, ps)
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		for i := 0; i < 200; i++ {
+			if _, err := os.Stat(pidFile); err == nil {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		cancel()
+	}()
+	start := time.Now()
+	rep, err := Run(ctx, root, append(ps, ps...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if time.Since(start) > 20*time.Second || ExitCode(rep) != 1 {
+		t.Fatalf("interrupt: exit %d after %v", ExitCode(rep), time.Since(start))
+	}
+	p := rep.Profiles[0]
+	if len(p.Results) != 1 || p.Results[0].Status != StatusError || !strings.Contains(p.Results[0].Reason, "interrupted") {
+		t.Fatalf("interrupted command: %+v", p.Results)
+	}
+	if rep.Profiles[1].Status != StatusNotRun {
+		t.Fatalf("a profile after the interrupt must not start: %+v", rep.Profiles[1])
+	}
+	if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("a command started after the interrupt")
+	}
+	raw, _ := os.ReadFile(pidFile)
+	pid, _ := strconv.Atoi(string(raw))
+	for i := 0; alive(pid); i++ {
+		if i > 50 {
+			t.Fatalf("grandchild %d survived the interrupt", pid)
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }
