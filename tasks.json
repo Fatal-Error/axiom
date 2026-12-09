@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 130,
+  "revision": 131,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -1042,7 +1042,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M3-VERIFY",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -1066,8 +1066,16 @@
       "head_sha": "d0443edb182e028cdb7a22c2ddc6ae17894a9b16",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T16:27:44Z",
-      "updated_at": "2026-12-09T16:32:19Z",
-      "review": null,
+      "updated_at": "2026-12-09T16:37:45Z",
+      "review": {
+        "type": "block",
+        "block": "M3-VERIFY",
+        "reviewer": "standard-reviewer-m3-verify-2",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "d0443edb182e028cdb7a22c2ddc6ae17894a9b16",
+        "summary": "F1 P2: unmerged_branches include la voce di HEAD staccato (git branch --no-merged). F2 P2: contratto dice exit 1 con tasks.json non valido, handoff esce 0 se si carica ma non valida. P3: evidence accetta symlink e non controlla l'allineamento di batch-check, manifest segue symlink, argv[0] assoluto, revision 0 in doctor, commento GitCmd.",
+        "reviewed_at": "2026-12-09T16:37:45Z"
+      },
       "blocker": null
     },
     {
