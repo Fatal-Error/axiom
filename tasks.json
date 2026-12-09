@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 154,
+  "revision": 155,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "681a229456dc560b57908808447c4458e8f100b3fe2adb797712357758940cd3",
   "state_owner": "coordinator",
@@ -1609,8 +1609,16 @@
       "head_sha": "0914b0b8e7d0a5b3eb8d3cae20c1c860e99f1541",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T18:20:29Z",
-      "updated_at": "2026-12-09T18:42:32Z",
-      "review": null,
+      "updated_at": "2026-12-09T18:45:10Z",
+      "review": {
+        "type": "deep",
+        "block": "M6-MICRO",
+        "reviewer": "independent-deep-reviewer-r2",
+        "result": "APPROVED",
+        "head_sha": "0914b0b8e7d0a5b3eb8d3cae20c1c860e99f1541",
+        "summary": "P1 round 1 corretto e completo, regressione verificata; nessun P0/P1/P2 bloccante; 2 P3 in follow-up",
+        "reviewed_at": "2026-12-09T18:45:10Z"
+      },
       "blocker": null
     },
     {
