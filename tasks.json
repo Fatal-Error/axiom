@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 149,
+  "revision": 150,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "681a229456dc560b57908808447c4458e8f100b3fe2adb797712357758940cd3",
   "state_owner": "coordinator",
@@ -1617,7 +1617,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Persistenza atomica e rollback: integrità dei dati",
       "review_block": "M6-WIN",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 1,
       "evidence": [
         {
@@ -1633,9 +1633,9 @@
       "worktree": null,
       "base_sha": "afdbb8ba2bc97fb6e5f4f71bd8e67483f083d495",
       "head_sha": "e6b14e9f672b8017a0569490946c320314c115c4",
-      "integrated_sha": null,
+      "integrated_sha": "05dc31e960b2c728721fc0c5a4b0d377dcc39f67",
       "claimed_at": "2026-12-09T18:14:35Z",
-      "updated_at": "2026-12-09T18:20:20Z",
+      "updated_at": "2026-12-09T18:20:21Z",
       "review": {
         "type": "deep",
         "block": "M6-WIN",
