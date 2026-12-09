@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 123,
+  "revision": 124,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -899,7 +899,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M3-IMPORT",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 2,
       "evidence": [
         {
@@ -921,9 +921,9 @@
       "worktree": null,
       "base_sha": "cef8ed1c793bc62126c8d094142e84bd40e761ef",
       "head_sha": "6cc9a942bddbae3cf732072ccaa1d3994dd7a87b",
-      "integrated_sha": null,
+      "integrated_sha": "ccb5bde0ebc52e27a66c32fd7d3722f82889367e",
       "claimed_at": "2026-12-09T16:08:50Z",
-      "updated_at": "2026-12-09T16:19:41Z",
+      "updated_at": "2026-12-09T16:20:25Z",
       "review": {
         "type": "deep",
         "block": "M3-IMPORT",
