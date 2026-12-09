@@ -41,7 +41,42 @@ L'handoff non è salvato e non scrive HANDOFF.md, DECISIONS.md o PROGRESS.md, ch
 
 ## Comandi eseguiti (Linux, Go 1.27.4)
 
-`gofmt -l`, `go vet ./...` (anche con `GOOS=windows` e `GOOS=darwin`), `go test -race -count=1 ./...`, `scripts/verify.py`, `tests/test_dist.py`, `tests/test_init_gate.py`, `tests/import_trial.py`. Gli esiti sono nel commit di submit.
+`gofmt -l`, `go vet ./...` (anche con `GOOS=windows` e `GOOS=darwin`), `go test -race -count=1 ./...`, `scripts/verify.py`, `tests/test_dist.py`, `tests/test_init_gate.py`, `tests/import_trial.py`.
+
+**Esiti originali.** Le suite sono state eseguite dal coordinatore a ogni head inviato (d0443ed, 037b776), ma i loro esiti **non sono stati registrati** in questo file: la frase precedente, "Gli esiti sono nel commit di submit", era falsa, perché i commit di submit contengono solo `tasks.json` (finding E1). Quegli esiti non vengono ricostruiti a posteriori.
+
+**Riesecuzioni del 2026-12-09 (round 3).** Sono nuove esecuzioni, distinte da quelle originali. Ciascuna gira in un worktree Git pulito e staccato all'head indicato, con Linux e Go 1.27.4 locale; lo script è descritto qui sotto.
+
+Head `037b776`, 2026-12-09T16:50:22Z (head del codice inviato nel round 1, revisionato nel round 2):
+
+| Comando | Exit | Ultima riga |
+|---|---|---|
+| `gofmt -l cmd internal templates` | 0 | (nessun output) |
+| `go vet ./...` | 0 | (nessun output) |
+| `GOOS=windows go vet ./...` | 0 | (nessun output) |
+| `GOOS=darwin go vet ./...` | 0 | (nessun output) |
+| `go test -race -count=1 ./...` | 0 | 9 pacchetti ok |
+| `python3 scripts/verify.py` | 0 | 2/2 PASS; Go/native Windows checks not included |
+| `python3 tests/test_dist.py` | 0 | OK |
+| `python3 tests/test_init_gate.py` | 0 | OK |
+| `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json` | 0 | PASS: 0 failed checks |
+
+Head `ebb9719`, 2026-12-09T16:51:05Z (head del codice del round 3: il codice di AXI-016 è invariato, cambia solo `internal/verify`):
+
+| Comando | Exit | Ultima riga |
+|---|---|---|
+| `gofmt -l cmd internal templates` | 0 | (nessun output) |
+| `go vet ./...` | 0 | (nessun output) |
+| `GOOS=windows go vet ./...` | 0 | (nessun output) |
+| `GOOS=darwin go vet ./...` | 0 | (nessun output) |
+| `go test -race -count=1 ./...` | 0 | 9 pacchetti ok |
+| `python3 scripts/verify.py` | 0 | 2/2 PASS; Go/native Windows checks not included |
+| `python3 tests/test_dist.py` | 0 | OK |
+| `python3 tests/test_init_gate.py` | 0 | OK |
+| `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json` | 0 | PASS: 0 failed checks |
+
+Lo script esegue ogni comando nell'ordine indicato e riporta exit code e ultima riga non vuota dell'output. Native Windows e macOS: non eseguiti.
+
 
 ## Limiti
 
@@ -69,3 +104,11 @@ L'handoff non è salvato e non scrive HANDOFF.md, DECISIONS.md o PROGRESS.md, ch
 - il commento di `store.GitCmd` è ricollocato.
 
 **Follow-up** in docs/evidence/M3-VERIFY/followups.md: evidenze symlink e percorsi non normalizzati, manifest che segue i symlink, `revision` nell'envelope di doctor, partial clone.
+
+## Round 2 (standard-reviewer-m3-verify-4, 037b776): CHANGES_REQUESTED, esito arrivato dopo il blocco; round 3 autorizzato dal proprietario
+
+F1 e F2 confermati corretti, con le mutazioni rilevate.
+
+**E1 — P2 bloccante: corretto.** La frase falsa "Gli esiti sono nel commit di submit" è stata sostituita con la dichiarazione che gli esiti originali non erano registrati e con le tabelle delle riesecuzioni a 037b776 ed ebb9719 (sezione "Comandi eseguiti").
+
+Nessuna modifica al codice di AXI-016 nel round 3. Il P3 sulla formulazione "JSON o schema" e il P3 sul `head_sha` restano follow-up (scope congelato).

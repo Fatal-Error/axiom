@@ -43,7 +43,28 @@ Controlli di mutazione:
 
 ## Comandi eseguiti (Linux, Go 1.27.4)
 
-`gofmt -l`, `go vet ./...` (anche con `GOOS=windows`), `go test -race -count=1 ./...`, `scripts/verify.py`, `tests/test_dist.py`, `tests/test_init_gate.py`. Gli esiti sono nel commit di submit.
+`gofmt -l`, `go vet ./...` (anche con `GOOS=windows`), `go test -race -count=1 ./...`, `scripts/verify.py`, `tests/test_dist.py`, `tests/test_init_gate.py`.
+
+**Esiti originali.** Le suite sono state eseguite dal coordinatore a ogni head inviato (aa157a1, 6750756), ma i loro esiti **non sono stati registrati** in questo file: la frase precedente, "Gli esiti sono nel commit di submit", era falsa, perché i commit di submit contengono solo `tasks.json` (finding E1). Quegli esiti non vengono ricostruiti a posteriori.
+
+**Riesecuzioni del 2026-12-09 (round 3).** Sono nuove esecuzioni, distinte da quelle originali. Ciascuna gira in un worktree Git pulito e staccato all'head indicato, con Linux e Go 1.27.4 locale; lo script è descritto qui sotto.
+
+Head `ebb9719`, 2026-12-09T16:51:05Z (head del codice del round 3, che contiene la correzione di N1):
+
+| Comando | Exit | Ultima riga |
+|---|---|---|
+| `gofmt -l cmd internal templates` | 0 | (nessun output) |
+| `go vet ./...` | 0 | (nessun output) |
+| `GOOS=windows go vet ./...` | 0 | (nessun output) |
+| `GOOS=darwin go vet ./...` | 0 | (nessun output) |
+| `go test -race -count=1 ./...` | 0 | 9 pacchetti ok |
+| `python3 scripts/verify.py` | 0 | 2/2 PASS; Go/native Windows checks not included |
+| `python3 tests/test_dist.py` | 0 | OK |
+| `python3 tests/test_init_gate.py` | 0 | OK |
+| `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json` | 0 | PASS: 0 failed checks |
+
+Lo script esegue ogni comando nell'ordine indicato e riporta exit code e ultima riga non vuota dell'output. Native Windows e macOS: non eseguiti.
+
 
 ## Limiti e verifiche non eseguite
 
@@ -67,3 +88,15 @@ Controlli di mutazione:
 - F2, F3, F5, F6, F8: limiti e portata ora documentati nel contratto (confine di fiducia della git dir, portata dell'approvazione, file batch su Windows, casi `ERROR`, `setsid`, SIGKILL).
 
 **Follow-up:** F4 (`--approve --fingerprint` per legare l'approvazione all'impronta vista), elencato in docs/evidence/M3-VERIFY/followups.md.
+
+## Round 2 (standard-reviewer-m3-verify-3, 6750756): CHANGES_REQUESTED → BLOCKED per D007; round 3 autorizzato dal proprietario
+
+**N1 — P2 bloccante: corretto a ebb9719.**
+- Problema: un'interruzione che arrivava tra due comandi dello stesso profilo, o prima del primo, lasciava il profilo `PASS` con exit 0 e i comandi non avviati non contati.
+- Correzione: dopo il ciclo, i comandi non avviati sono contati in `summary.not_started`, il profilo diventa `FAIL` ("interrupted: N of M commands not started") e `ExitCode` restituisce 1. Il contratto è aggiornato.
+- Test: `TestInterruptBetweenCommandsIsNeverPass` usa un contesto che segnala l'annullamento dalla N-esima chiamata a `Err()` e copre entrambe le finestre: prima del primo comando e tra il primo e il secondo. Il comando successivo non crea il proprio marker.
+- Mutazione: senza il conteggio dei comandi non avviati il test fallisce ("interrupt at check 2: status PASS exit 3").
+
+**E1 — P2 bloccante: corretto.** La frase falsa sugli esiti è stata sostituita con la tabella delle riesecuzioni (sezione "Comandi eseguiti").
+
+N2 (P3, possibile test intermittente) non è stato corretto: lo scope del round 3 è limitato ai finding bloccanti. Resta in docs/evidence/M3-VERIFY/followups.md.
