@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"syscall"
+	"unsafe"
 )
 
 var (
@@ -38,7 +39,10 @@ func lockFile(h *os.File) error {
 	if _, err := h.Seek(0, 0); err != nil {
 		return fmt.Errorf("seek lock file: %w", err)
 	}
-	r, _, err := lockFileEx.Call(h.Fd(), uintptr(lockFlags), 0, 1, 0, 0)
+	// lpOverlapped is mandatory: it carries the lock offset (0). A NULL pointer made
+	// LockFileEx read address 0x10 and crash (AXI-005 native failure, D008).
+	ol := new(syscall.Overlapped)
+	r, _, err := lockFileEx.Call(h.Fd(), uintptr(lockFlags), 0, 1, 0, uintptr(unsafe.Pointer(ol)))
 	if r == 0 {
 		return fmt.Errorf("another writer holds the lock or locking failed: %w", err)
 	}
@@ -49,7 +53,8 @@ func unlockFile(h *os.File) error {
 	if _, err := h.Seek(0, 0); err != nil {
 		return fmt.Errorf("seek lock file: %w", err)
 	}
-	r, _, err := unlockFileEx.Call(h.Fd(), 0, 1, 0, 0)
+	ol := new(syscall.Overlapped) // same region as lockFile: offset 0, one byte
+	r, _, err := unlockFileEx.Call(h.Fd(), 0, 1, 0, uintptr(unsafe.Pointer(ol)))
 	if r == 0 {
 		return fmt.Errorf("unlock: %w", err)
 	}

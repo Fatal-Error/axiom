@@ -102,3 +102,30 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - `axiom detect` e `axiom init --plan|--apply` su main (728893a). Review DEEP: AXI-010 APPROVED; AXI-011 round 1 CHANGES_REQUESTED (P2-1 render non deterministico) → corretto → round 2 APPROVED. Follow-up I1–I8 in docs/evidence/M2-INIT/followups.md.
 - Incidente: il reviewer del round 2 ha eseguito `init --apply` nella radice del repository (solo file nuovi, nessun file esistente modificato); file spostati in scratchpad, stato verificato identico.
 - AXI-012 (branch `axiom/m2-dist`): build e installer pronti e testati su Linux; smoke nativa Windows (`install.ps1`) e macOS richiede il proprietario (procedura in docs/evidence/AXI-012/dist-evidence.md). Nessun push.
+
+## 2026-12-08 — AXI-012 e AXI-024 bloccati sulle macchine native del proprietario
+
+- Allineamento del tracker: claim e block di AXI-012 (rev 91–92) e l'handoff precedente erano solo su `axiom/m2-dist`; riportati su main con cherry-pick (solo tasks.json/docs, nessuna riscrittura). Regola: le scritture del tracker di un task bloccato vanno portate su main prima di cambiare branch. Alla ripresa di AXI-012 portare su `axiom/m2-dist` lo stato di main (in caso di conflitto su tasks.json vale quello di main).
+- AXI-012: distribuzione `dist/axiom-73882c7f00d2` (ignorata da Git), procedura in docs/evidence/AXI-012/dist-evidence.md.
+- AXI-024 (branch `axiom/m3-compat`): causa del crash Windows trovata (OVERLAPPED nullo) e corretta; pacchetti in `.build/native-validation/18243be40a6f/` (ignorata da Git), procedura in docs/evidence/AXI-024/native-validation.md.
+- Nessun altro task ready. Nessun push.
+
+## 2026-12-08 — Pacchetto di validazione Windows (AXI-012, AXI-024)
+
+- Pacchetto unico, ignorato da Git: `.build/windows-validation/axiom-windows-validation-20261208.zip`. SHA-256 `1e9629de38678a9d4ada8a967d3d51f1e4904baf44073724c1af586803b3a10b`, scritto anche nel `.zip.sha256` accanto. Contenuto:
+  - bundle Git con `main`, `axiom/m2-dist` e `axiom/m3-compat`;
+  - distribuzione 73882c7, ricostruita da un checkout pulito, con binari identici all'originale;
+  - test nativi a 18243be per windows-amd64 e windows-arm64;
+  - documenti di evidenza;
+  - `WINDOWS-VALIDATION.md`, prompt per un agente Windows, con gli helper in `tools/winval.ps1`;
+  - `SHA256SUMS`.
+- L'agente Windows restituisce `axiom-windows-evidence-<UTC>.zip` e il relativo `.sha256`. Dentro ci sono `summary.json` (stati PASS/PARTIAL/FAIL/BLOCKED per ogni controllo e per ogni task), `commands.log`, i risultati del runner e i file `steps/`.
+- Alla ripresa:
+  - verificare lo SHA-256 dello zip;
+  - estrarlo con `python3 -I` in una cartella nuova;
+  - registrare l'evidenza nei documenti dei task;
+  - fare unblock, poi claim;
+  - per AXI-012, portare lo stato di main su `axiom/m2-dist`.
+- macOS resta BLOCKED per entrambi i task (nessuna macchina). Nessun task è stato chiuso.
+- Helper e prompt hanno avuto 3 round di review indipendente (P0/P1 corretti). Nessuno ha potuto eseguirli: qui non c'è PowerShell.
+- Follow-up P3: i binari di test di `tests/native_package.py` non sono riproducibili, perché manca `-trimpath` e la build avviene in una directory temporanea. La provenienza è garantita dalla costruzione e dal `manifest.json`, non da una ricostruzione.

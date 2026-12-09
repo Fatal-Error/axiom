@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -71,9 +72,7 @@ func TestDetectPolyglotMonorepo(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "linked"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(filepath.Join(root, "go.mod"), filepath.Join(root, "linked", "go.mod")); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOrSkip(t, filepath.Join(root, "go.mod"), filepath.Join(root, "linked", "go.mod"))
 	commit(t, root)
 	d, err := Detect(filepath.Join(root, "services")) // any directory inside the repository
 	if err != nil {
@@ -173,6 +172,9 @@ func TestDetectIntegrationBranchAmbiguities(t *testing.T) {
 func TestDetectReadsNoContentAndRunsNoCode(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root bypasses file permissions: unreadable files would prove nothing")
+	}
+	if runtime.GOOS == "windows" {
+		t.Skip("relies on POSIX permissions (chmod 0) and a POSIX sh hook path")
 	}
 	root := newRepo(t, "main")
 	sentinel := filepath.Join(t.TempDir(), "executed")

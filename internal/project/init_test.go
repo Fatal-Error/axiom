@@ -260,28 +260,20 @@ func TestInitRefusesSymlinksAndUnsafePaths(t *testing.T) {
 	write(t, outside, "victim.md", "outside\n")
 	cases := map[string]func(root string){
 		"file symlink": func(root string) {
-			if err := os.Symlink(filepath.Join(outside, "victim.md"), filepath.Join(root, "AGENTS.md")); err != nil {
-				t.Fatal(err)
-			}
+			symlinkOrSkip(t, filepath.Join(outside, "victim.md"), filepath.Join(root, "AGENTS.md"))
 		},
 		"parent symlink": func(root string) {
-			if err := os.Symlink(outside, filepath.Join(root, "docs")); err != nil {
-				t.Fatal(err)
-			}
+			symlinkOrSkip(t, outside, filepath.Join(root, "docs"))
 		},
 		"axiom dir symlink": func(root string) {
-			if err := os.Symlink(outside, filepath.Join(root, ".axiom")); err != nil {
-				t.Fatal(err)
-			}
+			symlinkOrSkip(t, outside, filepath.Join(root, ".axiom"))
 		},
 		"proposal dir symlink": func(root string) {
 			write(t, root, "AGENTS.md", "# ours\n")
 			if err := os.MkdirAll(filepath.Join(root, ".axiom"), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.Symlink(outside, filepath.Join(root, ".axiom", "proposals")); err != nil {
-				t.Fatal(err)
-			}
+			symlinkOrSkip(t, outside, filepath.Join(root, ".axiom", "proposals"))
 		},
 		"directory in place of a file": func(root string) {
 			if err := os.MkdirAll(filepath.Join(root, "docs", "TASKS.md"), 0o755); err != nil {
@@ -436,5 +428,14 @@ func TestInitPlanReportsDiscoveryAmbiguities(t *testing.T) {
 	p := plan(t, root, InitOptions{})
 	if !contains(p.Ambiguities, "several stacks in .: go, node") {
 		t.Fatalf("plan ambiguities: %v", p.Ambiguities)
+	}
+}
+
+// symlinkOrSkip creates a symlink or skips the test where symlinks need a
+// privilege the user lacks (Windows without Developer Mode).
+func symlinkOrSkip(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
 	}
 }

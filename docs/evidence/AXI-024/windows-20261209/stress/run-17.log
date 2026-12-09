@@ -1,0 +1,9 @@
+=== RUN   TestMultiProcessLockContention
+    lock_test.go:177: workers: 1 success, 5 lock-contention, 0 other
+--- PASS: TestMultiProcessLockContention (0.30s)
+=== RUN   TestCASRejectsStaleRevision
+--- PASS: TestCASRejectsStaleRevision (0.15s)
+=== RUN   TestSecondAcquireIsRefusedInProcess
+--- PASS: TestSecondAcquireIsRefusedInProcess (0.19s)
+PASS
+

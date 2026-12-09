@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 92,
+  "revision": 101,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -1225,20 +1225,53 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M3-COMPAT",
-      "status": "TODO",
-      "attempt": 0,
-      "evidence": [],
-      "owner": null,
-      "claim_id": null,
-      "branch": null,
+      "status": "DONE",
+      "attempt": 2,
+      "evidence": [
+        {
+          "acceptance_id": "AXI-024-AC01",
+          "artifact": "docs/evidence/AXI-024/native-validation.md",
+          "result": "PASS",
+          "head_sha": "7e557e8c2b2abdad4b693932f3076adf6f678f7d"
+        },
+        {
+          "acceptance_id": "AXI-024-AC02",
+          "artifact": "docs/evidence/AXI-024/native-validation.md",
+          "result": "PASS",
+          "head_sha": "7e557e8c2b2abdad4b693932f3076adf6f678f7d"
+        }
+      ],
+      "owner": "coordinator",
+      "claim_id": "960946d2-7351-46e1-8042-1467618938ce",
+      "branch": "axiom/m3-compat",
       "worktree": null,
-      "base_sha": null,
-      "head_sha": null,
-      "integrated_sha": null,
-      "claimed_at": null,
-      "updated_at": null,
-      "review": null,
-      "blocker": null
+      "base_sha": "cdbfea5d49eafa97d4dc1de6125120e32affd0be",
+      "head_sha": "7e557e8c2b2abdad4b693932f3076adf6f678f7d",
+      "integrated_sha": "296ca7bad2d614686bf42857af576fb1ad8b12f7",
+      "claimed_at": "2026-12-09T14:40:00Z",
+      "updated_at": "2026-12-09T14:50:06Z",
+      "review": {
+        "type": "deep",
+        "block": "M3-COMPAT",
+        "reviewer": "deep-reviewer-axi024-2",
+        "result": "APPROVED",
+        "head_sha": "7e557e8c2b2abdad4b693932f3076adf6f678f7d",
+        "summary": "Round 2: P1 risolto (56 file verbatim, log inclusi, esclusioni accurate). Lock Windows corretto; evidenza nativa a 18243be conferma AC01 (store 8/8 senza skip, contesa 1/5/0, stress 20/20, nessun crash; runner PARTIAL preservato, unico skip POSIX); codice invariato 18243be..head; AC02 macOS BLOCKED esplicito. P2 non bloccante: registrazione evidenze AXI-012 sul branch di AXI-012 ancora da fare. P3: testo 'Modalità sviluppatore tutto PASS' superato; winval.ps1/manifest non nello zip; label errori lock, corsa creazione lock, variante Windows del test detect.",
+        "reviewed_at": "2026-12-09T14:49:25Z"
+      },
+      "blocker": null,
+      "previous_attempts": [
+        {
+          "attempt": 1,
+          "claim_id": "6358d60f-db10-4026-99f4-6bb8bb89308d",
+          "status": "BLOCKED",
+          "head_sha": null,
+          "review": null,
+          "evidence": [],
+          "reason": "Decisione del proprietario (2026-12-09): risultato Windows PARTIAL accettato (unico skip POSIX non applicabile); macOS resta BLOCKED, ammesso da AC02. Evidenza nativa Windows axiom-windows-evidence-20261209T141652Z.zip (SHA-256 7663a65a…) al commit 18243be.",
+          "at": "2026-12-09T14:39:59Z"
+        }
+      ]
     },
     {
       "id": "AXI-025",

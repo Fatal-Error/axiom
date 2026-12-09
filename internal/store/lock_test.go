@@ -80,13 +80,21 @@ func newTestRepo(t *testing.T) string {
 
 func str(s string) *string { return &s }
 
+// lockBusyExit is the worker exit code for "lock held by another writer". It must
+// differ from 2, which the Go runtime also uses for panics and native exceptions
+// (the AXI-005 Windows crash was miscounted as contention that way).
+const lockBusyExit = 10
+
 // lockWorker is the child-process entry point for multi-process tests.
 func lockWorker() {
 	root := os.Getenv("AXIOM_LOCK_WORKER_ROOT")
 	lock, err := AcquireLock(root)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "lock:", err)
-		os.Exit(2)
+		if strings.Contains(err.Error(), "another writer holds the lock") {
+			os.Exit(lockBusyExit)
+		}
+		os.Exit(4)
 	}
 	defer lock.Release()
 	// Hold the lock briefly so concurrent workers genuinely contend.
@@ -111,7 +119,10 @@ func TestMultiProcessLockContention(t *testing.T) {
 	}
 	root := newTestRepo(t)
 	const workers = 6
-	type result struct{ code int }
+	type result struct {
+		code   int
+		stderr string
+	}
 	results := make(chan result, workers)
 	var wg sync.WaitGroup
 	for i := 0; i < workers; i++ {
@@ -120,6 +131,8 @@ func TestMultiProcessLockContention(t *testing.T) {
 			defer wg.Done()
 			cmd := exec.Command(os.Args[0], "-test.run=TestMultiProcessLockContention", "-test.v")
 			cmd.Env = append(os.Environ(), "AXIOM_LOCK_WORKER=1", "AXIOM_LOCK_WORKER_ROOT="+root)
+			var stderr strings.Builder
+			cmd.Stderr = &stderr
 			err := cmd.Run()
 			code := 0
 			if err != nil {
@@ -129,7 +142,7 @@ func TestMultiProcessLockContention(t *testing.T) {
 					code = -1
 				}
 			}
-			results <- result{code}
+			results <- result{code, stderr.String()}
 		}()
 	}
 	wg.Wait()
@@ -139,10 +152,11 @@ func TestMultiProcessLockContention(t *testing.T) {
 		switch r.code {
 		case 0:
 			success++
-		case 2:
+		case lockBusyExit:
 			lockFail++
 		default:
 			other++
+			t.Logf("worker exit %d, stderr:\n%s", r.code, r.stderr)
 		}
 	}
 	if other > 0 {
@@ -348,5 +362,29 @@ func TestWorktreeRefusalSurvivesGitEnvLeak(t *testing.T) {
 	_, err = AcquireLock(wt)
 	if err == nil || !strings.Contains(err.Error(), "primary checkout") {
 		t.Fatalf("worktree must be refused even with GIT_DIR leaked, got %v", err)
+	}
+}
+
+// TestSecondAcquireIsRefusedInProcess exercises the busy path natively without
+// symlinks or child processes: a second handle on the lock must be refused with
+// the contention message, and the lock must be free again after Release.
+func TestSecondAcquireIsRefusedInProcess(t *testing.T) {
+	root := newTestRepo(t)
+	first, err := AcquireLock(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := AcquireLock(root); err == nil || !strings.Contains(err.Error(), "another writer holds the lock") {
+		t.Fatalf("second writer: want contention error, got %v", err)
+	}
+	if err := first.Release(); err != nil {
+		t.Fatal(err)
+	}
+	again, err := AcquireLock(root)
+	if err != nil {
+		t.Fatalf("lock must be free after release: %v", err)
+	}
+	if err := again.Release(); err != nil {
+		t.Fatal(err)
 	}
 }

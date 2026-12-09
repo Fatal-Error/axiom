@@ -1,0 +1,14 @@
+[
+    {
+        "Test":  "TestMultiProcessLockContention",
+        "Passed":  true
+    },
+    {
+        "Test":  "TestCASRejectsStaleRevision",
+        "Passed":  true
+    },
+    {
+        "Test":  "TestSecondAcquireIsRefusedInProcess",
+        "Passed":  true
+    }
+]

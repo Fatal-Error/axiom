@@ -190,9 +190,7 @@ func TestSubmitRejectsInvalidEvidenceAndHeads(t *testing.T) {
 	outsideDir := t.TempDir()
 	outside := filepath.Join(outsideDir, "outside.md")
 	writeFile(t, outsideDir, "outside.md", "x")
-	if err := os.Symlink(outside, filepath.Join(root, "link.md")); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOrSkip(t, outside, filepath.Join(root, "link.md"))
 	cases := []struct {
 		name  string
 		claim string
@@ -229,9 +227,7 @@ func TestSubmitRejectsInvalidEvidenceAndHeads(t *testing.T) {
 	}
 	// A symlink committed at the head is refused even when the work tree holds a
 	// regular file at that path: only the committed blob counts.
-	if err := os.Symlink(outside, filepath.Join(root, "docs/evidence/link.md")); err != nil {
-		t.Fatal(err)
-	}
+	symlinkOrSkip(t, outside, filepath.Join(root, "docs/evidence/link.md"))
 	gitRun(t, root, "add", "docs/evidence/link.md")
 	gitRun(t, root, "commit", "-q", "-m", "symlink evidence")
 	symHead := gitRun(t, root, "rev-parse", "HEAD")
@@ -424,5 +420,14 @@ func TestGateRequiresCompleteMilestone(t *testing.T) {
 	wantKind(t, err, KindGate, "gate with unfinished milestone")
 	if !strings.Contains(err.Error(), "AXI-003") {
 		t.Fatalf("gate refusal must name the unfinished task: %v", err)
+	}
+}
+
+// symlinkOrSkip creates a symlink or skips the test where symlinks need a
+// privilege the user lacks (Windows without Developer Mode).
+func symlinkOrSkip(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
 	}
 }

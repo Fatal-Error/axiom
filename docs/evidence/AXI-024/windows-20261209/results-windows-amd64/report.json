@@ -1,0 +1,56 @@
+{
+    "task":  "AXI-024",
+    "source_commit":  "18243be40a6f4b85c8714aedcf599f56ee2e8518",
+    "os":  "Windows Microsoft Windows NT 10.0.26300.0 AMD64",
+    "powershell":  "5.1.26100.10068",
+    "git":  "git version 2.54.0.windows.1",
+    "generated_at":  "2026-12-09T14:05:57.5854325Z",
+    "overall":  "PARTIAL",
+    "totals":  {
+                   "pass":  67,
+                   "fail":  0,
+                   "skip":  1
+               },
+    "packages":  [
+                     {
+                         "dir":  "internal/domain",
+                         "binary":  "bin/axiom-internal-domain.test.exe",
+                         "exit":  "0",
+                         "pass":  25,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "internal/lifecycle",
+                         "binary":  "bin/axiom-internal-lifecycle.test.exe",
+                         "exit":  "0",
+                         "pass":  17,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "internal/project",
+                         "binary":  "bin/axiom-internal-project.test.exe",
+                         "exit":  "0",
+                         "pass":  14,
+                         "fail":  0,
+                         "skip":  1
+                     },
+                     {
+                         "dir":  "internal/store",
+                         "binary":  "bin/axiom-internal-store.test.exe",
+                         "exit":  "0",
+                         "pass":  8,
+                         "fail":  0,
+                         "skip":  0
+                     },
+                     {
+                         "dir":  "templates",
+                         "binary":  "bin/axiom-templates.test.exe",
+                         "exit":  "0",
+                         "pass":  3,
+                         "fail":  0,
+                         "skip":  0
+                     }
+                 ]
+}

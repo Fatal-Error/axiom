@@ -1,0 +1,8 @@
+[
+    {
+        "Log":  "axiom-internal-project.test.exe.log",
+        "Test":  "TestDetectReadsNoContentAndRunsNoCode",
+        "Allowed":  true,
+        "Reason":  "detect_test.go:177: relies on POSIX permissions (chmod 0) and a POSIX sh hook path"
+    }
+]

@@ -1,0 +1,35 @@
+=== RUN   TestClaimTransitionsAndRecordsFencingToken
+--- PASS: TestClaimTransitionsAndRecordsFencingToken (0.27s)
+=== RUN   TestClaimRejectsNotReadyAndIllegalTransitions
+--- PASS: TestClaimRejectsNotReadyAndIllegalTransitions (0.57s)
+=== RUN   TestClaimRejectsBranchMismatch
+--- PASS: TestClaimRejectsBranchMismatch (0.22s)
+=== RUN   TestBlockUnblockHistoryPreserved
+--- PASS: TestBlockUnblockHistoryPreserved (0.41s)
+=== RUN   TestReleaseAndReopenHistoryPreserved
+--- PASS: TestReleaseAndReopenHistoryPreserved (0.67s)
+=== RUN   TestGitStateUnchangedByClaim
+--- PASS: TestGitStateUnchangedByClaim (0.34s)
+=== RUN   TestDependentsNotResettableGuard
+--- PASS: TestDependentsNotResettableGuard (0.15s)
+=== RUN   TestClaimRejectsDetachedHead
+--- PASS: TestClaimRejectsDetachedHead (0.23s)
+=== RUN   TestGuardDependentsEndToEnd
+--- PASS: TestGuardDependentsEndToEnd (0.39s)
+=== RUN   TestStaleClaimRejected
+--- PASS: TestStaleClaimRejected (0.62s)
+=== RUN   TestClaimRejectsWorktree
+--- PASS: TestClaimRejectsWorktree (0.14s)
+=== RUN   TestSubmitReviewDoneFullCycle
+--- PASS: TestSubmitReviewDoneFullCycle (0.83s)
+=== RUN   TestSubmitRejectsInvalidEvidenceAndHeads
+--- PASS: TestSubmitRejectsInvalidEvidenceAndHeads (2.64s)
+=== RUN   TestReviewRejectsOwnerWrongHeadAndType
+--- PASS: TestReviewRejectsOwnerWrongHeadAndType (0.84s)
+=== RUN   TestDoneRejectsStaleOrInvalidClosure
+--- PASS: TestDoneRejectsStaleOrInvalidClosure (3.25s)
+=== RUN   TestTransitiveReworkAndDependencies
+--- PASS: TestTransitiveReworkAndDependencies (2.25s)
+=== RUN   TestGateRequiresCompleteMilestone
+--- PASS: TestGateRequiresCompleteMilestone (1.80s)
+PASS
