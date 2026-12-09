@@ -1,0 +1,7 @@
+internal/domain: exit=0 pass=25 fail=0 skip=0
+internal/lifecycle: exit=0 pass=17 fail=0 skip=0
+internal/project: exit=0 pass=14 fail=0 skip=1
+internal/store: exit=0 pass=8 fail=0 skip=0
+templates: exit=0 pass=3 fail=0 skip=0
+PARTIAL: pass=67 fail=0 skip=1 (results in C:\Users\<user>\Downloads\axiom-windows-validation-20261208\native\windows-amd64\results)
+
