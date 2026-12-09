@@ -19,7 +19,7 @@ F1 risolto in tutti gli scenari: SIGTERM, SIGINT al gruppo, 34 segnali con ritar
 - Risultato: profilo `PASS` ed exit 0, anche con 0 risultati se l'interruzione cade tra lo `switch` e il ciclo.
 - Riprodotto 2 volte su 400 con SIGTERM reali (17 e 21 comandi eseguiti su 40) e in modo deterministico con un contesto che si annulla alla chiamata N.
 - Viola AC01 ("NOT_RUN distinto da PASS") e il contratto.
-- **Correzione pronta, non applicata:** dopo il ciclo, se `len(pr.Results) < len(p.Commands)`:
+- **Correzione (round 3, applicata a ebb9719):** dopo il ciclo, se `len(pr.Results) < len(p.Commands)`:
   - profilo non `PASS`, con il motivo "interrupted: N commands not started";
   - comandi non avviati contati in modo che `ExitCode` non sia 0;
   - test di regressione con un contesto che si annulla alla chiamata N, per entrambe le finestre.
@@ -46,3 +46,13 @@ L'esito è arrivato dopo il blocco, quindi non è registrato nel tracker: va reg
 **P3:**
 - nel contratto, "non leggibile (JSON o schema)" va scritto come "struttura/`schema_version`", per non confonderlo con i codici di validazione `schema.*` (che danno exit 0);
 - `head_sha` delle evidenze non ha un controllo di formato: `HEAD` scritto a mano viene risolto sull'HEAD corrente.
+
+## Round 3 (block-reviewer-m3-verify-5, 57475b1): APPROVED per AXI-015 e AXI-016
+
+N1 ed E1 sono risolti. N1 è coperto in tutte le finestre e le mutazioni vengono rilevate. La prova con segnali reali (1100 esecuzioni) non ha dato nessuna exit 0 né nessun PASS per esecuzioni incomplete.
+
+Follow-up P3:
+- docs/CLI-CONTRACTS.md, sezione Report di verify: `summary` va descritto includendo `not_started`.
+- "Un'esecuzione interrotta non dà mai exit 0" è troppo forte. Un segnale che arriva dopo l'ultimo controllo dà exit 0 con un report completo e veritiero. Formulazione corretta: "un'esecuzione con comandi non eseguiti non dà mai exit 0".
+- Un'interruzione prima di un profilo dà exit 3, come un profilo non approvato. Per distinguerli va letto il motivo "interrupted before start".
+- N2: possibile test intermittente, ancora aperto (non è fallito in 30 ripetizioni).

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 141,
+  "revision": 142,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -1015,8 +1015,16 @@
       "head_sha": "57475b1db9e65183393f012b1887693e9eca1a52",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T16:49:25Z",
-      "updated_at": "2026-12-09T16:52:19Z",
-      "review": null,
+      "updated_at": "2026-12-09T16:59:43Z",
+      "review": {
+        "type": "block",
+        "block": "M3-VERIFY",
+        "reviewer": "block-reviewer-m3-verify-5",
+        "result": "APPROVED",
+        "head_sha": "57475b1db9e65183393f012b1887693e9eca1a52",
+        "summary": "Round 3: N1 corretto in tutte le finestre (mutazioni rilevate; 1100 esecuzioni con segnali reali, nessuna exit 0 o PASS per esecuzioni incomplete); E1 corretto, evidenze veritiere e riesecuzioni verificate. Solo P3. (head 57475b1)",
+        "reviewed_at": "2026-12-09T16:59:43Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
@@ -1099,8 +1107,16 @@
       "head_sha": "57475b1db9e65183393f012b1887693e9eca1a52",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T16:52:20Z",
-      "updated_at": "2026-12-09T16:52:24Z",
-      "review": null,
+      "updated_at": "2026-12-09T16:59:43Z",
+      "review": {
+        "type": "block",
+        "block": "M3-VERIFY",
+        "reviewer": "block-reviewer-m3-verify-5",
+        "result": "APPROVED",
+        "head_sha": "57475b1db9e65183393f012b1887693e9eca1a52",
+        "summary": "Round 3: N1 corretto in tutte le finestre (mutazioni rilevate; 1100 esecuzioni con segnali reali, nessuna exit 0 o PASS per esecuzioni incomplete); E1 corretto, evidenze veritiere e riesecuzioni verificate. Solo P3. (head 57475b1)",
+        "reviewed_at": "2026-12-09T16:59:43Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
