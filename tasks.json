@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 158,
+  "revision": 159,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "681a229456dc560b57908808447c4458e8f100b3fe2adb797712357758940cd3",
   "state_owner": "coordinator",
@@ -1716,8 +1716,16 @@
       "head_sha": "5a65371ada488fcb9bc8d47763b619e286459ca1",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T18:46:25Z",
-      "updated_at": "2026-12-09T18:51:28Z",
-      "review": null,
+      "updated_at": "2026-12-09T18:58:22Z",
+      "review": {
+        "type": "deep",
+        "block": "M6-GATE",
+        "reviewer": "independent-deep-reviewer-m6-gate-r1",
+        "result": "APPROVED",
+        "head_sha": "5a65371ada488fcb9bc8d47763b619e286459ca1",
+        "summary": "Gate M6: AC01 riprodotto, pacchetto coerente; P2 non bloccante (SHA256SUMS del pacchetto senza dist/SHA256SUMS); P3 in follow-up",
+        "reviewed_at": "2026-12-09T18:58:22Z"
+      },
       "blocker": null
     }
   ]
