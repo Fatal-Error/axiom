@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 104,
+  "revision": 106,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -757,26 +757,20 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M2-DIST",
-      "status": "BLOCKED",
-      "attempt": 2,
+      "status": "IN_PROGRESS",
+      "attempt": 3,
       "evidence": [],
       "owner": "coordinator",
-      "claim_id": "4712693c-6db5-41b3-a2c3-1e60f082119d",
+      "claim_id": "d766b2b9-254f-44fe-b486-3003dd17b310",
       "branch": "axiom/m2-dist",
       "worktree": null,
-      "base_sha": "90942760f59827e263f517062977e72069ba7971",
+      "base_sha": "50eced44a8a53c547575d694f5bf603b19728f48",
       "head_sha": null,
       "integrated_sha": null,
-      "claimed_at": "2026-12-09T14:50:20Z",
-      "updated_at": "2026-12-09T14:55:29Z",
+      "claimed_at": "2026-12-09T15:12:40Z",
+      "updated_at": "2026-12-09T15:12:40Z",
       "review": null,
-      "blocker": {
-        "reason": "AC02 richiede la smoke nativa Windows dell'installer corretto (73a5de1, difetto PS 5.1 della prima esecuzione risolto, review STANDARD APPROVED) e la smoke macOS: nessuna macchina Windows/macOS né PowerShell qui. Pacchetto .build/windows-validation/axiom-windows-validation-20261209-axi012.zip (SHA-256 90c71c24…); procedura in docs/evidence/AXI-012/dist-evidence.md.",
-        "owner": "product owner",
-        "unblock_condition": "Esecuzione nativa del proprietario del pacchetto axiom-windows-validation-20261209-axi012 (zip di evidenza e .sha256 restituiti); macOS: smoke nativa o decisione del proprietario (AC02 ammette 'bloccata').",
-        "continue_with": null,
-        "since": "2026-12-09T14:55:29Z"
-      },
+      "blocker": null,
       "previous_attempts": [
         {
           "attempt": 1,
@@ -787,6 +781,16 @@
           "evidence": [],
           "reason": "Evidenza nativa Windows 2026-12-09 (axiom-windows-evidence-20261209T141652Z.zip, SHA-256 7663a65a…): FAIL a 73882c7 per difetto dell'installer su Windows PowerShell 5.1 ($PSScriptRoot vuoto nel default di param() con [CmdletBinding()]: -Dist di default = directory corrente). Correzione richiesta dal proprietario; macOS resta BLOCKED.",
           "at": "2026-12-09T14:50:20Z"
+        },
+        {
+          "attempt": 2,
+          "claim_id": "4712693c-6db5-41b3-a2c3-1e60f082119d",
+          "status": "BLOCKED",
+          "head_sha": null,
+          "review": null,
+          "evidence": [],
+          "reason": "Evidenza nativa Windows axiom-windows-evidence-20261209T150703Z.zip (SHA-256 5db662c8…, verificata): 18/18 controlli obbligatori PASS a 73a5de1; macOS resta BLOCKED",
+          "at": "2026-12-09T15:12:38Z"
         }
       ]
     },
