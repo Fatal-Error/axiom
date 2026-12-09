@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 142,
+  "revision": 143,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -991,7 +991,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M3-VERIFY",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 2,
       "evidence": [
         {
@@ -1013,9 +1013,9 @@
       "worktree": null,
       "base_sha": "31e28ba079453e3af662f828532dd9f0c060465e",
       "head_sha": "57475b1db9e65183393f012b1887693e9eca1a52",
-      "integrated_sha": null,
+      "integrated_sha": "f53a8ac0be55ceae63e9b396fc9d1b634be156c1",
       "claimed_at": "2026-12-09T16:49:25Z",
-      "updated_at": "2026-12-09T16:59:43Z",
+      "updated_at": "2026-12-09T17:00:42Z",
       "review": {
         "type": "block",
         "block": "M3-VERIFY",
@@ -1083,7 +1083,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M3-VERIFY",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 2,
       "evidence": [
         {
@@ -1105,9 +1105,9 @@
       "worktree": null,
       "base_sha": "57475b1db9e65183393f012b1887693e9eca1a52",
       "head_sha": "57475b1db9e65183393f012b1887693e9eca1a52",
-      "integrated_sha": null,
+      "integrated_sha": "f53a8ac0be55ceae63e9b396fc9d1b634be156c1",
       "claimed_at": "2026-12-09T16:52:20Z",
-      "updated_at": "2026-12-09T16:59:43Z",
+      "updated_at": "2026-12-09T17:00:42Z",
       "review": {
         "type": "block",
         "block": "M3-VERIFY",

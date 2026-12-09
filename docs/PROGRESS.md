@@ -115,3 +115,10 @@ Next: esecuzione del proprietario di axiom-windows-validation-20261209-axi012.zi
 - AXI-016: round 1 CHANGES_REQUESTED (F1 HEAD staccato, F2 exit di handoff) → corretto e reinviato; bloccato come dipendente provvisorio.
 - Dettagli e correzione pronta: docs/evidence/M3-VERIFY/followups.md (sul branch anche le evidenze AXI-015 e AXI-016).
 - Next: decisione del proprietario sul round 3 di AXI-015.
+
+### 2026-12-09 M3-VERIFY — AXI-015 e AXI-016 DONE
+- Round 3 autorizzato dal proprietario: N1 (un'interruzione con comandi non avviati non è mai PASS/exit 0) ed E1 (esiti non registrati dichiarati, riesecuzioni distinte). Scope congelato.
+- Review di blocco APPROVED (block-reviewer-m3-verify-5). Integrato f53a8ac (fast-forward).
+- Riesecuzione su main f53a8ac (2026-12-09T16:59:51Z, worktree pulito): gofmt, `go vet` linux/windows/darwin, `go test -race` (9 pacchetti), verify.py 2/2, test_dist, test_init_gate, import_trial: tutti exit 0.
+- Follow-up: docs/evidence/M3-VERIFY/followups.md.
+- Next: AXI-017 (gate MVP su Gatling).
