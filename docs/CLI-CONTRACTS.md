@@ -262,4 +262,4 @@ Exit: 0 senza `fail`; 1 con almeno un `fail`; 4 fuori da Git. Gli avvisi vanno a
 - `blocked[{id, reason, unblock_condition, continue_with, since}]`;
 - `problems` (i controlli `warn` e `fail` di doctor).
 
-`--markdown` stampa lo stesso contenuto in breve. Exit: 0; 1 se `tasks.json` manca o non è valido; 4 fuori da Git.
+`--markdown` stampa lo stesso contenuto in breve. Exit: 0; 1 se `tasks.json` manca o non è leggibile (JSON o schema), perché senza stato non c'è punto di ripresa; 4 fuori da Git. Un `tasks.json` che si legge ma non supera la validazione (per esempio deriva dei requisiti) produce comunque l'handoff con exit 0, e gli errori compaiono in `problems` con livello `fail`: è proprio lo stato da cui riprendere.

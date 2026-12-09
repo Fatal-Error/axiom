@@ -5,7 +5,6 @@
 package doctor
 
 import (
-	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -187,9 +186,14 @@ func (r *Report) evidence(root string, t *domain.Tracker) {
 	refs := []ref{}
 	for _, task := range t.Tasks {
 		for _, e := range task.Evidence {
-			if e.HeadSHA != "" && e.Artifact != "" {
-				refs = append(refs, ref{task.ID, e.HeadSHA + ":" + e.Artifact})
+			if e.HeadSHA == "" || e.Artifact == "" {
+				continue
 			}
+			if strings.ContainsAny(e.Artifact, "\n\r") { // would break the one-line-per-object protocol
+				r.add("evidence.artifact", Fail, "%s: artifact path %q contains a line break", task.ID, e.Artifact)
+				continue
+			}
+			refs = append(refs, ref{task.ID, e.HeadSHA + ":" + e.Artifact})
 		}
 	}
 	if len(refs) == 0 {
@@ -206,10 +210,14 @@ func (r *Report) evidence(root string, t *domain.Tracker) {
 		r.add("evidence", Fail, "git cat-file: %v", err)
 		return
 	}
-	sc := bufio.NewScanner(strings.NewReader(string(out)))
+	lines := strings.Split(strings.TrimRight(string(out), "\n"), "\n")
+	if len(lines) != len(refs) {
+		r.add("evidence", Fail, "git cat-file answered %d lines for %d artifacts", len(lines), len(refs))
+		return
+	}
 	missing := 0
-	for i := 0; sc.Scan() && i < len(refs); i++ {
-		if line := sc.Text(); line != "blob" {
+	for i, line := range lines {
+		if line != "blob" {
 			r.add("evidence.artifact", Fail, "%s: %s is not a file in that commit (%s)", refs[i].task, refs[i].spec, line)
 			missing++
 		}
@@ -245,7 +253,9 @@ func (r *Report) profiles(root string) {
 		for _, c := range p.Commands {
 			prog := c.Argv[0]
 			var err error
-			if strings.ContainsAny(prog, `/\`) {
+			if filepath.IsAbs(prog) {
+				_, err = os.Stat(prog)
+			} else if strings.ContainsAny(prog, `/\`) {
 				_, err = os.Stat(filepath.Join(root, filepath.FromSlash(p.Path), filepath.FromSlash(prog)))
 			} else {
 				_, err = exec.LookPath(prog)

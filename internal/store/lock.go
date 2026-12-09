@@ -8,6 +8,13 @@ import (
 	"strings"
 )
 
+// GitCmd prepares git -C root args with the GIT_* environment removed (see GitOut).
+func GitCmd(root string, args ...string) *exec.Cmd {
+	cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
+	cmd.Env = sanitizedEnv()
+	return cmd
+}
+
 // GitOut runs git -C root and returns trimmed stdout. Git override variables
 // (GIT_DIR, GIT_WORK_TREE, ...) are stripped from the child environment so a
 // leaked override cannot re-point git at another checkout and bypass the
@@ -94,13 +101,6 @@ func (l *Lock) Release() error {
 // sanitizedEnv returns the process environment with git override variables
 // removed (GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, ...) so repo discovery is
 // always derived from the explicit -C root.
-// GitCmd prepares git -C root args with the GIT_* environment removed (see GitOut).
-func GitCmd(root string, args ...string) *exec.Cmd {
-	cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
-	cmd.Env = sanitizedEnv()
-	return cmd
-}
-
 func sanitizedEnv() []string {
 	env := []string{}
 	for _, kv := range os.Environ() {

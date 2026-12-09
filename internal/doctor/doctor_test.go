@@ -35,6 +35,15 @@ func repo(t *testing.T) string {
 	return root
 }
 
+func gitPath(t *testing.T) string {
+	p, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	abs, _ := filepath.Abs(p)
+	return abs
+}
+
 func find(r *Report, id string) []Check {
 	out := []Check{}
 	for _, c := range r.Checks {
@@ -90,7 +99,8 @@ func TestDoctorReportsDriftAndPrerequisites(t *testing.T) {
 	os.WriteFile(filepath.Join(root, filepath.FromSlash(tr.RequirementsSource)), []byte("changed requirements\n"), 0o644)
 	c := &project.Config{SchemaVersion: 1, Project: "p", IntegrationBranch: "main", Tracker: "tasks.json", Adapters: []string{},
 		Stacks: []project.ConfigStack{{Kind: "generic", Path: "."}},
-		Verify: []project.ConfigVerify{{Stack: "generic", Path: ".", Name: "x", Argv: []string{"axiom-no-such-program-xyz"}}}}
+		Verify: []project.ConfigVerify{{Stack: "generic", Path: ".", Name: "x", Argv: []string{"axiom-no-such-program-xyz"}},
+			{Stack: "generic", Path: ".", Name: "abs", Argv: []string{gitPath(t)}}}}
 	os.WriteFile(filepath.Join(root, ".axiom", "config.toml"), []byte(c.RenderTOML()), 0o644)
 
 	r := Run(root)
@@ -108,6 +118,9 @@ func TestDoctorReportsDriftAndPrerequisites(t *testing.T) {
 			t.Errorf("%s: want %q in %q", id, want, all[id])
 		}
 	}
+	if strings.Contains(all["env.program"], "abs") {
+		t.Errorf("an absolute program that exists is not missing: %s", all["env.program"])
+	}
 	if !strings.Contains(all["manifest.file"], "docs/DEFINITION-OF-DONE.md: generated file missing") || !r.Failed() {
 		t.Errorf("missing generated file / failure not reported: %v", all)
 	}
@@ -120,8 +133,10 @@ func TestDoctorReportsDriftAndPrerequisites(t *testing.T) {
 	head := git(t, root, "rev-parse", "HEAD")
 	r = &Report{Checks: []Check{}, Counts: map[string]int{}}
 	r.evidence(root, &domain.Tracker{Tasks: []*domain.Task{{ID: "X-001", Evidence: []domain.Evidence{
-		{Artifact: "notes.txt", HeadSHA: head}, {Artifact: "nope.md", HeadSHA: head}, {Artifact: "notes.txt", HeadSHA: strings.Repeat("0", 40)}}}}})
-	if got := find(r, "evidence.artifact"); len(got) != 2 || !strings.Contains(got[0].Message, "nope.md") || !strings.Contains(got[1].Message, "0000") {
+		{Artifact: "notes.txt", HeadSHA: head}, {Artifact: "nope.md", HeadSHA: head}, {Artifact: "notes.txt", HeadSHA: strings.Repeat("0", 40)},
+		{Artifact: "a\nnotes.txt", HeadSHA: head}}}}})
+	if got := find(r, "evidence.artifact"); len(got) != 3 || !strings.Contains(got[0].Message, "line break") ||
+		!strings.Contains(got[1].Message, "nope.md") || !strings.Contains(got[2].Message, "0000") {
 		t.Errorf("evidence: %+v", r.Checks)
 	}
 }
@@ -176,6 +191,10 @@ func TestHandoffFromRealStateWritesNothing(t *testing.T) {
 		if !strings.Contains(problems, want) {
 			t.Errorf("problems: want %q in\n%s", want, problems)
 		}
+	}
+	git(t, root, "checkout", "-q", "--detach") // resume point after an interrupted rebase or bisect
+	if d, _ := BuildHandoff(root); d.Branch != "" || len(d.Unmerged) != 1 || d.Unmerged[0] != "feature" {
+		t.Fatalf("detached HEAD: branch %q unmerged %q", d.Branch, d.Unmerged)
 	}
 	for _, want := range []string{"# Handoff — ", "(rev 42)", "SYN-002: needs hardware — sblocco: owner runs it (continuare con SYN-003)",
 		"SYN-003 IN_PROGRESS", "## Branch non integrati\n\n- feature", " M notes.txt"} {

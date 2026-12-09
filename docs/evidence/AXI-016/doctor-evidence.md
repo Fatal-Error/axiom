@@ -48,3 +48,24 @@ L'handoff non è salvato e non scrive HANDOFF.md, DECISIONS.md o PROGRESS.md, ch
 - Windows e macOS nativi: non eseguiti.
 - Doctor non verifica la toolchain di ogni stack oltre al primo argomento di ciascun comando di verifica (`exec.LookPath`), né le versioni.
 - `claim.branch` controlla solo i branch locali.
+
+## Round 1 di review (standard-reviewer-m3-verify-2, d0443ed): CHANGES_REQUESTED
+
+**F1 — P2 bloccante: corretto.**
+- Problema: con HEAD staccato, `unmerged_branches` conteneva la voce testuale di `git branch` ("(HEAD scollegato su …)"), che non è un branch e dipende dalla lingua.
+- Correzione: ora la lista viene da `git for-each-ref --no-merged=<integrazione> refs/heads/`.
+- Test: `TestHandoffFromRealStateWritesNothing` passa a HEAD staccato e verifica `branch` vuoto e `unmerged_branches` uguale a `["feature"]`. Con il vecchio comando il test fallisce ("detached HEAD: …").
+
+**F2 — P2 bloccante: corretto nel contratto, con test.**
+- Problema: `handoff` usciva con 0 per un `tasks.json` leggibile ma non valido, mentre il contratto diceva exit 1.
+- Scelta: l'handoff resta disponibile, perché uno stato non valido, come la deriva dei requisiti, è proprio quello da cui si riprende. Il contratto ora dice exit 1 solo se `tasks.json` manca o non è leggibile; gli errori di validazione compaiono in `problems` con livello `fail`.
+- Test: `TestDoctorAndHandoffExitCodes`:
+  - tracker `{"schema_version":2}`: doctor exit 1, handoff exit 0 con `"level": "fail"`;
+  - tracker illeggibile: handoff exit 1.
+
+**P3 corretti:**
+- controllo delle evidenze: un percorso con a capo è rifiutato come `fail`, e se il numero di righe di `git cat-file` non corrisponde agli artefatti il controllo dà `fail` invece di poter riportare `ok`;
+- `argv[0]` assoluto è cercato com'è;
+- il commento di `store.GitCmd` è ricollocato.
+
+**Follow-up** in docs/evidence/M3-VERIFY/followups.md: evidenze symlink e percorsi non normalizzati, manifest che segue i symlink, `revision` nell'envelope di doctor, partial clone.

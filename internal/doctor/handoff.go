@@ -49,7 +49,9 @@ func str(p *string) string {
 	return *p
 }
 
-// BuildHandoff reads root (a repository top level with tasks.json).
+// BuildHandoff reads root (a repository top level with tasks.json). A tracker
+// that loads but fails validation still yields a handoff: the errors are in
+// Problems (doctor's tracker checks), so a broken state can be resumed from.
 func BuildHandoff(root string) (*Handoff, error) {
 	t, err := domain.Load(filepath.Join(root, "tasks.json"))
 	if err != nil {
@@ -69,7 +71,8 @@ func BuildHandoff(root string) (*Handoff, error) {
 		h.Dirty = lines
 	}
 	if h.Integration != "" {
-		if out, err := store.GitOut(root, "branch", "--format=%(refname:short)", "--no-merged", h.Integration); err == nil && out != "" {
+		// for-each-ref lists real branches only (git branch would add a detached HEAD entry)
+		if out, err := store.GitOut(root, "for-each-ref", "--no-merged="+h.Integration, "--format=%(refname:short)", "refs/heads/"); err == nil && out != "" {
 			h.Unmerged = strings.Split(out, "\n")
 		}
 	}
