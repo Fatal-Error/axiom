@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 116,
+  "revision": 117,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -899,20 +899,20 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M3-IMPORT",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
       "evidence": [
         {
           "acceptance_id": "AXI-014-AC01",
           "artifact": "docs/evidence/AXI-014/import-evidence.md",
           "result": "PASS",
-          "head_sha": "578b164402a78d5eae477f8bb63482023f3fe0f5"
+          "head_sha": "1bd08e2088238fd9001a7467983f640dd4a42146"
         },
         {
           "acceptance_id": "AXI-014-AC02",
           "artifact": "docs/evidence/AXI-014/import-evidence.md",
           "result": "PASS",
-          "head_sha": "578b164402a78d5eae477f8bb63482023f3fe0f5"
+          "head_sha": "1bd08e2088238fd9001a7467983f640dd4a42146"
         }
       ],
       "owner": "coordinator",
@@ -920,19 +920,11 @@
       "branch": "axiom/m3-import",
       "worktree": null,
       "base_sha": "8f5cfc75cda38d22173c5a7b02eb5a009cb05bab",
-      "head_sha": "578b164402a78d5eae477f8bb63482023f3fe0f5",
+      "head_sha": "1bd08e2088238fd9001a7467983f640dd4a42146",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T15:28:09Z",
-      "updated_at": "2026-12-09T15:45:54Z",
-      "review": {
-        "type": "deep",
-        "block": "M3-IMPORT",
-        "reviewer": "deep-reviewer-m3-import-1",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "578b164402a78d5eae477f8bb63482023f3fe0f5",
-        "summary": "Round 1: P2 bloccanti F1 (UTF-8 invalido/surrogati alterati in silenzio) e F2 (milestone del piano non dichiarata accettata); P2 F3 (task in milestone con gate DONE subito ready), F4 (revision dell'envelope non è la base CAS), F5 (parity vacua); P3 in evidenza.",
-        "reviewed_at": "2026-12-09T15:45:54Z"
-      },
+      "updated_at": "2026-12-09T15:48:58Z",
+      "review": null,
       "blocker": null
     },
     {
