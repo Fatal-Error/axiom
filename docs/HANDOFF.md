@@ -170,3 +170,27 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - AXI-017 (gate su Gatling) richiede l'esecuzione nativa Windows e l'approvazione del proprietario prima del cutover. In Gatling GAT-001 è BLOCKED e va riconciliato esplicitamente.
 - I dati personali nella storia sono inventariati in docs/evidence/PRIVACY-HISTORY.md; la bonifica avverrà prima del primo push, su decisione del proprietario.
 - Nessun push.
+
+## 2026-12-09 — AXI-017 BLOCKED sui gate umani obbligatori
+
+- Tracker rev 145: M3 5/6, AXI-017 BLOCKED. Branch `axiom/m3-gate` non integrato.
+  - Codice e test del gate: 01b5d82.
+  - Evidenza: docs/evidence/AXI-017/gate-evidence.md.
+- **Gate su Linux eseguito.** Suite completa a 01b5d82, tutti i comandi con exit 0. I tre test `TestGate*` passano su una copia di Gatling 96c7632:
+  - adozione senza reset (`tasks.json` identico byte per byte);
+  - migrazione con import (49 task);
+  - GAT-001 BLOCKED riconciliato e conservato;
+  - fixture end-to-end con review indipendente e merge verificato.
+
+  Il runner nativo Linux dà 125 pass, 0 fail, 0 skip.
+- **Pacchetto Windows unico** per AXI-014, AXI-015, AXI-016 e AXI-017: `.build/windows-validation/axiom-windows-validation-20261209-axi017.zip`, SHA-256 `fec5619e72f205e9850d93fb5ad096065f817fb90f4005980544434ac586ecd2`.
+  - Non tocca PATH né registro e non richiede privilegi di amministratore.
+  - Review indipendente: round 1 CHANGES_REQUESTED (tre problemi della procedura, corretti), round 2 APPROVED.
+  - Uso: estrarre lo zip, poi «Leggi WINDOWS-VALIDATION.md ed esegui tutto in autonomia».
+- **Rischio per il cutover:** Gatling non ha `.gitattributes`. Con `core.autocrlf=true`, che è il default di Git for Windows, la baseline del tracker non coincide e `validate` fallisce. Decide il proprietario: `.gitattributes` in Gatling oppure `autocrlf=false` nel clone.
+- **Alla ripresa:**
+  1. verificare lo zip di evidenza (SHA-256, aggregati, privacy) e versionarne una copia senza dati personali;
+  2. `unblock` e `claim` di AXI-017, `submit`, review DEEP indipendente;
+  3. cutover reale di Gatling solo con l'approvazione del proprietario;
+  4. poi `done` e gate M3.
+- M4 non è autorizzata: nessun altro task pronto. macOS BLOCKED. Nessun push.

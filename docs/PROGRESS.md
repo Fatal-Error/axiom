@@ -122,3 +122,9 @@ Next: esecuzione del proprietario di axiom-windows-validation-20261209-axi012.zi
 - Riesecuzione su main f53a8ac (2026-12-09T16:59:51Z, worktree pulito): gofmt, `go vet` linux/windows/darwin, `go test -race` (9 pacchetti), verify.py 2/2, test_dist, test_init_gate, import_trial: tutti exit 0.
 - Follow-up: docs/evidence/M3-VERIFY/followups.md.
 - Next: AXI-017 (gate MVP su Gatling).
+
+### 2026-12-09 M3-GATE — AXI-017 BLOCKED (gate umani)
+- Gate su Gatling (copia, mai Gatling stesso) eseguito su Linux a 01b5d82: adozione e migrazione senza reset, GAT-001 riconciliato, fixture E2E con review e merge verificato. Tutto PASS.
+- Validazioni Windows residue (AXI-014..017) raccolte in un solo pacchetto, con review indipendente APPROVED al round 2. In attesa dell'esecuzione del proprietario e della sua approvazione al cutover.
+- Rischio cutover: CRLF su Windows (Gatling senza `.gitattributes`).
+- Next: zip di evidenza Windows → review DEEP AXI-017 → approvazione al cutover.
