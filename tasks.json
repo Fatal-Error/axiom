@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 94,
+  "revision": 97,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -1225,26 +1225,45 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M3-COMPAT",
-      "status": "BLOCKED",
-      "attempt": 1,
-      "evidence": [],
+      "status": "REVIEW",
+      "attempt": 2,
+      "evidence": [
+        {
+          "acceptance_id": "AXI-024-AC01",
+          "artifact": "docs/evidence/AXI-024/native-validation.md",
+          "result": "PASS",
+          "head_sha": "a253c2f669dfc016274b64aed0ae0a8932183c82"
+        },
+        {
+          "acceptance_id": "AXI-024-AC02",
+          "artifact": "docs/evidence/AXI-024/native-validation.md",
+          "result": "PASS",
+          "head_sha": "a253c2f669dfc016274b64aed0ae0a8932183c82"
+        }
+      ],
       "owner": "coordinator",
-      "claim_id": "6358d60f-db10-4026-99f4-6bb8bb89308d",
+      "claim_id": "960946d2-7351-46e1-8042-1467618938ce",
       "branch": "axiom/m3-compat",
       "worktree": null,
-      "base_sha": "38883b9d552054257745a2f8b193d8ed6d637a84",
-      "head_sha": null,
+      "base_sha": "cdbfea5d49eafa97d4dc1de6125120e32affd0be",
+      "head_sha": "a253c2f669dfc016274b64aed0ae0a8932183c82",
       "integrated_sha": null,
-      "claimed_at": "2026-12-08T19:43:01Z",
-      "updated_at": "2026-12-08T20:22:37Z",
+      "claimed_at": "2026-12-09T14:40:00Z",
+      "updated_at": "2026-12-09T14:41:28Z",
       "review": null,
-      "blocker": {
-        "reason": "AC01/AC02 richiedono esecuzione nativa Windows e macOS: nessuna macchina disponibile qui. Correzione del lock (OVERLAPPED) e pacchetti di test a 18243be40a6f in .build/native-validation/18243be40a6f; procedura in docs/evidence/AXI-024/native-validation.md.",
-        "owner": "product owner",
-        "unblock_condition": "Esecuzione nativa del proprietario: report.json e log di run-native su Windows e macOS al commit 18243be40a6f restituiti, oppure decisione del proprietario per macOS (AC02 ammette 'bloccata').",
-        "continue_with": null,
-        "since": "2026-12-08T20:22:37Z"
-      }
+      "blocker": null,
+      "previous_attempts": [
+        {
+          "attempt": 1,
+          "claim_id": "6358d60f-db10-4026-99f4-6bb8bb89308d",
+          "status": "BLOCKED",
+          "head_sha": null,
+          "review": null,
+          "evidence": [],
+          "reason": "Decisione del proprietario (2026-12-09): risultato Windows PARTIAL accettato (unico skip POSIX non applicabile); macOS resta BLOCKED, ammesso da AC02. Evidenza nativa Windows axiom-windows-evidence-20261209T141652Z.zip (SHA-256 7663a65a…) al commit 18243be.",
+          "at": "2026-12-09T14:39:59Z"
+        }
+      ]
     },
     {
       "id": "AXI-025",
