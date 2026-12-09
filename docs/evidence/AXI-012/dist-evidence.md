@@ -70,3 +70,17 @@ Esito AXI-012 Windows: **FAIL**; macOS BLOCKED.
 - `PowerShellScripts.test_check_detects_the_original_defect`: il controllo riconosce il frammento difettoso originale e accetta quello corretto.
 - `Dist.test_install_from_another_directory`: `install.sh` invocato con percorso relativo da una directory diversa dalla distribuzione installa e disinstalla.
 - Prova nativa: il nuovo pacchetto di validazione Windows (solo AXI-012) ripete tutti i V012-* e aggiunge V012-CWD-REL (script relativo, directory corrente diversa dalla distribuzione) e V012-CWD-OTHER (directory corrente e prefisso con spazio e lettera non ASCII), entrambi senza `-Dist`.
+
+## Review indipendente della correzione e del nuovo pacchetto (2026-12-09)
+
+Reviewer fresh-context STANDARD (`standard-reviewer-axi012-fix-1`) su 7cd0919..73a5de1 e sul pacchetto `axiom-windows-validation-20261209-axi012`: **APPROVED**, nessun P0/P1/P2. Verificati: test 7/7, verify 2/2, go vet/test, il test statico rileva il difetto a 73882c7, distribuzione ricostruita con `SHA256SUMS` identico, riferimenti del pacchetto, bundle, zip = directory. Esecuzione Windows/macOS non verificabile qui.
+
+Follow-up P3 (non bloccanti, codice e pacchetto approvati non modificati):
+- P3-1: il controllo statico analizza anche gli script copiati nelle evidenze (`docs/evidence/**/*.ps1`); conviene escludere `docs/evidence/`.
+- P3-2: nel prompt il passo `24-axi012-cwd` (§3.3) precede `23-axi012-repo` (§3.4); passi indipendenti, solo ordine di lettura.
+- P3-3: la tolleranza sui caratteri non ASCII mal decodificati vale solo con `profile_non_ascii`; V012-CWD-OTHER usa "è" nel prefisso (decisivi comunque hash e `PrefixRemoved`).
+- P3-4: `-Dist` relativo esplicito non esercitato nativamente; con `$PSScriptRoot` vuoto (esecuzione via `iex`/pipe, fuori dal flusso supportato) nessun errore esplicito.
+
+## Nuovo pacchetto di validazione Windows (solo AXI-012)
+
+`.build/windows-validation/axiom-windows-validation-20261209-axi012.zip` (ignorato da Git), SHA-256 `90c71c2401af099e5135e358e5bdbb8735a8a30f8e4f0d6faca9c4673ef7fea6`, anche nel `.zip.sha256` accanto. Commit sotto test 73a5de1bdf134692f2e167a72c2ff12f35bba0a5, distribuzione `axiom-73a5de1bdf13` (`0.0.0-dev+73a5de1bdf13`) ricostruita da un checkout pulito; bundle con `main` e `axiom/m2-dist`; prompt `WINDOWS-VALIDATION.md` e helper `tools/winval.ps1` derivati dal pacchetto revisionato del 2026-12-08 (AXI-024 rimosso: già validato, codice invariato). macOS resta BLOCKED.
