@@ -1,6 +1,6 @@
 # AXI-024 — Compatibilità multipiattaforma nativa — evidenza
 
-Branch `axiom/m3-compat`. Stato: correzione pronta, **validazione nativa Windows/macOS da eseguire sulle macchine del proprietario** (task BLOCKED).
+Branch `axiom/m3-compat`. Stato: Windows eseguito nativamente il 2026-12-09 (sezione "Validazione nativa Windows"); macOS **BLOCKED** per decisione del proprietario (nessuna macchina disponibile).
 
 ## Causa e correzione
 
@@ -46,3 +46,30 @@ Restituire `results/` (report.json e un log per pacchetto). Con `commit.gpgsign=
 - Corsa alla creazione del file di lock su Windows (Go e Python): il secondo processo può fallire con "seed lock file" (exit 1) invece del conflitto (exit 3); solo alla prima creazione.
 - Ogni errore di lock è etichettato "another writer holds the lock" anche se non è contesa: distinguere ERROR_LOCK_VIOLATION/EWOULDBLOCK come fa il bootstrap Python.
 - `run-native.ps1`: quoting di `cmd.exe /c` verificato solo per ragionamento; `$PSNativeCommandArgumentPassing='Standard'` lo romperebbe (`-NoProfile` lo evita).
+
+## Validazione nativa Windows (2026-12-09) — eseguita
+
+Pacchetto `axiom-windows-validation-20261208` eseguito da un agente sulla macchina del proprietario; evidenza restituita `axiom-windows-evidence-20261209T141652Z.zip`, SHA-256 `7663a65aa72b601b1aadd7081e1128bdc4324c1e66c3c8dd82f16be1c2ed70de` (verificato). Copia verbatim in `windows-20261209/` (byte identici: `ZIP-CONTENTS.sha256` elenca gli hash di tutti i file dello zip; esclusi dal repository solo i file AXI-012 con il PATH utente completo del proprietario).
+
+Macchina: Windows 11 Pro 10.0.26300 amd64, Windows PowerShell 5.1.26100, Git 2.54.0, utente non elevato, Modalità sviluppatore attiva, Smart App Control off (`windows-20261209/machine.json`). Clone dal bundle al commit **18243be40a6f4b85c8714aedcf599f56ee2e8518** (tree 6dca599a, `clone.json`); integrità del pacchetto 31/31 prima e dopo.
+
+| Controllo | Esito del validatore | Evidenza |
+|---|---|---|
+| `run-native.ps1` windows-amd64 | **PARTIAL**, exit 2: 67 pass, 0 fail, 1 skip | `runner-amd64-output.txt`, `results-windows-amd64/report.json` |
+| store (suite completa) | 8/8 PASS, 0 skip, exit 0 | `results-windows-amd64/axiom-internal-store.test.exe.log` |
+| test chiave (TestMultiProcessLockContention, TestCASRejectsStaleRevision, TestSecondAcquireIsRefusedInProcess) | PASS; contesa: 1 successo, 5 lock-contention, 0 other | `key-tests.json`, log store |
+| nessun crash | nessun marcatore, nessun log vuoto | `crash-markers.txt`, `empty-logs.json` |
+| stress (3 test chiave × 20) | 20/20 exit 0, 3 pass ciascuno | `stress.json`, `stress/` |
+| skip | unico: `TestDetectReadsNoContentAndRunsNoCode` (internal/project, permessi POSIX e hook sh) | `skips.json` |
+| clone pulito dopo i test | status vuoto, HEAD 18243be | `clean-status.txt`, `clean-head.txt` |
+
+Il risultato del runner resta **PARTIAL** (non modificato, nessun test alterato): lo skip è strutturale su Windows e riguarda `internal/project`, non il lock. Il proprietario ha accettato il PARTIAL come esito Windows (2026-12-09) purché i criteri Windows siano confermati: lo sono (suite store completa senza skip, test chiave e stress PASS, nessun crash). Il codice sotto `internal/`, `cmd/`, `tests/` è invariato da 18243be all'head sottomesso.
+
+## macOS — BLOCKED
+
+Nessuna macchina macOS disponibile; il proprietario ha deciso (2026-12-09) che la validazione macOS resta BLOCKED. AC02 ammette la dichiarazione esplicita di blocco. Pacchetti darwin-arm64/amd64 e procedura sopra restano validi per 18243be. La prova macOS nativa resta obbligatoria prima della release multipiattaforma (AXIOM-SPEC, Accettazione MVP).
+
+## Mappatura criteri
+
+- AXI-024-AC01 — PASS: lock Windows (`LockFileEx`/`UnlockFileEx` con OVERLAPPED valido) testato nativamente a 18243be; TestMultiProcessLockContention, TestCASRejectsStaleRevision e suite store completa PASS, nessun crash nativo.
+- AXI-024-AC02 — PASS per dichiarazione esplicita: suite nativa macOS **non eseguita, BLOCKED** (decisione del proprietario); evidenze registrate per SHA esatto 18243be.
