@@ -151,6 +151,13 @@ func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expect
 		if task.Status != "IN_PROGRESS" {
 			return fmt.Errorf("%s is %s, expected IN_PROGRESS", taskID, task.Status)
 		}
+		if head == "" {
+			head = "HEAD"
+			if scopeOf(in).Micro && task.Branch != nil {
+				// the claim's branch, not the primary checkout's HEAD: agents submit from their worktree with --root
+				head = "refs/heads/" + *task.Branch
+			}
+		}
 		sha, err := resolveCommit(root, head)
 		if err != nil {
 			return err

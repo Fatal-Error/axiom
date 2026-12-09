@@ -520,6 +520,17 @@ func TestMicroClaimsInRegisteredWorktrees(t *testing.T) {
 		t.Fatalf("claim must report branch and claim_id: %s", out)
 	}
 	r.micro(0, "claim", "MT-002", "--owner", "b", "--branch", "mt-002")
+	// review P1: a submit without --head from a worktree records the claimed branch's tip, never the primary HEAD
+	out2, err := exec.Command("git", "-C", wt, "commit", "-q", "--allow-empty", "-m", "work in wt").CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v %s", err, out2)
+	}
+	tip := r.git("rev-parse", "refs/heads/mt-001")
+	r.commit("primary moved") // the primary checkout's HEAD descends from the base too
+	r.micro(0, "submit", "MT-001", "--claim", fmt.Sprint(r.task("MT-001")["claim_id"]), "--evidence", "MT-001-AC01:"+r.evidence("wt.md", "ok\n")+":PASS")
+	if got := r.task("MT-001")["head_sha"]; got != tip {
+		t.Fatalf("head %v, want the worktree branch tip %s", got, tip)
+	}
 	if code, _ := cli(t, "claim", "AXI-001", "--root", r.root, "--owner", "x", "--worktree", wt, "--expect-revision", "1"); code == 0 {
 		t.Fatal("Macro must keep refusing --worktree")
 	}

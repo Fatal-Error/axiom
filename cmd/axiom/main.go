@@ -501,7 +501,7 @@ func cmdSubmit(argv []string) int {
 	fs := flag.NewFlagSet("submit", flag.ContinueOnError)
 	root := fs.String("root", ".", "repository root containing tasks.json")
 	claim := fs.String("claim", "", "live claim_id of the task (required)")
-	head := fs.String("head", "HEAD", "submitted commit")
+	head := fs.String("head", "", "submitted commit (default HEAD; Micro: tip of the claimed branch)")
 	var evidence evidenceFlag
 	fs.Var(&evidence, "evidence", "AC_ID:ARTIFACT:PASS|FAIL|NOT_RUN, once per criterion")
 	positional, expectRevision, err := parseFlags(fs, argv)
