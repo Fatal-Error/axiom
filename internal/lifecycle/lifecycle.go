@@ -104,10 +104,17 @@ func resetTask(task *domain.Task, reason string) {
 // same-block REVIEW, milestone authorized, open block cap) and the recorded
 // branch must match the actual current branch — no implicit git mutation is
 // performed (git is only read).
-func Claim(root, taskID, owner, branch, worktree string, expectRevision *int) (*domain.Tracker, error) {
+func Claim(root, taskID, owner, branch, worktree string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if owner == "" {
 		return nil, fmt.Errorf("owner is required")
+	}
+	if scopeOf(in).Micro && (worktree != "" || branch != "") {
+		branch, head, err := microClaimBranch(root, branch, worktree)
+		if err != nil {
+			return nil, err
+		}
+		return claimAt(root, taskID, owner, branch, worktree, head, expectRevision, in)
 	}
 	if worktree != "" {
 		// shortcut: secondary worktrees are not writers, so a recorded worktree cannot be verified against
@@ -131,7 +138,11 @@ func Claim(root, taskID, owner, branch, worktree string, expectRevision *int) (*
 	if branch != curBranch {
 		return nil, fmt.Errorf("branch %q does not match current branch %q", branch, curBranch)
 	}
-	return store.Write(root, expectRevision, func(t *domain.Tracker) error {
+	return claimAt(root, taskID, owner, branch, "", head, expectRevision, in)
+}
+
+func claimAt(root, taskID, owner, branch, worktree, head string, expectRevision *int, in []store.Scope) (*domain.Tracker, error) {
+	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -149,6 +160,9 @@ func Claim(root, taskID, owner, branch, worktree string, expectRevision *int) (*
 		task.Attempt++
 		task.Branch = &branch
 		task.Worktree = nil
+		if worktree != "" {
+			task.Worktree = &worktree
+		}
 		task.BaseSHA = &head
 		task.HeadSHA = nil
 		task.ClaimedAt = &stamp
@@ -159,7 +173,7 @@ func Claim(root, taskID, owner, branch, worktree string, expectRevision *int) (*
 
 // Block transitions IN_PROGRESS or REVIEW→BLOCKED with a blocker record;
 // claimID must be the live claim.
-func Block(root, taskID, claimID, reason, owner, unblock, continueWith string, expectRevision *int) (*domain.Tracker, error) {
+func Block(root, taskID, claimID, reason, owner, unblock, continueWith string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
@@ -170,7 +184,7 @@ func Block(root, taskID, claimID, reason, owner, unblock, continueWith string, e
 	if owner == "" {
 		owner = "coordinator"
 	}
-	return store.Write(root, expectRevision, func(t *domain.Tracker) error {
+	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -197,12 +211,12 @@ func Block(root, taskID, claimID, reason, owner, unblock, continueWith string, e
 
 // Unblock transitions BLOCKED→TODO, archiving the attempt in history and
 // requiring dependents to be TODO or BLOCKED first.
-func Unblock(root, taskID, reason string, expectRevision *int) (*domain.Tracker, error) {
+func Unblock(root, taskID, reason string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
 	}
-	return store.Write(root, expectRevision, func(t *domain.Tracker) error {
+	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -220,12 +234,12 @@ func Unblock(root, taskID, reason string, expectRevision *int) (*domain.Tracker,
 
 // Release transitions IN_PROGRESS→TODO, archiving the attempt in history;
 // claimID must be the live claim.
-func Release(root, taskID, claimID, reason string, expectRevision *int) (*domain.Tracker, error) {
+func Release(root, taskID, claimID, reason string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
 	}
-	return store.Write(root, expectRevision, func(t *domain.Tracker) error {
+	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -245,12 +259,12 @@ func Release(root, taskID, claimID, reason string, expectRevision *int) (*domain
 }
 
 // Reopen transitions DONE→TODO, archiving the attempt in history.
-func Reopen(root, taskID, reason string, expectRevision *int) (*domain.Tracker, error) {
+func Reopen(root, taskID, reason string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
 	}
-	return store.Write(root, expectRevision, func(t *domain.Tracker) error {
+	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)

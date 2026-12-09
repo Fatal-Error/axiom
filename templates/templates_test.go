@@ -76,3 +76,26 @@ func TestRenderIsDeterministic(t *testing.T) {
 		}
 	}
 }
+
+// AXI-026 AC02: installed instructions drive Micro mode with the axiom CLI only.
+func TestInstalledInstructionsUseOnlyTheGoCLI(t *testing.T) {
+	vars := map[string]string{"project": "p", "project_json": `"p"`, "integration_branch": "main",
+		"integration_branch_json": `"main"`, "requirements_sha256": strings.Repeat("0", 64)}
+	for _, name := range []string{"AGENTS.md", "CLAUDE.md", "DEVELOPMENT-PROTOCOL.md", "DEFINITION-OF-DONE.md"} {
+		text, err := Render(name, vars)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, stale := range []string{"tasks.py", "python", "Python", "not yet available"} {
+			if strings.Contains(text, stale) {
+				t.Errorf("%s mentions %q", name, stale)
+			}
+		}
+	}
+	protocol, _ := Render("DEVELOPMENT-PROTOCOL.md", vars)
+	for _, want := range []string{"axiom --micro new", "axiom --micro approve", "--fingerprint", "--worktree"} {
+		if !strings.Contains(protocol, want) {
+			t.Errorf("protocol lacks %q", want)
+		}
+	}
+}

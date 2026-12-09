@@ -137,10 +137,10 @@ func containsDep(task *domain.Task, id string) bool {
 // Submit transitions IN_PROGRESS→REVIEW at an exact head descending from the
 // claim base, with one committed artifact per evidence entry; claimID must be
 // the live claim. Same-block dependents lose their reviews.
-func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expectRevision *int) (*domain.Tracker, []string, error) {
+func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expectRevision *int, in ...store.Scope) (*domain.Tracker, []string, error) {
 	root = filepath.Clean(root)
 	var hit []string
-	tr, err := store.Write(root, expectRevision, func(t *domain.Tracker) error {
+	tr, err := store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -175,10 +175,17 @@ func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expect
 			if !acs[e.AcceptanceID] || (e.Result != "PASS" && e.Result != "FAIL" && e.Result != "NOT_RUN") {
 				return failf(KindInput, "bad evidence %s %s", e.AcceptanceID, e.Result)
 			}
-			if err := committedArtifact(root, sha, e.Artifact); err != nil {
+			entry := domain.Evidence{AcceptanceID: e.AcceptanceID, Artifact: e.Artifact, Result: e.Result, HeadSHA: sha}
+			if path, local, err := localEvidence(root, e.Artifact, scopeOf(in).Micro); err != nil {
+				return err
+			} else if local { // uncommitted Micro evidence: integrity rests on this hash, checked at review and done
+				if entry.SHA256, err = fileSHA256(path); err != nil {
+					return err
+				}
+			} else if err := committedArtifact(root, sha, e.Artifact); err != nil {
 				return err
 			}
-			recorded = append(recorded, domain.Evidence{AcceptanceID: e.AcceptanceID, Artifact: e.Artifact, Result: e.Result, HeadSHA: sha})
+			recorded = append(recorded, entry)
 		}
 		task.Evidence = recorded
 		task.HeadSHA = &sha // coverage is checked at this head; an error discards the whole action
@@ -198,7 +205,7 @@ func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expect
 // Review records an independent verdict for tasks in REVIEW. The owner cannot
 // review; head, when given, must equal the submitted head. CHANGES_REQUESTED
 // returns the tasks to IN_PROGRESS and clears dependent reviews.
-func Review(root string, ids []string, reviewer, result, summary, kind, head string, expectRevision *int) (*domain.Tracker, []string, error) {
+func Review(root string, ids []string, reviewer, result, summary, kind, head string, expectRevision *int, in ...store.Scope) (*domain.Tracker, []string, error) {
 	root = filepath.Clean(root)
 	if reviewer == "" || summary == "" || len(ids) == 0 {
 		return nil, nil, failf(KindInput, "review needs task ids, reviewer and summary")
@@ -210,7 +217,7 @@ func Review(root string, ids []string, reviewer, result, summary, kind, head str
 		return nil, nil, failf(KindInput, "--head applies to single-task reviews")
 	}
 	var hit []string
-	tr, err := store.Write(root, expectRevision, func(t *domain.Tracker) error {
+	tr, err := store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
 		var reviewedHead string
 		if head != "" {
 			sha, err := resolveCommit(root, head)
@@ -245,6 +252,11 @@ func Review(root string, ids []string, reviewer, result, summary, kind, head str
 			if reviewedHead != "" && reviewedHead != deref(task.HeadSHA) {
 				return failf(KindGate, "%s: reviewed head differs from submitted head %s; resubmit first", id, short(deref(task.HeadSHA)))
 			}
+			if result == "APPROVED" {
+				if err := checkLocalEvidence(root, task, scopeOf(in).Micro); err != nil {
+					return err
+				}
+			}
 			stamp := now()
 			task.Review = &domain.Review{Type: k, Block: deref(task.ReviewBlock), Reviewer: reviewer, Result: result,
 				HeadSHA: deref(task.HeadSHA), Summary: summary, ReviewedAt: stamp}
@@ -272,7 +284,7 @@ func Review(root string, ids []string, reviewer, result, summary, kind, head str
 // contains each submitted head, dependencies are DONE, every criterion has PASS
 // evidence at the head, the review is APPROVED for that head (FAST: scripted
 // self-verification) and a gate closes only when its milestone is finished.
-func Done(root string, ids []string, integrated, summary string, expectRevision *int) (*domain.Tracker, error) {
+func Done(root string, ids []string, integrated, summary string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if len(ids) == 0 {
 		return nil, failf(KindInput, "done needs task ids")
@@ -282,7 +294,7 @@ func Done(root string, ids []string, integrated, summary string, expectRevision 
 	}
 	order := append([]string{}, ids...)
 	sort.SliceStable(order, func(i, j int) bool { return domain.Number(order[i]) < domain.Number(order[j]) })
-	return store.Write(root, expectRevision, func(t *domain.Tracker) error {
+	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
 		branch, err := store.GitOut(root, "branch", "--show-current")
 		if err != nil {
 			return failf(KindGit, "cannot resolve current branch: %v", err)
@@ -325,11 +337,32 @@ func Done(root string, ids []string, integrated, summary string, expectRevision 
 			if missing := domain.Uncovered(task, "PASS"); len(missing) > 0 {
 				return failf(KindGate, "%s: no PASS evidence for %s", id, strings.Join(missing, ", "))
 			}
+			micro := scopeOf(in).Micro
 			for _, e := range task.Evidence {
-				if e.Result == "PASS" && e.HeadSHA == deref(task.HeadSHA) {
+				if e.Result == "PASS" && e.HeadSHA == deref(task.HeadSHA) && !(micro && e.SHA256 != "") {
 					if err := committedArtifact(root, e.HeadSHA, e.Artifact); err != nil {
 						return err
 					}
+				}
+			}
+			if err := checkLocalEvidence(root, task, micro); err != nil {
+				return err
+			}
+			if micro && t.ExecutionPolicy.Gates[task.Milestone] == id {
+				// the final validation must have reviewed a head containing every integrated microtask
+				stale := []string{}
+				for _, o := range t.Tasks {
+					if o.Milestone != task.Milestone || o.ID == id || o.IntegratedSHA == nil {
+						continue
+					}
+					if ok, err := isAncestor(root, *o.IntegratedSHA, deref(task.HeadSHA)); err != nil {
+						return err
+					} else if !ok {
+						stale = append(stale, o.ID)
+					}
+				}
+				if len(stale) > 0 {
+					return failf(KindGate, "%s: validated head %s does not contain %s; resubmit the gate", id, short(deref(task.HeadSHA)), strings.Join(stale, ", "))
 				}
 			}
 			if t.ExecutionPolicy.Gates[task.Milestone] == id {

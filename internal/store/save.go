@@ -27,6 +27,18 @@ func Write(root string, expectRevision *int, action func(t *domain.Tracker) erro
 // the state found before the write (for example a requirements baseline the
 // action is about to resync). The state written is always fully valid.
 func Update(root string, expectRevision *int, tolerate func(domain.Error) bool, action func(t *domain.Tracker) error) (tr *domain.Tracker, err error) {
+	return UpdateIn(root, Scope{}, expectRevision, tolerate, action)
+}
+
+// WriteIn is Write on the state selected by s (Macro backlog or Micro work).
+func WriteIn(root string, s Scope, expectRevision *int, action func(t *domain.Tracker) error) (*domain.Tracker, error) {
+	return UpdateIn(root, s, expectRevision, nil, action)
+}
+
+// UpdateIn is Update on the state selected by s. Micro: .axiom/tasks.json,
+// validated against the approval fingerprint, with the event recorded in
+// .axiom/events.jsonl before the state is replaced; same lock as Macro.
+func UpdateIn(root string, s Scope, expectRevision *int, tolerate func(domain.Error) bool, action func(t *domain.Tracker) error) (tr *domain.Tracker, err error) {
 	root = filepath.Clean(root)
 	lock, err := AcquireLock(root)
 	if err != nil {
@@ -38,24 +50,33 @@ func Update(root string, expectRevision *int, tolerate func(domain.Error) bool, 
 		}
 	}()
 
-	t, err := domain.Load(filepath.Join(root, "tasks.json"))
+	t, err := domain.LoadIn(root, s.Micro)
 	if err != nil {
 		return nil, err
 	}
 	if expectRevision != nil && *expectRevision != t.Revision {
 		return nil, fmt.Errorf("revision is %d, expected %d", t.Revision, *expectRevision)
 	}
-	if errs := untolerated(domain.Validate(t, root), tolerate); len(errs) > 0 {
+	if errs := untolerated(domain.ValidateIn(t, root, s.Micro), tolerate); len(errs) > 0 {
 		return nil, fmt.Errorf("invalid state before write: %v", errs)
 	}
 	if err := action(t); err != nil {
 		return nil, err
 	}
 	t.Revision++
-	if errs := domain.Validate(t, root); len(errs) > 0 {
+	if errs := domain.ValidateIn(t, root, s.Micro); len(errs) > 0 {
 		return nil, fmt.Errorf("refusing to write an invalid state: %v", errs)
 	}
-	if err := saveAtomic(root, t, false); err != nil {
+	if s.Micro {
+		if err := logEvent(root, t.Revision, s.Command, s.Message); err != nil {
+			return nil, err
+		}
+		if err := saveAtomic(filepath.Join(root, ".axiom"), t, false, false); err != nil {
+			return nil, err
+		}
+		return t, nil
+	}
+	if err := saveAtomic(root, t, false, true); err != nil {
 		return nil, err
 	}
 	return t, nil
@@ -98,7 +119,7 @@ func Create(root string, t *domain.Tracker) (err error) {
 	if errs := domain.Validate(t, root); len(errs) > 0 {
 		return fmt.Errorf("refusing to write an invalid state: %v", errs)
 	}
-	if err := saveAtomic(root, t, true); err != nil {
+	if err := saveAtomic(root, t, true, true); err != nil {
 		if errors.Is(err, fs.ErrExist) { // appeared after the check above (a concurrent `axiom init`)
 			return ErrExists
 		}
@@ -120,51 +141,56 @@ func PublishNew(tmp, path string) error {
 	return os.Remove(tmp)
 }
 
-// saveAtomic writes tasks.json via temp file + fsync + rename in the same
-// filesystem. The previous good file is kept as tasks.json.bak before the
-// replace; a failed backup aborts the save rather than risk data loss.
+// saveAtomic writes dir/tasks.json via temp file + fsync + rename in the same
+// filesystem. With backup the previous good file is kept as tasks.json.bak
+// before the replace; a failed backup aborts the save rather than risk data
+// loss (the Micro work has none: it is local and has no history).
 // exclusive: create tasks.json, never replace it (Create).
-func saveAtomic(root string, t *domain.Tracker, exclusive bool) error {
+func saveAtomic(root string, t *domain.Tracker, exclusive, backup bool) error {
 	path := filepath.Join(root, "tasks.json")
 
 	// Preserve the existing file as a recovery backup (same mode, fsynced,
 	// written atomically so a crash mid-backup cannot leave a truncated .bak).
 	var origMode os.FileMode = 0o644
-	if raw, err := os.ReadFile(path); err == nil && exclusive {
+	raw, readErr := os.ReadFile(path)
+	switch {
+	case readErr == nil && exclusive:
 		return fs.ErrExist
-	} else if err == nil {
+	case readErr == nil:
 		if st, err := os.Stat(path); err == nil {
 			origMode = st.Mode().Perm()
 		}
-		bakPath := path + ".bak"
-		tmpBak, err := os.CreateTemp(root, ".tasks.bak.*.tmp")
-		if err != nil {
-			return fmt.Errorf("backup before replace: %w", err)
+		if backup {
+			bakPath := path + ".bak"
+			tmpBak, err := os.CreateTemp(root, ".tasks.bak.*.tmp")
+			if err != nil {
+				return fmt.Errorf("backup before replace: %w", err)
+			}
+			tmpBakName := tmpBak.Name()
+			defer os.Remove(tmpBakName)
+			if _, err := tmpBak.Write(raw); err != nil {
+				tmpBak.Close()
+				return fmt.Errorf("backup before replace: %w", err)
+			}
+			if err := tmpBak.Sync(); err != nil {
+				tmpBak.Close()
+				return fmt.Errorf("backup fsync: %w", err)
+			}
+			if err := tmpBak.Close(); err != nil {
+				return fmt.Errorf("backup close: %w", err)
+			}
+			if err := os.Chmod(tmpBakName, origMode); err != nil {
+				return fmt.Errorf("preserve backup mode: %w", err)
+			}
+			if err := Replace(tmpBakName, bakPath); err != nil {
+				return fmt.Errorf("backup replace: %w", err)
+			}
+			if err := syncDir(root); err != nil {
+				return fmt.Errorf("fsync directory after backup: %w", err)
+			}
 		}
-		tmpBakName := tmpBak.Name()
-		defer os.Remove(tmpBakName)
-		if _, err := tmpBak.Write(raw); err != nil {
-			tmpBak.Close()
-			return fmt.Errorf("backup before replace: %w", err)
-		}
-		if err := tmpBak.Sync(); err != nil {
-			tmpBak.Close()
-			return fmt.Errorf("backup fsync: %w", err)
-		}
-		if err := tmpBak.Close(); err != nil {
-			return fmt.Errorf("backup close: %w", err)
-		}
-		if err := os.Chmod(tmpBakName, origMode); err != nil {
-			return fmt.Errorf("preserve backup mode: %w", err)
-		}
-		if err := Replace(tmpBakName, bakPath); err != nil {
-			return fmt.Errorf("backup replace: %w", err)
-		}
-		if err := syncDir(root); err != nil {
-			return fmt.Errorf("fsync directory after backup: %w", err)
-		}
-	} else if !os.IsNotExist(err) {
-		return fmt.Errorf("read current tasks.json for backup: %w", err)
+	case !os.IsNotExist(readErr):
+		return fmt.Errorf("read current tasks.json for backup: %w", readErr)
 	}
 
 	var buf bytes.Buffer
@@ -174,7 +200,7 @@ func saveAtomic(root string, t *domain.Tracker, exclusive bool) error {
 	if err := enc.Encode(t); err != nil {
 		return fmt.Errorf("encode tasks.json: %w", err)
 	}
-	raw := buf.Bytes()
+	raw = buf.Bytes()
 	if len(raw) == 0 || raw[len(raw)-1] != '\n' {
 		raw = append(raw, '\n')
 	}

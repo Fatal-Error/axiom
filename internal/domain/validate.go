@@ -29,7 +29,16 @@ func isActive(status string) bool { return active[status] }
 // writes and returns structured errors; an empty Errors value means valid.
 // The requirements baseline (SHA-256 of the spec file) is verified against
 // the recorded hash so an altered spec is never silently accepted.
-func Validate(t *Tracker, root string) Errors {
+func Validate(t *Tracker, root string) Errors { return validate(t, root, false) }
+
+// ValidateMicro checks the single Micro work: same invariants, with the
+// approval fingerprint as baseline (none while the plan is a draft).
+func ValidateMicro(t *Tracker, root string) Errors { return validate(t, root, true) }
+
+// ValidateIn validates the Macro backlog or the Micro work.
+func ValidateIn(t *Tracker, root string, micro bool) Errors { return validate(t, root, micro) }
+
+func validate(t *Tracker, root string, micro bool) Errors {
 	var errs Errors
 	err := func(code, msg string) { errs = append(errs, Error{Code: code, Message: msg}) }
 
@@ -67,6 +76,14 @@ func Validate(t *Tracker, root string) Errors {
 	}
 	if specErr == nil && readErr != nil {
 		err("baseline.unreadable", fmt.Sprintf("requirements source %s: %v", t.RequirementsSource, readErr))
+	} else if micro {
+		if t.RequirementsSource != MicroRequest {
+			err("micro.requirements_source", fmt.Sprintf("Micro requirements_source must be %s", MicroRequest))
+		} else if len(t.AuthorizedMilestones) > 0 { // a draft has no baseline yet
+			if fp, fpErr := Fingerprint(t, root); fpErr != nil || fp != t.RequirementsSHA256 {
+				err("baseline.fingerprint_mismatch", fmt.Sprintf("Micro request or plan changed since approval (new fingerprint %.12s): get user approval again, then `axiom --micro approve`", fp))
+			}
+		}
 	} else if specErr == nil {
 		sum := sha256.Sum256(raw)
 		if hex.EncodeToString(sum[:]) != t.RequirementsSHA256 {

@@ -150,6 +150,13 @@ type StatusData struct {
 	Milestones []MilestoneProgress `json:"milestones"`
 	Active     []ActiveTask        `json:"active"`
 	Ready      []ReadyItem         `json:"ready"`
+	Micro      *MicroSummary       `json:"micro,omitempty"`
+}
+
+// MicroSummary: state of the Micro work (in Micro status, or as a hint in Macro status).
+type MicroSummary struct {
+	State    string `json:"state"`
+	Revision int    `json:"revision,omitempty"`
 }
 
 type MilestoneProgress struct {
@@ -165,6 +172,7 @@ type ActiveTask struct {
 	Block   string `json:"review_block"`
 	Owner   string `json:"owner"`
 	Blocker string `json:"blocker,omitempty"`
+	ClaimID string `json:"claim_id,omitempty"` // to recover an abandoned claim (release / block with --claim)
 }
 
 func Status(t *Tracker) StatusData {
@@ -191,6 +199,9 @@ func Status(t *Tracker) StatusData {
 	for _, task := range t.Tasks {
 		if isActive(task.Status) || task.Status == "BLOCKED" {
 			at := ActiveTask{ID: task.ID, Status: task.Status, Mode: modeOf(task), Block: blockOf(task)}
+			if task.ClaimID != nil {
+				at.ClaimID = *task.ClaimID
+			}
 			if task.Owner != nil {
 				at.Owner = *task.Owner
 			}

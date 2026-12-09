@@ -45,8 +45,8 @@ func chainRepo(t *testing.T) string {
 		StateOwner: "coordinator", AllowedStatuses: []string{"TODO", "IN_PROGRESS", "REVIEW", "BLOCKED", "DONE"},
 		AuthorizedMilestones: []string{"M1"}, PostReleaseMilestones: []string{},
 		ExecutionPolicy: domain.ExecutionPolicy{
-			InitialTask: "AXI-001", PriorityOrder: []string{"P0"}, DependencyRequiredStatus: "DONE",
-			ReviewPolicy: map[string]string{}, ReleaseApprovalRequired: true, ReleaseTask: "AXI-023",
+			InitialTask: strPtr("AXI-001"), PriorityOrder: []string{"P0"}, DependencyRequiredStatus: "DONE",
+			ReviewPolicy: map[string]string{}, ReleaseApprovalRequired: true, ReleaseTask: strPtr("AXI-023"),
 			Protocol: "docs/DEVELOPMENT-PROTOCOL.md", ProtocolVersion: 2, DefaultAgentTopology: "single coordinator",
 			ProvisionalStart: "same review block only", MaxOpenBlocks: 1,
 			Gates: map[string]string{"M1": "AXI-004"}, IntegrationBranch: "main",

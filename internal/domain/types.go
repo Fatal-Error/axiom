@@ -12,6 +12,7 @@ type Evidence struct {
 	Artifact     string `json:"artifact"`
 	Result       string `json:"result"`
 	HeadSHA      string `json:"head_sha"`
+	SHA256       string `json:"sha256,omitempty"` // Micro: uncommitted evidence under .axiom/evidence/
 }
 
 type Review struct {
@@ -78,12 +79,12 @@ type Milestone struct {
 }
 
 type ExecutionPolicy struct {
-	InitialTask              string            `json:"initial_task"`
+	InitialTask              *string           `json:"initial_task"`
 	PriorityOrder            []string          `json:"priority_order"`
 	DependencyRequiredStatus string            `json:"dependency_required_status"`
 	ReviewPolicy             map[string]string `json:"review_policy"`
 	ReleaseApprovalRequired  bool              `json:"release_approval_required"`
-	ReleaseTask              string            `json:"release_task"`
+	ReleaseTask              *string           `json:"release_task"`
 	Protocol                 string            `json:"protocol"`
 	ProtocolVersion          int               `json:"protocol_version"`
 	DefaultAgentTopology     string            `json:"default_agent_topology"`

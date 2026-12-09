@@ -7,7 +7,7 @@ import (
 )
 
 // Version identifies the template set; recorded in .axiom/manifest.json.
-const Version = "0.1.0"
+const Version = "0.2.0" // 0.2.0: Micro mode in the axiom CLI (AXI-026)
 
 //go:embed files/*
 var files embed.FS

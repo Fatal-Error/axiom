@@ -53,13 +53,40 @@ func main() {
 	os.Exit(run(os.Args[1:]))
 }
 
+// microMode: --micro before the command acts on the single Micro work in
+// .axiom/ instead of the Macro backlog (set per run).
+var microMode bool
+
+// microCommands accept --micro; new and approve require it.
+var microCommands = map[string]bool{"validate": true, "status": true, "ready": true, "brief": true, "claim": true,
+	"submit": true, "review": true, "done": true, "block": true, "unblock": true, "release": true, "reopen": true,
+	"new": true, "approve": true}
+
+// scope is the state a transition writes: Macro, or Micro with the command
+// recorded in .axiom/events.jsonl.
+func scope(cmd string, argv []string) store.Scope {
+	return store.Scope{Micro: microMode, Command: cmd, Message: strings.Join(argv, " ")}
+}
+
 func run(argv []string) int {
+	microMode = len(argv) > 0 && argv[0] == "--micro"
+	if microMode {
+		argv = argv[1:]
+	}
 	if len(argv) == 0 {
-		fmt.Fprintln(os.Stderr, "usage: axiom <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify doctor handoff claim submit review done block unblock release reopen")
+		fmt.Fprintln(os.Stderr, "usage: axiom [--micro] <command> [flags]")
+		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify doctor handoff claim submit review done block unblock release reopen; with --micro also new approve")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
+	if microMode && !microCommands[cmd] {
+		fmt.Fprintf(os.Stderr, "ERROR: %s does not take --micro\n", cmd)
+		return exitBadInput
+	}
+	if !microMode && (cmd == "new" || cmd == "approve") {
+		fmt.Fprintf(os.Stderr, "ERROR: %s requires --micro (axiom --micro %s)\n", cmd, cmd)
+		return exitBadInput
+	}
 
 	switch cmd {
 	case "validate":
@@ -98,6 +125,10 @@ func run(argv []string) int {
 		return cmdRelease(rest)
 	case "reopen":
 		return cmdReopen(rest)
+	case "new":
+		return cmdMicroNew(rest)
+	case "approve":
+		return cmdMicroApprove(rest)
 	case "version":
 		if len(rest) != 0 {
 			fmt.Fprintln(os.Stderr, "usage: axiom version")
@@ -123,19 +154,36 @@ func cmdValidate(argv []string) int {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		return exitError
 	}
-	t, err := domain.Load(filepath.Join(rootAbs, "tasks.json"))
+	t, err := domain.LoadIn(rootAbs, microMode)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		return exitError
 	}
-	errs := domain.Validate(t, rootAbs)
-	if len(errs) > 0 {
-		for _, e := range errs {
-			fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", e.Code, e.Message)
+	errs := domain.ValidateIn(t, rootAbs, microMode)
+	for _, e := range errs {
+		fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", e.Code, e.Message)
+	}
+	data := map[string]interface{}{"valid": len(errs) == 0, "errors": errs}
+	if len(errs) == 0 {
+		data["errors"] = []domain.Error{}
+	}
+	if microMode {
+		fp, err := domain.Fingerprint(t, rootAbs)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "ERROR:", err)
+			return exitError
 		}
+		// the fingerprint the user approves, shown even while a changed plan refuses every write:
+		// show it with the plan, then `axiom --micro approve --fingerprint`
+		data["micro"] = map[string]interface{}{"state": domain.MicroState(t), "fingerprint": fp, "approved": len(t.AuthorizedMilestones) > 0}
+	} else if len(errs) > 0 {
 		return exitError
 	}
-	printJSON(envelope{SchemaVersion: 1, Command: "validate", Revision: t.Revision, Data: map[string]interface{}{"valid": true, "errors": []domain.Error{}}})
+	if len(errs) > 0 {
+		printJSON(envelope{SchemaVersion: 1, Command: "validate", Revision: t.Revision, Data: data})
+		return exitError
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "validate", Revision: t.Revision, Data: data})
 	return exitOK
 }
 
@@ -149,7 +197,7 @@ func loadRoot(fs *flag.FlagSet, argv []string) (*domain.Tracker, string, int) {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		return nil, "", exitError
 	}
-	t, err := domain.Load(filepath.Join(rootAbs, "tasks.json"))
+	t, err := domain.LoadIn(rootAbs, microMode)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		return nil, "", exitError
@@ -159,11 +207,21 @@ func loadRoot(fs *flag.FlagSet, argv []string) (*domain.Tracker, string, int) {
 
 func cmdStatus(argv []string) int {
 	fs := flag.NewFlagSet("status", flag.ContinueOnError)
-	t, _, code := loadRoot(fs, argv)
+	t, rootAbs, code := loadRoot(fs, argv)
 	if code != 0 {
 		return code
 	}
-	printJSON(envelope{SchemaVersion: 1, Command: "status", Revision: t.Revision, Data: domain.Status(t)})
+	data := domain.Status(t)
+	if microMode {
+		data.Micro = &domain.MicroSummary{State: domain.MicroState(t), Revision: t.Revision}
+	} else if _, err := os.Lstat(domain.TrackerPath(rootAbs, true)); err == nil {
+		// recovery hint: a Micro work is in progress; a broken one never breaks Macro status
+		data.Micro = &domain.MicroSummary{State: "unreadable .axiom/tasks.json (see `axiom --micro status`)"}
+		if m, err := domain.LoadIn(rootAbs, true); err == nil {
+			data.Micro = &domain.MicroSummary{State: domain.MicroState(m), Revision: m.Revision}
+		}
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "status", Revision: t.Revision, Data: data})
 	return exitOK
 }
 
@@ -300,11 +358,14 @@ func cmdClaim(argv []string) int {
 		fmt.Fprintln(os.Stderr, "usage: axiom claim [--root DIR] <task-id> --owner NAME [--branch BRANCH] --expect-revision N")
 		return exitBadInput
 	}
-	t, err := lifecycle.Claim(*root, positional[0], *owner, *branch, *worktree, expectRevision)
+	t, err := lifecycle.Claim(*root, positional[0], *owner, *branch, *worktree, expectRevision, scope("claim", argv))
 	if err != nil {
 		return mapTransitionError(err)
 	}
-	printJSON(envelope{SchemaVersion: 1, Command: "claim", Revision: t.Revision, Data: map[string]interface{}{"id": positional[0], "status": t.TaskByID()[positional[0]].Status}})
+	task := t.TaskByID()[positional[0]]
+	// claim_id: the fence every later write of this claim must present (--claim)
+	printJSON(envelope{SchemaVersion: 1, Command: "claim", Revision: t.Revision, Data: map[string]interface{}{"id": positional[0], "status": task.Status,
+		"claim_id": task.ClaimID, "branch": task.Branch, "worktree": task.Worktree, "base_sha": task.BaseSHA}})
 	return exitOK
 }
 
@@ -328,7 +389,7 @@ func cmdBlock(argv []string) int {
 		fmt.Fprintln(os.Stderr, "usage: axiom block [--root DIR] <task-id> --claim ID --reason R --unblock U [--owner O] [--continue-with C] --expect-revision N")
 		return exitBadInput
 	}
-	t, err := lifecycle.Block(*root, positional[0], *claim, *reason, *owner, *unblock, *continueWith, expectRevision)
+	t, err := lifecycle.Block(*root, positional[0], *claim, *reason, *owner, *unblock, *continueWith, expectRevision, scope("block", argv))
 	if err != nil {
 		return mapTransitionError(err)
 	}
@@ -352,7 +413,7 @@ func cmdUnblock(argv []string) int {
 		fmt.Fprintln(os.Stderr, "usage: axiom unblock [--root DIR] <task-id> --reason R --expect-revision N")
 		return exitBadInput
 	}
-	t, err := lifecycle.Unblock(*root, positional[0], *reason, expectRevision)
+	t, err := lifecycle.Unblock(*root, positional[0], *reason, expectRevision, scope("unblock", argv))
 	if err != nil {
 		return mapTransitionError(err)
 	}
@@ -377,7 +438,7 @@ func cmdRelease(argv []string) int {
 		fmt.Fprintln(os.Stderr, "usage: axiom release [--root DIR] <task-id> --claim ID --reason R --expect-revision N")
 		return exitBadInput
 	}
-	t, err := lifecycle.Release(*root, positional[0], *claim, *reason, expectRevision)
+	t, err := lifecycle.Release(*root, positional[0], *claim, *reason, expectRevision, scope("release", argv))
 	if err != nil {
 		return mapTransitionError(err)
 	}
@@ -401,7 +462,7 @@ func cmdReopen(argv []string) int {
 		fmt.Fprintln(os.Stderr, "usage: axiom reopen [--root DIR] <task-id> --reason R --expect-revision N")
 		return exitBadInput
 	}
-	t, err := lifecycle.Reopen(*root, positional[0], *reason, expectRevision)
+	t, err := lifecycle.Reopen(*root, positional[0], *reason, expectRevision, scope("reopen", argv))
 	if err != nil {
 		return mapTransitionError(err)
 	}
@@ -451,7 +512,7 @@ func cmdSubmit(argv []string) int {
 		fmt.Fprintln(os.Stderr, "usage: axiom submit [--root DIR] <task-id> --claim ID [--head SHA] --evidence AC:ARTIFACT:RESULT ... --expect-revision N")
 		return exitBadInput
 	}
-	t, hit, err := lifecycle.Submit(*root, positional[0], *claim, *head, evidence, expectRevision)
+	t, hit, err := lifecycle.Submit(*root, positional[0], *claim, *head, evidence, expectRevision, scope("submit", argv))
 	if err != nil {
 		return mapTransitionError(err)
 	}
@@ -475,7 +536,7 @@ func cmdReview(argv []string) int {
 		fmt.Fprintln(os.Stderr, "usage: axiom review [--root DIR] <task-id>... --reviewer NAME --result APPROVED|CHANGES_REQUESTED --summary S [--type block|deep] [--head SHA] --expect-revision N")
 		return exitBadInput
 	}
-	t, hit, err := lifecycle.Review(*root, positional, *reviewer, *result, *summary, *kind, *head, expectRevision)
+	t, hit, err := lifecycle.Review(*root, positional, *reviewer, *result, *summary, *kind, *head, expectRevision, scope("review", argv))
 	if err != nil {
 		return mapTransitionError(err)
 	}
@@ -496,7 +557,7 @@ func cmdDone(argv []string) int {
 		fmt.Fprintln(os.Stderr, "usage: axiom done [--root DIR] <task-id>... [--integrated SHA] [--summary S] --expect-revision N")
 		return exitBadInput
 	}
-	t, err := lifecycle.Done(*root, positional, *integrated, *summary, expectRevision)
+	t, err := lifecycle.Done(*root, positional, *integrated, *summary, expectRevision, scope("done", argv))
 	if err != nil {
 		return mapTransitionError(err)
 	}
@@ -776,4 +837,52 @@ func cmdImport(argv []string) int {
 		return exitState
 	}
 	return mapTransitionError(err)
+}
+
+func cmdMicroNew(argv []string) int {
+	fs := flag.NewFlagSet("new", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root")
+	cancel := fs.String("cancel", "", "explicitly cancel the active Micro work (reason)")
+	expect := fs.String("expect-revision", "", "compare-and-set guard (required once a Micro work exists)")
+	if err := fs.Parse(argv); err != nil || fs.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "usage: axiom --micro new [--root DIR] [--cancel REASON] [--expect-revision N]")
+		return exitBadInput
+	}
+	var expectRevision *int
+	if *expect != "" {
+		n, err := strconv.Atoi(*expect)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "ERROR: invalid --expect-revision %q\n", *expect)
+			return exitBadInput
+		}
+		expectRevision = &n
+	}
+	rev, message, err := lifecycle.NewMicro(*root, *cancel, expectRevision)
+	if err != nil {
+		return mapTransitionError(err)
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "new", Revision: rev, Data: map[string]interface{}{"message": message}})
+	return exitOK
+}
+
+func cmdMicroApprove(argv []string) int {
+	fs := flag.NewFlagSet("approve", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root")
+	by := fs.String("by", "", "who approved the plan (required)")
+	summary := fs.String("summary", "", "what was approved (required)")
+	fingerprint := fs.String("fingerprint", "", "12+ characters of the fingerprint shown to the user by `axiom --micro validate` (required)")
+	positional, expectRevision, err := parseFlags(fs, argv)
+	if err != nil || len(positional) != 0 || *by == "" || *summary == "" || *fingerprint == "" {
+		fmt.Fprintln(os.Stderr, "usage: axiom --micro approve [--root DIR] --by USER --summary TEXT --fingerprint PREFIX --expect-revision N")
+		return exitBadInput
+	}
+	sc := scope("approve", argv)
+	sc.Message = fmt.Sprintf("plan approved by %s: %s", *by, *summary)
+	t, fp, err := lifecycle.Approve(*root, *fingerprint, expectRevision, sc)
+	if err != nil {
+		return mapTransitionError(err)
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "approve", Revision: t.Revision, Data: map[string]interface{}{
+		"approved_by": *by, "fingerprint": fp, "authorized_milestones": t.AuthorizedMilestones}})
+	return exitOK
 }

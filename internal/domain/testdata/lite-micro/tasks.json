@@ -1,0 +1,118 @@
+{
+  "schema_version": 2,
+  "project": "lite-fx-1029706 (micro)",
+  "revision": 1796840910,
+  "requirements_source": ".axiom/request.md",
+  "requirements_sha256": "34a6ab859fee7e5519bd25b9938191773e91af4c5818ac119b4bb96d92baa535",
+  "state_owner": "coordinator",
+  "allowed_statuses": [
+    "TODO",
+    "IN_PROGRESS",
+    "REVIEW",
+    "BLOCKED",
+    "DONE"
+  ],
+  "authorized_milestones": [
+    "MICRO"
+  ],
+  "post_release_milestones": [],
+  "execution_policy": {
+    "initial_task": null,
+    "priority_order": [
+      "P0",
+      "P1",
+      "P2"
+    ],
+    "dependency_required_status": "DONE",
+    "review_policy": {
+      "DEEP": "independent deep",
+      "FAST": "self + gate",
+      "STANDARD": "independent block"
+    },
+    "release_approval_required": true,
+    "release_task": null,
+    "protocol": "docs/DEVELOPMENT-PROTOCOL.md",
+    "protocol_version": 2,
+    "default_agent_topology": "single coordinator; fresh reviewer when required",
+    "provisional_start": "same review block only",
+    "max_open_blocks": 1,
+    "gates": {
+      "MICRO": "MT-002"
+    },
+    "integration_branch": "main"
+  },
+  "milestones": [
+    {
+      "id": "MICRO",
+      "task_count": 2
+    }
+  ],
+  "tasks": [
+    {
+      "id": "MT-001",
+      "milestone": "MICRO",
+      "title": "Città: «résumé» — tab\tquote\" back\\slash <b>&",
+      "priority": "P1",
+      "dependencies": [],
+      "specification": ".axiom/request.md#mt-001",
+      "deliverable": "x",
+      "acceptance_criteria": [
+        {
+          "id": "MT-001-AC01",
+          "description": "x"
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "test",
+      "review_block": "A",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "MT-002",
+      "milestone": "MICRO",
+      "title": "MT-002",
+      "priority": "P1",
+      "dependencies": [
+        "MT-001"
+      ],
+      "specification": ".axiom/request.md#mt-002",
+      "deliverable": "x",
+      "acceptance_criteria": [
+        {
+          "id": "MT-002-AC01",
+          "description": "x"
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "test",
+      "review_block": "FINAL",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    }
+  ]
+}

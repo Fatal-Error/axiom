@@ -43,12 +43,12 @@ func newTestRepo(t *testing.T) string {
 		AuthorizedMilestones:  []string{"M1"},
 		PostReleaseMilestones: []string{},
 		ExecutionPolicy: domain.ExecutionPolicy{
-			InitialTask:              "AXI-001",
+			InitialTask:              strPtr("AXI-001"),
 			PriorityOrder:            []string{"P0"},
 			DependencyRequiredStatus: "DONE",
 			ReviewPolicy:             map[string]string{},
 			ReleaseApprovalRequired:  true,
-			ReleaseTask:              "AXI-023",
+			ReleaseTask:              strPtr("AXI-023"),
 			Protocol:                 "docs/DEVELOPMENT-PROTOCOL.md",
 			ProtocolVersion:          2,
 			DefaultAgentTopology:     "single coordinator",
@@ -105,7 +105,7 @@ func lockWorker() {
 		os.Exit(3)
 	}
 	t.Revision++
-	if err := saveAtomic(root, t, false); err != nil {
+	if err := saveAtomic(root, t, false, true); err != nil {
 		fmt.Fprintln(os.Stderr, "save:", err)
 		os.Exit(3)
 	}
@@ -303,7 +303,7 @@ func TestCrashMidSaveLeavesStateIntact(t *testing.T) {
 		}
 		t.Revision++
 		TestCrashAfterTempWrite = true
-		if err := saveAtomic(root, t, false); err != nil {
+		if err := saveAtomic(root, t, false, true); err != nil {
 			fmt.Fprintln(os.Stderr, "save:", err)
 			os.Exit(4) // save-error path (distinct from the crash hook's exit 3)
 		}
@@ -388,3 +388,5 @@ func TestSecondAcquireIsRefusedInProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func strPtr(s string) *string { return &s }
