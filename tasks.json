@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 103,
+  "revision": 104,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -757,7 +757,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
       "review_block": "M2-DIST",
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "attempt": 2,
       "evidence": [],
       "owner": "coordinator",
@@ -768,9 +768,15 @@
       "head_sha": null,
       "integrated_sha": null,
       "claimed_at": "2026-12-09T14:50:20Z",
-      "updated_at": "2026-12-09T14:50:20Z",
+      "updated_at": "2026-12-09T14:55:29Z",
       "review": null,
-      "blocker": null,
+      "blocker": {
+        "reason": "AC02 richiede la smoke nativa Windows dell'installer corretto (73a5de1, difetto PS 5.1 della prima esecuzione risolto, review STANDARD APPROVED) e la smoke macOS: nessuna macchina Windows/macOS né PowerShell qui. Pacchetto .build/windows-validation/axiom-windows-validation-20261209-axi012.zip (SHA-256 90c71c24…); procedura in docs/evidence/AXI-012/dist-evidence.md.",
+        "owner": "product owner",
+        "unblock_condition": "Esecuzione nativa del proprietario del pacchetto axiom-windows-validation-20261209-axi012 (zip di evidenza e .sha256 restituiti); macOS: smoke nativa o decisione del proprietario (AC02 ammette 'bloccata').",
+        "continue_with": null,
+        "since": "2026-12-09T14:55:29Z"
+      },
       "previous_attempts": [
         {
           "attempt": 1,
