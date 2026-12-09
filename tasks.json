@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 151,
+  "revision": 152,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "681a229456dc560b57908808447c4458e8f100b3fe2adb797712357758940cd3",
   "state_owner": "coordinator",
@@ -1585,18 +1585,31 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Stato condiviso, concorrenza e garanzie di integrità del tracker",
       "review_block": "M6-MICRO",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-026-AC01",
+          "artifact": "docs/evidence/AXI-026/micro-go.md",
+          "result": "PASS",
+          "head_sha": "119982e655effdad5474cc3c5e8b18f17c3a3e9d"
+        },
+        {
+          "acceptance_id": "AXI-026-AC02",
+          "artifact": "docs/evidence/AXI-026/micro-go.md",
+          "result": "PASS",
+          "head_sha": "119982e655effdad5474cc3c5e8b18f17c3a3e9d"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "9d875b64-9892-4ccc-b926-7d1c922ae2d2",
       "branch": "axiom/m6-micro",
       "worktree": null,
       "base_sha": "d234e47a9c23fc4ae605c93f61201d50d4132062",
-      "head_sha": null,
+      "head_sha": "119982e655effdad5474cc3c5e8b18f17c3a3e9d",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T18:20:29Z",
-      "updated_at": "2026-12-09T18:20:29Z",
+      "updated_at": "2026-12-09T18:34:39Z",
       "review": null,
       "blocker": null
     },
