@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 117,
+  "revision": 118,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "05f7fc6758738d4f245497d8cbac1f99bacead0b2a570fac406c24f01d6c9162",
   "state_owner": "coordinator",
@@ -899,7 +899,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Audit di sicurezza/integrità o gate",
       "review_block": "M3-IMPORT",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -923,8 +923,16 @@
       "head_sha": "1bd08e2088238fd9001a7467983f640dd4a42146",
       "integrated_sha": null,
       "claimed_at": "2026-12-09T15:28:09Z",
-      "updated_at": "2026-12-09T15:48:58Z",
-      "review": null,
+      "updated_at": "2026-12-09T15:56:28Z",
+      "review": {
+        "type": "deep",
+        "block": "M3-IMPORT",
+        "reviewer": "deep-reviewer-m3-import-2",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "1bd08e2088238fd9001a7467983f640dd4a42146",
+        "summary": "Round 2: F1-F5 risolti; nuovo P2 bloccante N1 introdotto dalla correzione: il CLI ignora --expect-revision in dry-run (non numerico incluso) mentre contratto ed evidenza dichiarano il controllo. P3: N2 controllo envelope del trial non discriminante, N3 quattro mutanti sopravvissuti, N4 GAT-0001/milestone vuota/current_revision in conflitto.",
+        "reviewed_at": "2026-12-09T15:56:28Z"
+      },
       "blocker": null
     },
     {
