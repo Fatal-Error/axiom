@@ -234,3 +234,10 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
     - `axiom-0.2.1.zip`, SHA-256 `a35a53fc84ded98c4b6f7c944a8a1301b750766612eb77e830d63b3e5eab4580`.
   - Checks with the installed 0.2.1 binary: E2E (new project and copy of Gatling) PASS, guide smoke OK, full suite OK.
   - The 0.2.0 archives are superseded.
+
+### 2026-12-10 0.2.2 — Micro work on its own branch (D012)
+- Owner's request: `integration_branch` is Macro only; Micro runs on the current branch and never integrates elsewhere; Micro-only adoption. Governed as a Micro work in `.axiom/` (plan fingerprint `0646d9c0a589`, pre-authorized by the owner), run with the stable Lite tracker at `062fab7` (D009).
+- MT-001 DONE at `9a75ea8`: `new` records the current branch (Go and Lite), claims must start from it, `done` only on it. STANDARD review APPROVED (5 P3).
+- MT-002 DONE at `4a2f738`: `axiom init --micro`, doctor, templates (`AGENTS-micro.md`), protocol, README, CLI contracts, guide; template 0.2.2. Review round 1 CHANGES_REQUESTED (P2 fixed), round 2 APPROVED.
+- MT-003 (DEEP gate): full suites, E2E of the request scenarios with the 0.2.2 binary, distribution 0.2.2 in `.build/release/`. No new native Windows validation: no platform-specific code changed.
+- Not done: push, GitHub release `v0.2.2` (the README/guide links work once the owner publishes it). P3 follow-ups are in the Micro evidence of this work (`.axiom/evidence/`, local) and summarized here: gate stale-head check no longer reached by tests; Lite claims check the primary HEAD only; a refused `new` may leave an empty `.axiom/`; the Micro-only plan lists a Macro discovery ambiguity; the shared protocol mentions Macro files absent in a Micro-only project.
