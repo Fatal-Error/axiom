@@ -4,106 +4,106 @@
 
 A lightweight, agent-agnostic governance toolkit for AI-assisted software development.
 
-![Status](https://img.shields.io/badge/status-early%20development-orange)
-![Python](https://img.shields.io/badge/Python-3-blue)
-![Dependencies](https://img.shields.io/badge/external%20dependencies-none-brightgreen)
+![Version](https://img.shields.io/badge/version-0.2.0-blue)
+![Status](https://img.shields.io/badge/status-complete%20for%20internal%20use-brightgreen)
+![Go](https://img.shields.io/badge/Go-single%20binary-00ADD8)
+![Dependencies](https://img.shields.io/badge/runtime%20dependencies-Git%20only-brightgreen)
 
 ## Why Axiom?
 
-AI coding agents can write code, run tests, and implement complex features. But switching agents, starting new sessions, or losing context can make a project's development process inconsistent.
+AI coding agents can write code, run tests and implement complex features. Switching agents, starting new sessions or losing context makes a project's development process inconsistent.
 
-Axiom keeps development rules, requirements, task state, and verification evidence inside the repository, rather than relying on the memory of any individual agent.
+Axiom keeps the development rules, requirements, task state and verification evidence inside the repository, so they don't depend on the memory of any single agent.
 
-The goal is simple: **make the development process persistent, explicit, and independent of the agent executing it.**
+The goal: **make the development process persistent, explicit and independent of the agent executing it.**
 
 ## What Axiom provides
 
-- **Project initialization** — bootstrap a new or existing Git repository with a consistent development structure.
-- **Persistent task tracking** — maintain task status, dependencies, milestones, and acceptance criteria in a machine-readable backlog.
-- **Development governance** — define how tasks are claimed, implemented, verified, reviewed, and completed.
-- **Evidence-based completion** — require recorded verification evidence and applicable approvals before closing tasks.
-- **Agent interoperability** — provide repository-level instructions and handoff documents that different coding agents can use across sessions.
-- **Non-destructive initialization** — preserve existing files and skip them on subsequent runs.
-- **Local-first operation** — no hosted service, API key, or external Python package required.
+- **A single native CLI (`axiom`)** for Linux and Windows. At runtime it needs only Git: no Python, no Go, no network.
+- **Project initialization and adoption.** New and existing Git repositories get a consistent structure. Initialization is non-destructive, with a plan you can preview, backups and rollback.
+- **Macro mode.** A versioned backlog (`tasks.json`) with milestones, dependencies, acceptance criteria, review blocks and milestone gates.
+- **Micro mode.** One request, such as an issue or a user ask, runs as an approved plan of microtasks in `.axiom/`. Several agents can work on it concurrently.
+- **Safe concurrent writes.**
+  - Every tracker write runs under an exclusive lock with compare-and-swap (`--expect-revision`).
+  - Each claim has its own fencing token (`--claim`).
+  - Files are replaced atomically, including on Windows.
+- **Evidence-based completion.**
+  - A task closes only with recorded evidence and an independent review at the submitted commit.
+  - The work must be integrated on the integration branch.
+- **Project verification.** Build and test profiles run only after you approve the exact commands, with timeouts and a minimal environment.
+- **Agent interoperability.** `AGENTS.md`, plus adapters for Claude Code (`CLAUDE.md`), Gemini and Copilot. Codex reads `AGENTS.md` directly.
 
 ## Quick start
+
+The full operating guide, in Italian, is [docs/GUIDA-OPERATIVA.md](docs/GUIDA-OPERATIVA.md). It covers installation, adoption, Macro, Micro, Claude Code and Codex, updates and known limitations.
 
 ### Requirements
 
 - Git
-- Python 3
-- Linux (currently the verified development environment)
+- Linux or Windows, amd64 or arm64
 
-### Get Axiom
+### Install
 
-```bash
-git clone https://github.com/Fatal-Error/axiom.git
-cd axiom
+From a distribution archive (`axiom-0.2.0.tar.gz` for Linux, `axiom-0.2.0.zip` for Windows), install per user, with no administrator rights:
+
+```sh
+tar -xzf axiom-0.2.0.tar.gz
+sh axiom-0.2.0/install.sh          # into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change
+axiom version
+```
+
+```powershell
+Expand-Archive axiom-0.2.0.zip -DestinationPath .
+powershell -ExecutionPolicy Bypass -File .\axiom-0.2.0\install.ps1 -AddToPath
+axiom version                      # in a new terminal
+```
+
+The installers check each binary against `SHA256SUMS` and try it before replacing anything. They never overwrite a file that isn't Axiom. To uninstall, run `install.sh --uninstall` or `install.ps1 -Uninstall`.
+
+### Build from source
+
+Building needs a local Go 1.27.4 toolchain and Python 3. The build downloads nothing and is reproducible:
+
+```sh
+python3 scripts/dist.py --version 0.2.0 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.0
 ```
 
 ### Initialize a project
 
-For an existing Git repository:
+New or existing repositories use the same commands. Preview first, then apply:
 
-```bash
-python3 axiom.py init /path/to/project
+```sh
+cd /path/to/project                 # a Git repository with at least one commit
+axiom init --plan  --integration-branch main --adapters claude
+axiom init --apply --integration-branch main --adapters claude
+axiom validate && axiom doctor
+git add AGENTS.md CLAUDE.md .axiom docs tasks.json && git commit -m "adopt axiom"
 ```
 
-For a new project:
-
-```bash
-mkdir my-project
-cd my-project
-git init -b main
-python3 /path/to/axiom/axiom.py init .
-```
-
-Axiom creates missing files without overwriting existing ones. In an existing project, reconcile any skipped files with the generated configuration before relying on the workflow.
-
-### Verify the setup
-
-From the initialized project directory:
-
-```bash
-python3 scripts/tasks.py validate
-python3 scripts/tasks.py status
-python3 scripts/tasks.py ready
-python3 scripts/verify.py
-```
-
-A newly initialized project has an empty, valid backlog. Add your project's requirements and tasks before starting development.
+- Application code is never touched.
+- Existing files that Axiom would generate, such as your own `AGENTS.md`, are kept. The proposed version goes to `.axiom/proposals/` for you to merge.
+- Every write is backed up under `.axiom/backup/` and rolled back on failure.
 
 ## Project structure
 
 ```text
 my-project/
-├── AGENTS.md
-├── CLAUDE.md
-├── tasks.json
-├── scripts/
-│   ├── tasks.py
-│   └── verify.py
+├── AGENTS.md                      # agent instructions (managed)
+├── CLAUDE.md                      # Claude Code adapter (managed, optional)
+├── tasks.json                     # Macro tracker: live task state
+├── .axiom/
+│   ├── config.toml                # project settings and verify profiles (managed)
+│   ├── manifest.json              # hashes of managed files
+│   └── request.md, tasks.json, …  # current Micro work (ignored by Git)
 └── docs/
-    ├── TASKS.md
-    ├── DEVELOPMENT-PROTOCOL.md
-    ├── DEFINITION-OF-DONE.md
-    ├── DECISIONS.md
-    ├── PROGRESS.md
-    └── HANDOFF.md
+    ├── TASKS.md                   # requirements and acceptance criteria
+    ├── DEVELOPMENT-PROTOCOL.md    # development, review and autonomy rules (managed)
+    ├── DEFINITION-OF-DONE.md      # completion conditions (managed)
+    ├── DECISIONS.md, PROGRESS.md, HANDOFF.md
+    └── evidence/                  # verification evidence
 ```
 
-| File | Purpose |
-| --- | --- |
-| `AGENTS.md`, `CLAUDE.md` | Repository-level instructions for coding agents |
-| `tasks.json` | Operational task state and dependency tracking |
-| `docs/TASKS.md` | Task requirements and acceptance criteria |
-| `scripts/tasks.py` | Task management and validation CLI |
-| `scripts/verify.py` | Project verification entry point |
-| `docs/DEVELOPMENT-PROTOCOL.md` | Development and review rules |
-| `docs/DEFINITION-OF-DONE.md` | Conditions for completing work |
-| `docs/DECISIONS.md` | Recorded project decisions |
-| `docs/PROGRESS.md` | Development progress |
-| `docs/HANDOFF.md` | Context for resuming work across sessions |
+Managed files are updated by later `axiom init --apply` runs, unless you have customized them. All other files belong to the project and are never rewritten.
 
 ## Development workflow
 
@@ -117,101 +117,127 @@ flowchart LR
     E -->|Unblock| A
 ```
 
-Axiom separates implementation from completion. A task is not necessarily done just because its code has been written.
+Axiom separates implementation from completion: a task isn't done just because its code is written.
 
-1. Define requirements, dependencies, and acceptance criteria.
-2. Select a ready task and claim it through the tracker.
-3. Implement the task according to the repository's development protocol.
-4. Run the required checks and record their results.
-5. Obtain any review required by the task's execution mode.
-6. Complete the task once its requirements and applicable gates are satisfied.
+1. The owner defines requirements, dependencies and acceptance criteria, and authorizes milestones (`authorized_milestones`).
+2. An agent claims a ready task, implements it on a branch and records evidence.
+3. An independent reviewer approves the exact submitted commit. The required rigor depends on the task's mode: FAST, STANDARD or DEEP.
+4. The work is integrated and the task is closed. Each milestone ends with a DEEP gate.
 
-The tracker supports different levels of review rigor (FAST, STANDARD, and DEEP), allowing the development process to distinguish routine changes from higher-risk work.
+### Macro mode: the project backlog
 
-### Inspect and manage tasks
-
-```bash
-python3 scripts/tasks.py status
-python3 scripts/tasks.py ready
-python3 scripts/tasks.py brief TASK-001
-python3 scripts/tasks.py --help
+```sh
+axiom status | ready | brief APP-001
+axiom import --format plan --from plan.json [--apply --expect-revision N]   # add tasks
+axiom claim  APP-001 --owner agent --branch work/app-001 --expect-revision N
+axiom submit APP-001 --claim C --head SHA --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS --expect-revision N
+axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary "..." --head SHA --expect-revision N
+axiom done   APP-001 --integrated SHA --expect-revision N
 ```
 
-`TASK-001` is an illustrative identifier; replace it with a task from your own backlog. Consult the CLI help for the supported mutation commands and their required arguments. Every write needs `--expect-revision N` (the `rev` printed by `status`); `submit`, `block` and `release` also need `--claim ID` (printed by `claim` and shown by `status`). A write that lost a race exits 3 with `CONFLICT`: re-read `status`, check the operation still makes sense, then retry.
+Every write needs `--expect-revision N`; `submit`, `block` and `release` also need `--claim`.
 
-### Define your backlog
+Exit codes:
 
-Add task specifications to `docs/TASKS.md` using anchored sections and matching entries in `tasks.json`. Define dependencies, milestones, and acceptance criteria; list in `authorized_milestones` the milestones you authorize agents to execute (the standing authorization, changed only by you), then update the requirements fingerprint as described in:
+| Code | Meaning |
+| --- | --- |
+| 0 | ok |
+| 2 | bad input |
+| 3 | conflict, lock or illegal transition; re-read `status` before retrying |
+| 4 | Git error |
+| 5 | review or evidence gate failed |
 
-```bash
-python3 /path/to/axiom/axiom.py --help
-```
-
-Run `scripts/tasks.py validate` after changing the backlog.
-
-The generated verification script initially validates the tracker. Extend it with your project's actual build, test, lint, and other required checks. Axiom does not automatically infer or execute a complete project-specific test suite.
+Output is a versioned JSON envelope.
 
 ### Micro mode: a single request
 
-For one request from an issue tracker or from the user, without editing the backlog, put `--micro` before the command of the `axiom` CLI (no Python needed). The agent writes a plan, you approve it, and then the same tracker rules apply. The current work lives in `.axiom/`, is ignored by Git and keeps no history.
-
-```bash
-axiom --micro new                          # draft; later works: axiom --micro new --expect-revision N
-# agent: request + microtasks in .axiom/request.md and .axiom/tasks.json, final DEEP gate
-axiom --micro validate                     # prints the plan fingerprint F (data.micro.fingerprint)
-axiom --micro approve --by you --summary "plan ok" --fingerprint F --expect-revision N   # mandatory; after your approval of plan F
-axiom --micro status                       # resume after a closed session
+```sh
+axiom --micro new                                        # draft plan in .axiom/
+axiom --micro validate                                   # prints the plan fingerprint F
+axiom --micro approve --by you --summary "plan ok" --fingerprint F --expect-revision N
+axiom --micro status
 ```
 
-Your approval authorizes every microtask: the agents then work through them and the final gate without asking again. Microtasks with no dependency between them can run at the same time, each agent on its own branch or worktree (`axiom --micro claim MT-001 --owner agent-1 --worktree DIR --root PRIMARY --expect-revision N`): the tracker lock, `--expect-revision` and `--claim` keep the shared state consistent. As in Macro, every write needs `--expect-revision`; `submit`, `block` and `release` also need `--claim`. Uncommitted evidence is accepted only under `.axiom/evidence/` and checked by SHA-256. Full rules: `docs/DEVELOPMENT-PROTOCOL.md` (Micro mode) generated by `axiom init`; `axiom init --apply` on an already initialized project updates the managed instructions it has not customized and proposes the others under `.axiom/proposals/`.
+Approving a plan authorizes all of its microtasks. Changing the plan or the request afterwards blocks every write until a new approval.
 
-### Updating an already initialized project
+Independent microtasks can run in parallel, one agent per worktree:
 
-`axiom.py init` never overwrites files, so existing projects keep their old tracker. Micro mode is provided by the `axiom` CLI (see above); to update an Axiom Lite project to the current protocol:
-
-```bash
-cd /path/to/project
-git status --short                                   # start clean
-python3 -c 'import sys; sys.path.insert(0, "/path/to/axiom"); import axiom; open("scripts/tasks.py", "w", encoding="utf-8").write(axiom.generic_tasks_py())'
-python3 scripts/tasks.py validate && python3 scripts/verify.py
+```sh
+axiom --micro claim MT-001 --owner agent-1 --worktree DIR --root PRIMARY --expect-revision N
 ```
 
-Then copy the "Autonomy", "Findings and review closure (D007)" and "Micro mode" sections of the generated `docs/DEVELOPMENT-PROTOCOL.md`, the generated `docs/DEFINITION-OF-DONE.md`, `AGENTS.md` and `CLAUDE.md` (run `axiom.py init` in an empty directory to obtain them) into your files, keeping your project-specific rules. Review the diff and commit explicitly. The `tasks.json` format is unchanged, but the new tracker is stricter: every write needs `--expect-revision` and `submit`, `block` and `release` need `--claim` (shown by `status` as `claim=`, also for claims made before the update), so update any script that calls it.
+The lock, compare-and-swap and exclusive claims guarantee one winner per task and no lost writes. A final DEEP gate validates the whole request.
+
+### Verification and diagnostics
+
+```sh
+axiom verify --approve      # approve the detected build/test commands (local, not versioned)
+axiom verify                # run them: PASS / FAIL / TIMEOUT / ERROR / NOT_RUN
+axiom doctor                # drift, prerequisites, tracker and evidence checks (read-only)
+axiom handoff               # resume summary from the real state (read-only)
+```
+
+The full contracts for every command, payload and exit code are in [docs/CLI-CONTRACTS.md](docs/CLI-CONTRACTS.md).
 
 ## Working with AI agents
 
-Open your project in your preferred coding agent and instruct it to follow the repository's governance rules. For example:
+Open the project in Claude Code or Codex and point the agent at the rules. For example:
 
-> Read AGENTS.md and the development protocol. Work through the ready tasks of the authorized milestones one after another, as the protocol's Autonomy section describes: implement each against its acceptance criteria, record verification evidence, have it independently reviewed when required, integrate it and close it, then continue with the next ready task until none remain.
+> Read AGENTS.md and the development protocol. Work through the ready tasks of the authorized milestones as the Autonomy section describes: implement, record evidence, get the independent review when required, integrate, close, and continue until nothing is ready.
 
-The authorization is in `tasks.json` (`authorized_milestones`), so the agent does not ask again between tasks or after an interruption; it stops on its own only for decisions reserved to you.
+For a single request:
 
-When switching agents or starting a fresh session, the repository remains the source of truth.
+> Micro mode for this request: <text or issue key>. Prepare the plan in .axiom/ and show me the fingerprint to approve.
 
-Axiom is designed to work alongside tools such as Codex and Claude Code without depending on a specific model or inference provider. It does not launch or orchestrate agents itself.
+Authorization lives in the tracker. The agent doesn't ask again between tasks or after an interruption, and it stops only for decisions reserved to the owner.
+
+- Claude Code starts a fresh-context sub-agent as the independent reviewer.
+- With Codex, run the review in a separate session.
+
+Axiom doesn't launch or orchestrate agents itself.
+
+## Updating
+
+There is no automatic update.
+
+1. Install the new distribution over the old one, using the same prefix.
+2. In each project, run `axiom init --plan`, then `axiom init --apply`. This refreshes the managed files you haven't customized and puts proposals for the others in `.axiom/proposals/`.
+
+Projects created with Axiom Lite (`scripts/tasks.py`) keep their `tasks.json`, whose format is compatible. Adopt them with `axiom init` as above.
 
 ## Design principles
 
 - **Agent independence:** rules belong to the project, not the model.
 - **Explicit state:** task progress and requirements are inspectable.
-- **Traceability:** decisions and evidence should survive session boundaries.
-- **Proportional rigor:** apply verification and review according to the risk of the work.
-- **Human authority:** exceptions and changes to requirements must be explicit.
+- **Traceability:** decisions and evidence survive session boundaries.
+- **Proportional rigor:** verification and review scale with the risk of the work.
+- **Human authority:** authorization, plan approval and requirement changes belong to the owner.
 - **Simplicity first:** governance should help teams deliver software, not become a project of its own.
 
-Axiom is a workflow tool, not a security sandbox. Repository instructions guide agents, but cannot prevent an agent with filesystem access from bypassing them.
+Axiom is a workflow tool, not a security sandbox. Repository instructions guide agents, but can't stop an agent with filesystem access from bypassing them.
 
 ## Project status
 
-Axiom is in early development. The currently usable edition, **Axiom Lite**, provides the Python-based initializer and task tracker without external runtime packages.
+**Axiom 0.2.0 is complete for internal use.** No further development is planned.
 
-The initializer has been smoke-tested on Linux, including backlog validation and repeated initialization. Full lifecycle coverage and native Windows/macOS compatibility have not yet been established for Axiom Lite.
+The CLI, with Macro and Micro mode, init, import, verify, doctor, handoff and the installers, has been validated end to end:
+- on Linux, with the installed distribution binary, on new and existing projects, including concurrent microtasks from separate processes;
+- natively on Windows. The only skipped test is POSIX-only.
 
-The native Go CLI `axiom` 0.2.0 (Macro and Micro mode, per-user installers for Linux and Windows) is complete for internal use and validated on Linux and natively on Windows; macOS is not validated. Installation, adoption, daily use with Claude Code and Codex, updates and residual limitations: [docs/GUIDA-OPERATIVA.md](docs/GUIDA-OPERATIVA.md) (Italian). An interactive terminal interface and automatic updates are not available.
+Known limitations:
+- macOS isn't validated and isn't shipped.
+- Binaries aren't signed, so Windows Smart App Control may block them.
+- Not available: an interactive terminal interface, automatic updates or published releases, and plugins.
+
+All residual limitations are listed in the [operating guide](docs/GUIDA-OPERATIVA.md#8-limitazioni-residue).
+
+This repository governs its own development with the earlier Python edition, Axiom Lite (`axiom.py`, `scripts/tasks.py`). Lite remains available but is superseded by the `axiom` CLI for projects.
+
+No license has been chosen yet (see `docs/DECISIONS.md`).
 
 ## Contributing
 
-Issues and proposals are welcome. When reporting a problem, include your operating system, the command you ran, the expected behavior, and the actual result. Avoid including credentials or private project data.
+Issues and proposals are welcome. When reporting a problem, include your operating system, the command you ran, the expected behavior and the actual result. Don't include credentials or private project data.
 
 ---
 
