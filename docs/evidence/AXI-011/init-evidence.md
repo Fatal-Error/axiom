@@ -1,40 +1,40 @@
-# AXI-011 — Init sicuro e template — evidenza
+# AXI-011 — Safe init and templates — evidence
 
-Branch `axiom/m2-init`, claim provvisorio (AXI-010 in REVIEW, stesso blocco M2-INIT). Codice: `internal/project/init.go`, `templates/` (file incorporati, versione 0.1.0), comando `axiom init` in `cmd/axiom/main.go`, `store.SyncDir` esportato. Contratto e procedura di backup/recovery: docs/CLI-CONTRACTS.md, sezione "Init".
+Branch `axiom/m2-init`, provisional claim (AXI-010 in REVIEW, same M2-INIT block). Code: `internal/project/init.go`, `templates/` (embedded files, version 0.1.0), `axiom init` command in `cmd/axiom/main.go`, `store.SyncDir` exported. Contract and backup/recovery procedure: docs/CLI-CONTRACTS.md, section "Init".
 
-## Comandi (Linux x86_64, Go 1.27.4 locale, GOTOOLCHAIN=local GOFLAGS=-mod=readonly)
+## Commands (Linux x86_64, local Go 1.27.4, GOTOOLCHAIN=local GOFLAGS=-mod=readonly)
 
-| Comando | Esito |
+| Command | Result |
 |---|---|
-| `gofmt -l cmd internal templates` | nessun file |
+| `gofmt -l cmd internal templates` | no files |
 | `go vet ./...` | exit 0 |
 | `go test -race -count=1 ./...` | exit 0 (domain, lifecycle, project, store, templates) |
 | `python3 scripts/verify.py` | 2/2 PASS |
-| Smoke su repository temporaneo con `AGENTS.md` preesistente: `axiom init --plan --adapters claude`, `--apply`, nuova `--apply` | plan: AGENTS.md keep-foreign con proposta, 10 create; apply: 12 file scritti e backup; seconda apply: niente scritto, nessun backup; `tasks.py validate` e `axiom validate` sul tracker generato: OK |
+| Smoke on a temporary repository with a pre-existing `AGENTS.md`: `axiom init --plan --adapters claude`, `--apply`, new `--apply` | plan: AGENTS.md keep-foreign with proposal, 10 create; apply: 12 files written and backup; second apply: nothing written, no backup; `tasks.py validate` and `axiom validate` on the generated tracker: OK |
 
-## AC01 — seconda esecuzione idempotente; personalizzazioni e task intatti
+## AC01 — idempotent second run; customizations and tasks intact
 
-- `TestInitIdempotentAndPreservesCustomizations`: `--plan` non scrive; il tracker generato è valido per il dominio Go; la seconda apply non scrive, non crea backup e lascia l'albero identico; dopo la personalizzazione di `AGENTS.md`, la modifica di `tasks.json` (milestone autorizzata) e di `docs/PROGRESS.md`, la apply li lascia intatti (keep-customized con proposta, keep-project) e la successiva è di nuovo un no-op.
-- `TestInitUpdatesUnmodifiedManagedFilesWithBackup`: un file gestito non modificato ma scritto da un template precedente viene aggiornato, con l'originale in `files/` del backup, journal `complete` e `.axiom/backup/.gitignore`.
-- `TestInitNeedsExplicitInputForAmbiguities`: branch di integrazione ambiguo, branch non valido e adattatore sconosciuto rifiutati (input); la config scritta diventa autorevole e un'opzione contraddittoria è rifiutata; i template riportano il branch configurato.
-- `templates`: `TestAutonomySectionMatchesProtocol` (sezione Autonomy identica a docs/DEVELOPMENT-PROTOCOL.md, D010), `TestRenderReplacesEveryPlaceholder`.
+- `TestInitIdempotentAndPreservesCustomizations`: `--plan` does not write; the generated tracker is valid for the Go domain; the second apply does not write, creates no backup and leaves the tree identical; after customizing `AGENTS.md`, modifying `tasks.json` (authorized milestone) and `docs/PROGRESS.md`, the apply leaves them intact (keep-customized with proposal, keep-project) and the next one is again a no-op.
+- `TestInitUpdatesUnmodifiedManagedFilesWithBackup`: an unmodified managed file written by a previous template is updated, with the original in the backup's `files/`, journal `complete` and `.axiom/backup/.gitignore`.
+- `TestInitNeedsExplicitInputForAmbiguities`: ambiguous integration branch, invalid branch and unknown adapter refused (input); the written config becomes authoritative and a contradictory option is refused; the templates report the configured branch.
+- `templates`: `TestAutonomySectionMatchesProtocol` (Autonomy section identical to docs/DEVELOPMENT-PROTOCOL.md, D010), `TestRenderReplacesEveryPlaceholder`.
 
-## AC02 — collisioni, symlink, path traversal e fallimento parziale; backup e recovery documentati
+## AC02 — collisions, symlinks, path traversal and partial failure; backup and recovery documented
 
-- `TestInitCollisionsAndForeignFiles`: `CLAUDE.md` estraneo mantenuto con proposta e non registrato nel manifest; `GEMINI.md` identico al template adottato senza riscrittura; i file creati una sola volta non sono nel manifest.
-- `TestInitRefusesSymlinksAndUnsafePaths`: symlink sul file, symlink su una directory madre (`docs`), `.axiom` symlink, `.axiom/proposals` symlink, directory al posto di file e file al posto di directory → conflitto, `--apply` rifiuta, repository e directory esterna identici byte per byte. Traversal: manifest con `../victim.md` e config con `tracker = "../tasks.json"` rifiutati come input; `unsafePath` rifiuta `../x`, assoluti, `a/../../x`, backslash e vuoto.
-- `TestInitPartialFailureRollsBack`: scenario con update (backup), proposta, ricreazione e manifest; il fallimento è iniettato prima di **ogni** scrittura a turno; ogni volta il progetto resta identico allo stato iniziale, il journal è `rolled-back` e la apply successiva completa.
-- Backup e recovery automatici e manuali documentati in docs/CLI-CONTRACTS.md.
+- `TestInitCollisionsAndForeignFiles`: foreign `CLAUDE.md` kept with proposal and not recorded in the manifest; `GEMINI.md` identical to the template adopted without rewriting; files created only once are not in the manifest.
+- `TestInitRefusesSymlinksAndUnsafePaths`: symlink on the file, symlink on a parent directory (`docs`), `.axiom` symlink, `.axiom/proposals` symlink, directory in place of a file and file in place of a directory → conflict, `--apply` refuses, repository and external directory identical byte for byte. Traversal: manifest with `../victim.md` and config with `tracker = "../tasks.json"` refused as input; `unsafePath` refuses `../x`, absolute paths, `a/../../x`, backslash and empty.
+- `TestInitPartialFailureRollsBack`: scenario with update (backup), proposal, re-creation and manifest; the failure is injected before **each** write in turn; each time the project stays identical to the initial state, the journal is `rolled-back` and the next apply completes.
+- Automatic and manual backup and recovery documented in docs/CLI-CONTRACTS.md.
 
-## Round 2 (review DEEP M2-INIT, CHANGES_REQUESTED)
+## Round 2 (DEEP review M2-INIT, CHANGES_REQUESTED)
 
-- P2-1 (bloccante): `templates.Render` usava `strings.ReplaceAll` in ordine di mappa; ora `strings.NewReplacer` in una passata. Test: `TestRenderIsDeterministic` (valori simili a placeholder inseriti alla lettera, 50 render identici) e `TestInitIdempotentWithPlaceholderLikeValues` (progetto `P{{integration_branch}}{{project}}`: 10 apply successive senza scritture, albero identico).
-- P2-2 (non bloccante, corretto): `data.plan.ambiguities` riporta le ambiguità della discovery; test `TestInitPlanReportsDiscoveryAmbiguities`.
-- P3 rimanenti: docs/evidence/M2-INIT/followups.md.
+- P2-1 (blocking): `templates.Render` used `strings.ReplaceAll` in map order; now `strings.NewReplacer` in a single pass. Tests: `TestRenderIsDeterministic` (placeholder-like values inserted literally, 50 identical renders) and `TestInitIdempotentWithPlaceholderLikeValues` (project `P{{integration_branch}}{{project}}`: 10 successive applies without writes, identical tree).
+- P2-2 (non-blocking, fixed): `data.plan.ambiguities` reports the discovery ambiguities; test `TestInitPlanReportsDiscoveryAmbiguities`.
+- Remaining P3: docs/evidence/M2-INIT/followups.md.
 
-## Limitazioni
+## Limitations
 
-- Una sostituzione di una directory con un symlink tra il controllo e la scrittura (attacco locale concorrente) non è esclusa; i percorsi sono ricontrollati subito prima di ogni scrittura e il rename non scrive mai attraverso un symlink finale.
-- Un'interruzione del processo durante l'apply lascia il journal `in-progress`: la recovery è manuale (procedura documentata), non automatica.
-- La modalità Micro non è nella CLI Go: i template lo dichiarano (Axiom Lite `scripts/tasks.py --micro`).
-- Windows/macOS non verificati (AXI-024).
+- Replacement of a directory with a symlink between the check and the write (concurrent local attack) is not excluded; paths are rechecked right before each write and the rename never writes through a final symlink.
+- An interruption of the process during apply leaves the journal `in-progress`: recovery is manual (documented procedure), not automatic.
+- Micro mode is not in the Go CLI: the templates state it (Axiom Lite `scripts/tasks.py --micro`).
+- Windows/macOS not verified (AXI-024).

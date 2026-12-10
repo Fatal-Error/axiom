@@ -1,17 +1,17 @@
-# M1-GATE — follow-up (D007)
+# M1-GATE — follow-ups (D007)
 
-Review DEEP del gate AXI-009: deep-gate-reviewer-m1-1 (fresh context), APPROVED a ff53d8e.
+DEEP review of gate AXI-009: deep-gate-reviewer-m1-1 (fresh context), APPROVED at ff53d8e.
 
-| # | Finding | Priorità | Azione |
+| # | Finding | Priority | Action |
 |---|---|---|---|
-| G1 | AXI-005 è DONE con due risultati per AXI-005-AC02 allo stesso head d0329b0: FAIL (b071689) e PASS aggiunto dal proprietario in ca1ad29 (D008, differimento Windows ad AXI-024); il riepilogo della review di chiusura dice ancora "AC02 OPEN". La riga di audit in gate-evidence lo presenta come pulito. Se P2-A viene risolto rifiutando `acceptance_id` duplicati, Go rifiuterebbe lo stato vivo | P2 non bloccante (chiusura autorizzata dal proprietario) | Prima del cutover: regola esplicita per i record storici (es. esenzione dei task DONE prima della regola, o annotazione approvata dal proprietario). Mai riscrivere la history a mano. Integra P2-A e la precondizione 5 di gate-evidence |
-| G2 | `tests/parity.py`: `KNOWN` accetta qualsiasi differenza a un passo nominato | P3 | Asserire la differenza attesa specifica |
-| G3 | `tests/parity.py`: valori di claim_id e timestamp mascherati; un mancato rinnovo del claim o di `updated_at` passerebbe | P3 | Confronto strutturale (claim archiviato = claim vivo precedente) |
-| G4 | `tests/parity.py` compila Go dal working tree, non da `--ref` | P3 | Compilare da un worktree a `--ref` |
-| G5 | `tests/migration_trial.py` verifica su AXI-024 solo status e previous_attempts | P3 | Confronto campo per campo |
-| G6 | Elenco deviazioni incompleto: Go rifiuta chiavi JSON sconosciute e record DONE legacy senza execution_mode (R17, documentati in AXI-004 e COMPATIBILITY-MATRIX), ordina le chiavi di `review_policy`; comandi di lettura (status/ready/brief) non confrontati dall'harness (concordano sullo stato reale nel controllo del reviewer) | P3 | Aggiungere all'elenco e all'harness |
-| G7 | Follow-up indirizzati ad AXI-009 senza esito: F6 (`GIT_CONFIG_*`, M1-CORE), L10 (CAS opzionale in `store.Write`); F4, L3, L6, L17 restano debito per il cutover | P3 | Riassegnati alle precondizioni del cutover |
-| G8 | docs/evidence/M1-CORE/followups.md, sezione "Stato blocco M1-CORE", superata (AXI-005/006 indicati OPEN, ora DONE) | P3 | Aggiornare alla prossima modifica del file |
-| G9 | Parità e migrazione non eseguite da `verify.py` | P3 | Con L17 |
+| G1 | AXI-005 is DONE with two results for AXI-005-AC02 at the same head d0329b0: FAIL (b071689) and PASS added by the owner in ca1ad29 (D008, Windows deferral to AXI-024); the closing review summary still says "AC02 OPEN". The audit line in gate-evidence presents it as clean. If P2-A is resolved by rejecting duplicate `acceptance_id`s, Go would reject the live state | P2 non-blocking (closure authorized by the owner) | Before the cutover: explicit rule for historical records (e.g. exemption of tasks DONE before the rule, or an owner-approved annotation). Never rewrite the history by hand. Integrates P2-A and precondition 5 of gate-evidence |
+| G2 | `tests/parity.py`: `KNOWN` accepts any difference at a named step | P3 | Assert the specific expected difference |
+| G3 | `tests/parity.py`: claim_id and timestamp values masked; a missed renewal of the claim or of `updated_at` would pass | P3 | Structural comparison (archived claim = previous live claim) |
+| G4 | `tests/parity.py` builds Go from the working tree, not from `--ref` | P3 | Build from a worktree at `--ref` |
+| G5 | `tests/migration_trial.py` checks only status and previous_attempts on AXI-024 | P3 | Field-by-field comparison |
+| G6 | Incomplete list of deviations: Go rejects unknown JSON keys and legacy DONE records without execution_mode (R17, documented in AXI-004 and COMPATIBILITY-MATRIX), sorts the `review_policy` keys; read commands (status/ready/brief) not compared by the harness (they agree on the real state in the reviewer's check) | P3 | Add to the list and to the harness |
+| G7 | Follow-ups addressed to AXI-009 without a result: F6 (`GIT_CONFIG_*`, M1-CORE), L10 (optional CAS in `store.Write`); F4, L3, L6, L17 remain debt for the cutover | P3 | Reassigned to the cutover preconditions |
+| G8 | docs/evidence/M1-CORE/followups.md, section "M1-CORE block status", outdated (AXI-005/006 shown OPEN, now DONE) | P3 | Update at the next change to the file |
+| G9 | Parity and migration not run by `verify.py` | P3 | With L17 |
 
-Il replay del reviewer copre anche il caso fixture `docs/evidence/AXI-001/fixtures/review-invalidation-case.md` (claim provvisorio, CHANGES_REQUESTED, resubmit): esito e stato identici nei due motori.
+The reviewer's replay also covers the fixture case `docs/evidence/AXI-001/fixtures/review-invalidation-case.md` (provisional claim, CHANGES_REQUESTED, resubmit): identical result and state in both engines.

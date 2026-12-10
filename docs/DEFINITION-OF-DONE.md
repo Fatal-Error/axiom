@@ -3,9 +3,9 @@ Every task: dependencies DONE at closure, criteria matched to current SHA, evide
 
 Go: targeted unit/integration tests, gofmt, go vet and go test when toolchain available; full suite at milestone gates, no arbitrary coverage target. Concurrency: subprocess tests on native Windows/Linux; atomicity and race evidence. Installer: temporary repos, paths with spaces/Unicode, existing docs, idempotency, backup, failure/recovery, no global installs. CLI: JSON contracts, exit codes, no prompts in headless. TUI: keyboard, resize, cancel, terminal restoration, no-color. Distribution: checksums, native smoke, dependency/license checks after license approval. Documentation: links, schema, examples. Required missing tool blocks closure, not silently skipped.
 
-## Chiusura review e finding (D007)
+## Review closure and findings (D007)
 
-Un task non si chiude con finding P0/P1 aperti, né con finding P2 che compromettono requisiti, criteri di accettazione, sicurezza, correttezza o invarianti. Finding P3 non bloccanti sono registrati come follow-up (task/commit/review) e non bloccano la chiusura; i finding P2 non bloccanti restano debito tecnico documentato. La corrispondenza tra codice integrato e commit effettivamente approvato è obbligatoria: il merge integra solo il contenuto approvato.
+A task is not closed with open P0/P1 findings, nor with P2 findings that compromise requirements, acceptance criteria, security, correctness or invariants. Non-blocking P3 findings are recorded as follow-ups (task/commit/review) and do not block closure; non-blocking P2 findings remain documented technical debt. Integrated code must match the commit actually approved: the merge integrates only the approved content.
 
 ## Micro mode (D009)
 In Micro mode, evidence may stay uncommitted only under `.axiom/evidence/`, bound to the submitted head and to the SHA-256 recorded at submit and rechecked at review and done; this is the only exception to "evidence stored in repository". Micro work is complete when its final validation gate is DONE.

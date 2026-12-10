@@ -1,42 +1,42 @@
-# AXI-004 — Modello dati e validazione — evidenza
+# AXI-004 — Data model and validation — evidence
 
-Data: 2026-11-29 · Branch: axiom/m1-core · Base: 9e4f2ce (main, M0 completa)
+Date: 2026-11-29 · Branch: axiom/m1-core · Base: 9e4f2ce (main, M0 complete)
 
-## Comandi eseguiti e esito
+## Commands run and results
 
-| Comando | Esito |
+| Command | Result |
 |---|---|
 | `go build ./...` (PATH=.build/toolchain/go/bin:$PATH GOTOOLCHAIN=local GOFLAGS=-mod=readonly) | exit 0 |
 | `go vet ./...` | exit 0 |
-| `go test ./internal/domain/ -v` | 25/25 PASS (valida, repo reale, ciclo, duplicati, baseline alterata, unknown field, legacy DONE, milestone count, anchor mancante, read-only, shape errori, nil task, path traversal, symlink escape, determinismo, mode nil su active, priority invalido) |
-| `go run ./cmd/axiom validate --root .` | exit 0, envelope JSON schema_version=1, valid=true, errors=[] |
-| `python3 scripts/tasks.py validate` (parità Python vs Go) | OK — entrambi i validatori concordano sul tasks.json reale (rev al momento del submit; vedi tracker per il valore live) |
+| `go test ./internal/domain/ -v` | 25/25 PASS (valid, real repo, cycle, duplicates, altered baseline, unknown field, legacy DONE, milestone count, missing anchor, read-only, error shape, nil task, path traversal, symlink escape, determinism, nil mode on active, invalid priority) |
+| `go run ./cmd/axiom validate --root .` | exit 0, JSON envelope schema_version=1, valid=true, errors=[] |
+| `python3 scripts/tasks.py validate` (Python vs Go parity) | OK — both validators agree on the real tasks.json (rev at submit time; see the tracker for the live value) |
 
-## Copertura criteri
+## Criteria coverage
 
-- AC01 (fixture valide/invalide; cicli, ID duplicati, baseline alterata respinti): test in `internal/domain/validate_test.go` — ciclo DAG, duplicate ID, sha256 mismatch, unknown field, legacy DONE, milestone count, anchor mancante, status invalido.
-- AC02 (errori strutturati, nessuna modifica in lettura): `domain.Error{Code, Message}`; test `TestReadDoesNotModifyFile` verifica che bytes di tasks.json restino identici dopo Load+Validate; `TestStructuredErrorShape` verifica code/message non vuoti.
+- AC01 (valid/invalid fixtures; cycles, duplicate IDs, altered baseline rejected): tests in `internal/domain/validate_test.go` — DAG cycle, duplicate ID, sha256 mismatch, unknown field, legacy DONE, milestone count, missing anchor, invalid status.
+- AC02 (structured errors, no modification on read): `domain.Error{Code, Message}`; test `TestReadDoesNotModifyFile` checks that the tasks.json bytes stay identical after Load+Validate; `TestStructuredErrorShape` checks non-empty code/message.
 
 ## R17 (legacy_done)
 
-Rifiuto esplicito: record DONE senza execution_mode → errore `legacy.record_rejected` invece di bypass dei controlli review/mode. Nessun record legacy presente oggi (tutti i task portano execution_mode); la migrazione resta manuale e documentata.
+Explicit rejection: DONE record without execution_mode → error `legacy.record_rejected` instead of bypassing the review/mode checks. No legacy record present today (all tasks carry execution_mode); migration remains manual and documented.
 
 ## R7 (strict schema)
 
-Decoding con `DisallowUnknownFields` su tasks.json top-level e per ogni task; campi sconosciuti → errore di load. `schema_version` diverso da 2 → errore. Slice vuote normalizzate a non-nil per stabilità della scrittura.
+Decoding with `DisallowUnknownFields` on tasks.json top-level and for each task; unknown fields → load error. `schema_version` other than 2 → error. Empty slices normalized to non-nil for write stability.
 
-## Limitazioni e blocker
+## Limitations and blockers
 
-- Solo Linux x86_64 verificato (toolchain locale); Windows/macOS nativi non testati (AXI-005/009).
-- Il validatore Go è una parità funzionale del bootstrap Python, non la sua sostituzione: il tracker Python resta la fonte operativa durante M1.
-- Nessun comando di scrittura implementato in questo task (claim/submit/review/done restano a AXI-007/008); `axiom validate` è la sola superficie CLI.
+- Only Linux x86_64 verified (local toolchain); native Windows/macOS untested (AXI-005/009).
+- The Go validator is a functional parity of the Python bootstrap, not its replacement: the Python tracker remains the operational source during M1.
+- No write command implemented in this task (claim/submit/review/done remain for AXI-007/008); `axiom validate` is the only CLI surface.
 
-## Rework post CHANGES_REQUESTED (carver-subagent, mendel-subagent)
+## Rework after CHANGES_REQUESTED (carver-subagent, mendel-subagent)
 
-Findings corretti: Load panic su task null (errore strutturato); Ready ignora dipendenze sconosciute (task escluso dalla ready list); output validate deterministico (milestone/gate/block/cycle iterati in ordine stabile, chiavi sortate); envelope di errore vs contratto CLI (errori su stderr, stdout vuoto su fallimento); path traversal requirements_source confinato al root (baseline.path_escape); priorità invalida → schema.priority_invalid; ranking priorità sconosciuta in coda; R9 guard coperto da test dedicato; conteggi status solo statuses consentiti; Mentions rune-aware; exitState morto rimosso.
+Findings fixed: Load panic on null task (structured error); Ready ignores unknown dependencies (task excluded from the ready list); deterministic validate output (milestone/gate/block/cycle iterated in stable order, sorted keys); error envelope vs CLI contract (errors on stderr, empty stdout on failure); requirements_source path traversal confined to the root (baseline.path_escape); invalid priority → schema.priority_invalid; unknown priority ranked last; R9 guard covered by a dedicated test; status counts only for allowed statuses; Mentions rune-aware; dead exitState removed.
 
-Test: `go test -race -count=2 ./...` PASS (domain + store). Nuovi test: TestReadySkipsUnknownDependency, TestReadyFastWithBlockNeverProvisional, TestLoadRejectsNullTask, TestValidateRejectsPathTraversal, TestValidateDeterministicOutput.
+Tests: `go test -race -count=2 ./...` PASS (domain + store). New tests: TestReadySkipsUnknownDependency, TestReadyFastWithBlockNeverProvisional, TestLoadRejectsNullTask, TestValidateRejectsPathTraversal, TestValidateDeterministicOutput.
 
 ### Round 2 (mendel-subagent)
 
-Findings corretti: execution_mode nil su task non-DONE → schema.mode_invalid (+ mode_rationale); priority invalida → schema.priority_invalid (fuori dal blocco mode, copre tutti i task non legacy); confinement path via EvalSymlinks root+target + file regolare (symlink escape respinto); messaggio dedicato per ID vuoto; test per ogni caso (25/25 PASS).
+Findings fixed: nil execution_mode on a non-DONE task → schema.mode_invalid (+ mode_rationale); invalid priority → schema.priority_invalid (outside the mode block, covers all non-legacy tasks); path confinement via EvalSymlinks root+target + regular file (symlink escape rejected); dedicated message for an empty ID; test for each case (25/25 PASS).

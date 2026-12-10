@@ -196,8 +196,8 @@ func TestHandoffFromRealStateWritesNothing(t *testing.T) {
 	if d, _ := BuildHandoff(root); d.Branch != "" || len(d.Unmerged) != 1 || d.Unmerged[0] != "feature" {
 		t.Fatalf("detached HEAD: branch %q unmerged %q", d.Branch, d.Unmerged)
 	}
-	for _, want := range []string{"# Handoff — ", "(rev 42)", "SYN-002: needs hardware — sblocco: owner runs it (continuare con SYN-003)",
-		"SYN-003 IN_PROGRESS", "## Branch non integrati\n\n- feature", " M notes.txt"} {
+	for _, want := range []string{"# Handoff — ", "(rev 42)", "SYN-002: needs hardware — unblock: owner runs it (continue with SYN-003)",
+		"SYN-003 IN_PROGRESS", "## Unmerged branches\n\n- feature", " M notes.txt"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("markdown: want %q in\n%s", want, md)
 		}

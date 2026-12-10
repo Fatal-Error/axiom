@@ -1,495 +1,495 @@
-# Axiom — Backlog operativo
+# Axiom — Operational backlog
 
-Fonte immutabile dei requisiti del tracker bootstrap. Lo stato live è solo in tasks.json.
+Immutable requirements source of the bootstrap tracker. Live state is only in tasks.json.
 
-## M0 — Audit e fondazioni
+## M0 — Audit and foundations
 
 <a id="axi-001"></a>
 
-### AXI-001 — Audit del tracker di riferimento
+### AXI-001 — Audit of the reference tracker
 
-**Modalità:** STANDARD · **Blocco:** M0-AUDIT
+**Mode:** STANDARD · **Block:** M0-AUDIT
 
-**Dipendenze:** Nessuna
+**Dependencies:** None
 
-Inventariare comandi, schema, transizioni e invarianti del tracker Memento; identificare lacune e portabilità. Non modificare Memento.
+Inventory the commands, schema, transitions and invariants of the Memento tracker; identify gaps and portability. Do not modify Memento.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-001-AC01: Matrice di parità per tutti i comandi e transizioni con riferimenti al codice.
-- AXI-001-AC02: Fixture sintetiche e lista di regressioni prioritizzata, inclusi lock, evidenza obsoleta e review.
+- AXI-001-AC01: Parity matrix for all commands and transitions with references to the code.
+- AXI-001-AC02: Synthetic fixtures and a prioritized list of regressions, including locking, stale evidence and review.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-002"></a>
 
-### AXI-002 — Contratti e toolchain Go
+### AXI-002 — Contracts and Go toolchain
 
-**Modalità:** STANDARD · **Blocco:** M0-AUDIT
+**Mode:** STANDARD · **Block:** M0-AUDIT
 
-**Dipendenze:** AXI-001
+**Dependencies:** AXI-001
 
-Definire schema versionato, exit code, JSON output e toolchain stabile verificata; bootstrap modulo Go senza installazioni globali non autorizzate.
+Define versioned schema, exit codes, JSON output and a verified stable toolchain; bootstrap the Go module without unauthorized global installations.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-002-AC01: Versioni e dipendenze motivate, go.mod e build riproducibile.
-- AXI-002-AC02: Contratti CLI e schema documentati; scelta licenza lasciata al proprietario se non approvata.
+- AXI-002-AC01: Versions and dependencies justified, go.mod and reproducible build.
+- AXI-002-AC02: CLI contracts and schema documented; license choice left to the owner if not approved.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-003"></a>
 
-### AXI-003 — Gate fondazioni
+### AXI-003 — Foundations gate
 
-**Modalità:** DEEP · **Blocco:** M0-GATE
+**Mode:** DEEP · **Block:** M0-GATE
 
-**Dipendenze:** AXI-001, AXI-002
+**Dependencies:** AXI-001, AXI-002
 
-Audit indipendente di M0 e prova bootstrap.
+Independent audit of M0 and bootstrap test.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-003-AC01: Contratti e matrice verificati; test bootstrap eseguiti.
-- AXI-003-AC02: Nessun blocker critico; evidenze e limitazioni registrate.
+- AXI-003-AC01: Contracts and matrix verified; bootstrap tests run.
+- AXI-003-AC02: No critical blocker; evidence and limitations recorded.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
-## M1 — Tracker Go headless
+## M1 — Headless Go tracker
 
 <a id="axi-004"></a>
 
-### AXI-004 — Modello dati e validazione
+### AXI-004 — Data model and validation
 
-**Modalità:** STANDARD · **Blocco:** M1-CORE
+**Mode:** STANDARD · **Block:** M1-CORE
 
-**Dipendenze:** AXI-003
+**Dependencies:** AXI-003
 
-Implementare schema, lettura rigorosa, validazione DAG, criteri, milestone, baseline e stati.
+Implement schema, strict reading, validation of DAG, criteria, milestones, baseline and states.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-004-AC01: Fixture valide e invalide; cicli, ID duplicati e baseline alterata respinti.
-- AXI-004-AC02: Errori strutturati e nessuna modifica in lettura.
+- AXI-004-AC01: Valid and invalid fixtures; cycles, duplicate IDs and altered baseline rejected.
+- AXI-004-AC02: Structured errors and no modification on read.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-005"></a>
 
-### AXI-005 — Persistenza atomica e lock
+### AXI-005 — Atomic persistence and locking
 
-**Modalità:** DEEP · **Blocco:** M1-CORE
+**Mode:** DEEP · **Block:** M1-CORE
 
-**Dipendenze:** AXI-004
+**Dependencies:** AXI-004
 
-Implementare lock interprocesso nativo Windows/POSIX, CAS, salvataggio atomico, recovery e singolo checkout autorevole.
+Implement native Windows/POSIX interprocess locking, CAS, atomic saving, recovery and a single authoritative checkout.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-005-AC01: Test concorrenti multiprocesso e CAS obsoleto; crash non corrompe stato.
-- AXI-005-AC02: Lock non aggirabile tramite alias di percorso/worktree; prova Linux (prova Windows nativa differita al task AXI-024, obbligatorio prima della release).
+- AXI-005-AC01: Concurrent multiprocess tests and stale CAS; a crash does not corrupt state.
+- AXI-005-AC02: Lock cannot be bypassed through path/worktree aliases; Linux test (native Windows test deferred to task AXI-024, mandatory before the release).
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-006"></a>
 
-### AXI-006 — Readiness e brief
+### AXI-006 — Readiness and brief
 
-**Modalità:** STANDARD · **Blocco:** M1-CORE
+**Mode:** STANDARD · **Block:** M1-CORE
 
-**Dipendenze:** AXI-005
+**Dependencies:** AXI-005
 
-Implementare status, ready, brief e ranking con review blocks e dipendenze.
+Implement status, ready, brief and ranking with review blocks and dependencies.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-006-AC01: Parità su fixture FAST/STANDARD/DEEP e dipendenze provvisorie.
-- AXI-006-AC02: Output JSON stabile e brief limitato al task.
+- AXI-006-AC01: Parity on FAST/STANDARD/DEEP fixtures and provisional dependencies.
+- AXI-006-AC02: Stable JSON output and brief limited to the task.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-007"></a>
 
-### AXI-007 — Claim e transizioni operative
+### AXI-007 — Claim and operational transitions
 
-**Modalità:** DEEP · **Blocco:** M1-LIFECYCLE
+**Mode:** DEEP · **Block:** M1-LIFECYCLE
 
-**Dipendenze:** AXI-006
+**Dependencies:** AXI-006
 
-Implementare claim, block, unblock, release e reopen con history, claim fencing e controlli Git.
+Implement claim, block, unblock, release and reopen with history, claim fencing and Git checks.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-007-AC01: Transizioni illegali e claim obsoleti respinti; history preservata.
-- AXI-007-AC02: Nessuna mutazione Git implicita; worktree e branch verificati.
+- AXI-007-AC01: Illegal transitions and stale claims rejected; history preserved.
+- AXI-007-AC02: No implicit Git mutation; worktree and branch verified.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-008"></a>
 
-### AXI-008 — Submit, review e done
+### AXI-008 — Submit, review and done
 
-**Modalità:** DEEP · **Blocco:** M1-LIFECYCLE
+**Mode:** DEEP · **Block:** M1-LIFECYCLE
 
-**Dipendenze:** AXI-007
+**Dependencies:** AXI-007
 
-Implementare evidenze vincolate a SHA, review indipendente, invalidazione e chiusura integrata.
+Implement SHA-bound evidence, independent review, invalidation and integrated closure.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-008-AC01: PASS obsoleto o artefatto non valido non chiude task; review su SHA errato respinta.
-- AXI-008-AC02: Rework transitivo, gate completo, dipendenze e integrazione verificati con repo temporanei.
+- AXI-008-AC01: A stale PASS or an invalid artifact does not close a task; review on a wrong SHA rejected.
+- AXI-008-AC02: Transitive rework, complete gate, dependencies and integration verified with temporary repos.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-009"></a>
 
-### AXI-009 — Gate tracker e migrazione interna
+### AXI-009 — Tracker gate and internal migration
 
-**Modalità:** DEEP · **Blocco:** M1-GATE
+**Mode:** DEEP · **Block:** M1-GATE
 
-**Dipendenze:** AXI-004, AXI-005, AXI-006, AXI-007, AXI-008
+**Dependencies:** AXI-004, AXI-005, AXI-006, AXI-007, AXI-008
 
-Confrontare il motore Go con fixture del riferimento; provare import dello stato Axiom senza perdere history.
+Compare the Go engine with the reference fixtures; test import of the Axiom state without losing history.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-009-AC01: Parità o deviazioni esplicite; suite Linux realmente eseguita (suite Windows differita al task AXI-024).
-- AXI-009-AC02: Migrazione di prova reversibile, bootstrap resta disponibile fino a cutover approvato.
+- AXI-009-AC01: Parity or explicit deviations; Linux suite actually run (Windows suite deferred to task AXI-024).
+- AXI-009-AC02: Reversible trial migration, bootstrap remains available until an approved cutover.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
-## M2 — Installer e configurazione
+## M2 — Installer and configuration
 
 <a id="axi-010"></a>
 
-### AXI-010 — Discovery repository e configurazione
+### AXI-010 — Repository discovery and configuration
 
-**Modalità:** STANDARD · **Blocco:** M2-INIT
+**Mode:** STANDARD · **Block:** M2-INIT
 
-**Dipendenze:** AXI-009
+**Dependencies:** AXI-009
 
-Rilevare root Git, branch, stack, documenti e agenti; definire config e manifest versionati.
+Detect Git root, branch, stack, documents and agents; define versioned config and manifest.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-010-AC01: Rilevazione Go/Rust/Node/PHP/Python e monorepo misto; ambiguità esplicite.
-- AXI-010-AC02: Nessuna lettura di segreti o esecuzione di codice del progetto per detection.
+- AXI-010-AC01: Detection of Go/Rust/Node/PHP/Python and mixed monorepo; explicit ambiguities.
+- AXI-010-AC02: No reading of secrets or execution of project code for detection.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-011"></a>
 
-### AXI-011 — Init sicuro e template
+### AXI-011 — Safe init and templates
 
-**Modalità:** DEEP · **Blocco:** M2-INIT
+**Mode:** DEEP · **Block:** M2-INIT
 
-**Dipendenze:** AXI-010
+**Dependencies:** AXI-010
 
-Implementare init --plan e --apply, template agenti e documenti, gestione file preesistenti.
+Implement init --plan and --apply, agent and document templates, handling of pre-existing files.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-011-AC01: Seconda esecuzione idempotente; personalizzazioni e task intatti.
-- AXI-011-AC02: Collisioni, symlink, path traversal e failure parziale testati; backup e recovery documentati.
+- AXI-011-AC01: Second run idempotent; customizations and tasks intact.
+- AXI-011-AC02: Collisions, symlinks, path traversal and partial failure tested; backup and recovery documented.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-012"></a>
 
-### AXI-012 — Distribuzione CLI e installer
+### AXI-012 — CLI distribution and installer
 
-**Modalità:** STANDARD · **Blocco:** M2-DIST
+**Mode:** STANDARD · **Block:** M2-DIST
 
-**Dipendenze:** AXI-011
+**Dependencies:** AXI-011
 
-Produrre binari Windows/Linux/macOS e installer PowerShell/shell espliciti, con checksum e percorso utente.
+Produce Windows/Linux/macOS binaries and explicit PowerShell/shell installers, with checksums and a user path.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-012-AC01: Installazione e disinstallazione non toccano repository; nessun admin di default.
-- AXI-012-AC02: Smoke Windows/Linux; macOS build verificata e smoke nativa registrata o bloccata.
+- AXI-012-AC01: Installation and uninstallation do not touch repositories; no admin by default.
+- AXI-012-AC02: Windows/Linux smoke; macOS build verified and native smoke recorded or blocked.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-013"></a>
 
-### AXI-013 — Gate inizializzazione
+### AXI-013 — Initialization gate
 
-**Modalità:** DEEP · **Blocco:** M2-GATE
+**Mode:** DEEP · **Block:** M2-GATE
 
-**Dipendenze:** AXI-010, AXI-011, AXI-012
+**Dependencies:** AXI-010, AXI-011, AXI-012
 
-Verificare init su repository nuovi e già popolati.
+Verify init on new and already populated repositories.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-013-AC01: Diff prima/dopo e test idempotenza/ripristino.
-- AXI-013-AC02: CLI installabile e headless; niente perdita di dati.
+- AXI-013-AC01: Before/after diff and idempotency/restore tests.
+- AXI-013-AC02: CLI installable and headless; no data loss.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
-## M3 — Import, verifiche e prima adozione Gatling
+## M3 — Import, checks and first Gatling adoption
 
 <a id="axi-014"></a>
 
-### AXI-014 — Import backlog e Memento
+### AXI-014 — Backlog and Memento import
 
-**Modalità:** DEEP · **Blocco:** M3-IMPORT
+**Mode:** DEEP · **Block:** M3-IMPORT
 
-**Dipendenze:** AXI-013
+**Dependencies:** AXI-013
 
-Importare JSON versionato e formato Memento v2; separare piano nuovo e migrazione stato; dry-run.
+Import versioned JSON and the Memento v2 format; separate new plan and state migration; dry-run.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-014-AC01: ID, dipendenze, evidenze e history conservati o errore esplicito.
-- AXI-014-AC02: Nessun overwrite automatico; prova con fixture sintetica v2 e backlog Gatling.
+- AXI-014-AC01: IDs, dependencies, evidence and history preserved, or an explicit error.
+- AXI-014-AC02: No automatic overwrite; test with a synthetic v2 fixture and the Gatling backlog.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-015"></a>
 
-### AXI-015 — Profili di verifica
+### AXI-015 — Verification profiles
 
-**Modalità:** STANDARD · **Blocco:** M3-VERIFY
+**Mode:** STANDARD · **Block:** M3-VERIFY
 
-**Dipendenze:** AXI-014
+**Dependencies:** AXI-014
 
-Implementare verify configurabile con profili Go, Rust, Node, PHP, Python, generic e Compose; argv senza shell di default.
+Implement configurable verify with Go, Rust, Node, PHP, Python, generic and Compose profiles; argv without a shell by default.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-015-AC01: Exit code, timeout, output sintetico e log; NOT_RUN distinto da PASS.
-- AXI-015-AC02: Test non eseguono comandi importati senza approvazione esplicita del profilo.
+- AXI-015-AC01: Exit code, timeout, concise output and log; NOT_RUN distinct from PASS.
+- AXI-015-AC02: Tests do not run imported commands without explicit approval of the profile.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-016"></a>
 
-### AXI-016 — Doctor e handoff
+### AXI-016 — Doctor and handoff
 
-**Modalità:** STANDARD · **Blocco:** M3-VERIFY
+**Mode:** STANDARD · **Block:** M3-VERIFY
 
-**Dipendenze:** AXI-015
+**Dependencies:** AXI-015
 
-Verificare configurazione, baseline, ambiente, artefatti e generare status/progress senza duplicare stato.
+Verify configuration, baseline, environment, artifacts and generate status/progress without duplicating state.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-016-AC01: Doctor segnala drift e prerequisiti; JSON leggibile da agenti.
-- AXI-016-AC02: Handoff breve, ripresa da stato reale, nessuna modifica a decisioni umane.
+- AXI-016-AC01: Doctor reports drift and prerequisites; JSON readable by agents.
+- AXI-016-AC02: Short handoff, resume from real state, no change to human decisions.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-017"></a>
 
-### AXI-017 — Gate MVP su Gatling
+### AXI-017 — MVP gate on Gatling
 
-**Modalità:** DEEP · **Blocco:** M3-GATE
+**Mode:** DEEP · **Block:** M3-GATE
 
-**Dipendenze:** AXI-014, AXI-015, AXI-016
+**Dependencies:** AXI-014, AXI-015, AXI-016
 
-Installare in copia di Gatling, importare 49 task, preservare eventuale GAT-001 già avviato tramite riconciliazione esplicita.
+Install in a copy of Gatling, import 49 tasks, preserve any GAT-001 already started through explicit reconciliation.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-017-AC01: Dry-run e integrazione provati su Windows/Linux; nessun reset di stato.
-- AXI-017-AC02: Un task reale o fixture end-to-end con review e merge verificato; approvazione proprietario prima del cutover reale.
+- AXI-017-AC01: Dry-run and integration tested on Windows/Linux; no state reset.
+- AXI-017-AC02: A real task or end-to-end fixture with review and merge verified; owner approval before the real cutover.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-024"></a>
 
-### AXI-024 — Compatibilità multipiattaforma nativa (Windows/macOS)
+### AXI-024 — Native multiplatform compatibility (Windows/macOS)
 
-**Modalità:** DEEP · **Blocco:** M3-COMPAT
+**Mode:** DEEP · **Block:** M3-COMPAT
 
-**Dipendenze:** AXI-005
+**Dependencies:** AXI-005
 
-Correggere e validare nativamente la compatibilità multipiattaforma del tracker Go: locking Windows (LockFileEx/UnlockFileEx), prova nativa Windows e macOS, evidenze registrate per SHA esatto. Obbligatorio prima della release.
+Fix and natively validate the multiplatform compatibility of the Go tracker: Windows locking (LockFileEx/UnlockFileEx), native Windows and macOS tests, evidence recorded for the exact SHA. Mandatory before the release.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-024-AC01: Lock Windows corretto e testato nativamente (TestMultiProcessLockContention, TestCASRejectsStaleRevision e suite store completa); nessun crash nativo.
-- AXI-024-AC02: Suite nativa macOS eseguita o esplicitamente dichiarata bloccata; evidenze registrate per SHA esatto.
+- AXI-024-AC01: Windows lock fixed and tested natively (TestMultiProcessLockContention, TestCASRejectsStaleRevision and complete store suite); no native crash.
+- AXI-024-AC02: Native macOS suite run or explicitly declared blocked; evidence recorded for the exact SHA.
 
-**Verifica:** eseguire i test mirati indicati dai criteri sulle macchine native e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria on the native machines and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-025"></a>
 
-### AXI-025 — Modalità Micro in Axiom Lite
+### AXI-025 — Micro mode in Axiom Lite
 
-**Modalità:** DEEP · **Blocco:** M3-MICRO
+**Mode:** DEEP · **Block:** M3-MICRO
 
-**Dipendenze:** nessuna
+**Dependencies:** none
 
-Estendere il tracker Lite (`scripts/tasks.py`) con una modalità Micro per singole richieste (issue tracker o utente), riusando il motore esistente senza duplicarlo (D009). Una sola lavorazione attiva per progetto in `.axiom/` (`request.md`, `tasks.json` con schema Macro, `events.jsonl`, `evidence/`), esclusa da Git per impostazione predefinita, nessuno storico. Interfacce: opzione `--micro`, comandi `new [--cancel]` e `approve`. Piano in bozza non eseguibile finché non approvato; modifiche sostanziali dopo l'approvazione richiedono nuova approvazione; validazione finale tramite gate DEEP della lavorazione. Più agenti tramite claim, lock e CAS esistenti. Nessuna modifica al core Go, nessun plugin, servizio o database; modalità Macro invariata. Durante questo task il tracker che governa la lavorazione è la versione stabile al `base_sha` del claim.
+Extend the Lite tracker (`scripts/tasks.py`) with a Micro mode for single requests (issue tracker or user), reusing the existing engine without duplicating it (D009). Only one active work per project in `.axiom/` (`request.md`, `tasks.json` with the Macro schema, `events.jsonl`, `evidence/`), excluded from Git by default, no history. Interfaces: `--micro` option, `new [--cancel]` and `approve` commands. A draft plan is not executable until approved; substantial changes after approval require a new approval; final validation through the work's DEEP gate. Multiple agents through the existing claims, locks and CAS. No change to the Go core, no plugin, service or database; Macro mode unchanged. During this task the tracker governing the work is the stable version at the claim's `base_sha`.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-025-AC01: Ciclo di vita Micro: bozza (anche vuota) attiva e non eseguibile; `approve` lega l'impronta di request e piano e richiede un gate; modifica del piano dopo l'approvazione blocca le scritture fino a nuova approvazione; `new` sotto lock, rifiutato su lavorazione attiva senza `--cancel` e con claim vivi, idempotente se interrotto; revision monotona tra lavorazioni, CAS obbligatorio e fencing `--claim` respingono agenti di lavorazioni precedenti. Test specifici e regressione Macro invariata.
-- AXI-025-AC02: Evidenze non committate ammesse solo sotto `.axiom/evidence/`, SHA-256 registrato al submit e verificato a review e done; path traversal e symlink verso l'esterno respinti; comportamento Macro delle evidenze invariato.
-- AXI-025-AC03: Dogfooding: ciclo Micro completo eseguito con il tracker integrato su un clone temporaneo del repository Axiom senza alterare il backlog Macro; istruzioni agenti (AGENTS.md, protocollo, template `axiom.py`) e procedura di aggiornamento dei progetti già inizializzati documentate.
+- AXI-025-AC01: Micro lifecycle: draft (even empty) active and not executable; `approve` binds the fingerprint of request and plan and requires a gate; a plan change after approval blocks writes until a new approval; `new` under lock, refused on an active work without `--cancel` and with live claims, idempotent if interrupted; revision monotonic across works, mandatory CAS and `--claim` fencing reject agents of previous works. Specific tests and Macro regression unchanged.
+- AXI-025-AC02: Uncommitted evidence allowed only under `.axiom/evidence/`, SHA-256 recorded at submit and verified at review and done; path traversal and symlinks pointing outside rejected; Macro behavior for evidence unchanged.
+- AXI-025-AC03: Dogfooding: complete Micro cycle run with the integrated tracker on a temporary clone of the Axiom repository without altering the Macro backlog; agent instructions (AGENTS.md, protocol, `axiom.py` template) and the update procedure for already initialized projects documented.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review DEEP indipendente. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review. Do not declare DONE in the absence of mandatory evidence.
 
-## M4 — UX terminale
+## M4 — Terminal UX
 
 <a id="axi-018"></a>
 
-### AXI-018 — CLI interattiva e dashboard
+### AXI-018 — Interactive CLI and dashboard
 
-**Modalità:** STANDARD · **Blocco:** M4-UX
+**Mode:** STANDARD · **Block:** M4-UX
 
-**Dipendenze:** AXI-017
+**Dependencies:** AXI-017
 
-Implementare Bubble Tea/Huh/Lip Gloss con status, navigazione e wizard init.
+Implement Bubble Tea/Huh/Lip Gloss with status, navigation and init wizard.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-018-AC01: Tastiera, resize, cancel e terminal restoration; no-color e output headless.
-- AXI-018-AC02: Nessuna logica di stato duplicata nella TUI.
+- AXI-018-AC01: Keyboard, resize, cancel and terminal restoration; no-color and headless output.
+- AXI-018-AC02: No state logic duplicated in the TUI.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-019"></a>
 
-### AXI-019 — Workflow interattivi
+### AXI-019 — Interactive workflows
 
-**Modalità:** STANDARD · **Blocco:** M4-UX
+**Mode:** STANDARD · **Block:** M4-UX
 
-**Dipendenze:** AXI-018
+**Dependencies:** AXI-018
 
-Aggiungere brief, filtri, configurazione e conferme per azioni mutative.
+Add brief, filters, configuration and confirmations for mutating actions.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-019-AC01: Operazioni identiche alla CLI headless; conferme chiare.
-- AXI-019-AC02: Snapshot e smoke terminale, accessibilità base.
+- AXI-019-AC01: Operations identical to the headless CLI; clear confirmations.
+- AXI-019-AC02: Terminal snapshots and smoke, basic accessibility.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-020"></a>
 
-### AXI-020 — Gate UX
+### AXI-020 — UX gate
 
-**Modalità:** DEEP · **Blocco:** M4-GATE
+**Mode:** DEEP · **Block:** M4-GATE
 
-**Dipendenze:** AXI-018, AXI-019
+**Dependencies:** AXI-018, AXI-019
 
-Audit visivo e funzionale su terminali target.
+Visual and functional audit on target terminals.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-020-AC01: Smoke nativi e snapshot riproducibili.
-- AXI-020-AC02: Approvazione estetica esplicita prima di dichiarare gate DONE.
+- AXI-020-AC01: Native smoke and reproducible snapshots.
+- AXI-020-AC02: Explicit aesthetic approval before declaring the gate DONE.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
-## M5 — Aggiornamenti e release
+## M5 — Updates and release
 
 <a id="axi-021"></a>
 
-### AXI-021 — Upgrade e uninstall
+### AXI-021 — Upgrade and uninstall
 
-**Modalità:** DEEP · **Blocco:** M5-UPDATE
+**Mode:** DEEP · **Block:** M5-UPDATE
 
-**Dipendenze:** AXI-020
+**Dependencies:** AXI-020
 
-Manifest con hash, migrazioni versionate, backup e gestione conflitti; uninstall non distruttivo.
+Manifest with hashes, versioned migrations, backup and conflict handling; non-destructive uninstall.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-021-AC01: Upgrade preserva stato e customizzazioni; rollback/recovery provati.
-- AXI-021-AC02: Nessuna esecuzione remota implicita; checksum verificati.
+- AXI-021-AC01: Upgrade preserves state and customizations; rollback/recovery tested.
+- AXI-021-AC02: No implicit remote execution; checksums verified.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-022"></a>
 
-### AXI-022 — Contratto orchestratori
+### AXI-022 — Orchestrator contract
 
-**Modalità:** STANDARD · **Blocco:** M5-API
+**Mode:** STANDARD · **Block:** M5-API
 
-**Dipendenze:** AXI-021
+**Dependencies:** AXI-021
 
-Stabilizzare output JSON, fencing e protocolli per Gatling/Beacon, senza introdurre server.
+Stabilize JSON output, fencing and protocols for Gatling/Beacon, without introducing servers.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-022-AC01: Contract tests e documentazione per integrazione.
-- AXI-022-AC02: Nessuna dipendenza da provider IA o rete.
+- AXI-022-AC01: Contract tests and documentation for integration.
+- AXI-022-AC02: No dependency on AI providers or the network.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
 <a id="axi-023"></a>
 
-### AXI-023 — Packaging e gate release
+### AXI-023 — Packaging and release gate
 
-**Modalità:** DEEP · **Blocco:** M5-GATE
+**Mode:** DEEP · **Block:** M5-GATE
 
-**Dipendenze:** AXI-021, AXI-022
+**Dependencies:** AXI-021, AXI-022
 
-Audit sicurezza, dipendenze, licenza approvata, packaging multipiattaforma e release locale.
+Security audit, dependencies, approved license, multiplatform packaging and local release.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-023-AC01: Matrice Windows/Linux/macOS verificata; nessun requisito obbligatorio non eseguito.
-- AXI-023-AC02: Release/push solo con autorizzazione esplicita; backup e istruzioni riproducibili.
+- AXI-023-AC01: Windows/Linux/macOS matrix verified; no mandatory requirement left unexecuted.
+- AXI-023-AC02: Release/push only with explicit authorization; backup and reproducible instructions.
 
-**Verifica:** eseguire i test mirati indicati dai criteri e `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review secondo protocollo. Non dichiarare DONE in assenza di evidenza obbligatoria.
+**Verification:** run the targeted tests indicated by the criteria and `scripts/verify.py`; record command, outcome, SHA and limitations. Review according to protocol. Do not declare DONE in the absence of mandatory evidence.
 
-## M6 — Micro nativa, robustezza Windows e collaudo finale
+## M6 — Native Micro, Windows robustness and final acceptance test
 
-Milestone autorizzata dal proprietario il 2026-12-09 (D011). È indipendente da M4 e M5, che restano non autorizzate, e dal cutover di Gatling.
+Milestone authorized by the owner on 2026-12-09 (D011). It is independent of M4 and M5, which remain unauthorized, and of the Gatling cutover.
 
 <a id="axi-026"></a>
 
-### AXI-026 — Modalità Micro nativa nella CLI Go
+### AXI-026 — Native Micro mode in the Go CLI
 
-**Modalità:** DEEP · **Blocco:** M6-MICRO
+**Mode:** DEEP · **Block:** M6-MICRO
 
-**Dipendenze:** nessuna
+**Dependencies:** none
 
-Portare nella CLI Go la modalità Micro del tracker Lite (AXI-025, D009/D010), preservandone contratti, funzionalità e garanzie e riusando il motore Go esistente: lifecycle, store, lock, CAS, fencing ed evidenze. Una sola lavorazione attiva per progetto in `.axiom/` (`request.md`, `tasks.json` con schema Macro, `events.jsonl`, `evidence/`), esclusa da Git. Interfacce: opzione `--micro`, comandi `new [--cancel]` e `approve` con impronta del piano. Il piano è suddiviso in micro-task con dipendenze, eseguibili in concorrenza da più agenti: claim esclusivi, lock, revisioni CAS, evidenze sotto `.axiom/evidence/` con SHA-256, review indipendenti e gate finale. Le istruzioni installate da `axiom init` usano esclusivamente la CLI Go: nessuna dipendenza da Python e nessuna copia manuale di script. Nessuna riprogettazione dell'architettura; Macro invariata.
+Bring the Micro mode of the Lite tracker (AXI-025, D009/D010) into the Go CLI, preserving its contracts, features and guarantees and reusing the existing Go engine: lifecycle, store, lock, CAS, fencing and evidence. Only one active work per project in `.axiom/` (`request.md`, `tasks.json` with the Macro schema, `events.jsonl`, `evidence/`), excluded from Git. Interfaces: `--micro` option, `new [--cancel]` and `approve` commands with the plan fingerprint. The plan is split into microtasks with dependencies, executable concurrently by multiple agents: exclusive claims, locks, CAS revisions, evidence under `.axiom/evidence/` with SHA-256, independent reviews and a final gate. The instructions installed by `axiom init` use only the Go CLI: no dependency on Python and no manual copy of scripts. No redesign of the architecture; Macro unchanged.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-026-AC01: Parità con il ciclo di vita Micro di AXI-025-AC01 e AXI-025-AC02 nella CLI Go: bozza non eseguibile; `approve` lega l'impronta di request e piano e richiede un gate DEEP che dipende da ogni altro micro-task; un piano modificato dopo l'approvazione blocca le scritture; `new` è sotto lock, idempotente e rifiutato con lavorazione attiva senza `--cancel` o con claim vivi; revision monotona, CAS e fencing; evidenze confinate in `.axiom/evidence/` con SHA-256 verificato a review e done. Test specifici, compreso un test di più micro-task della stessa richiesta eseguiti in concorrenza da processi distinti; regressione Macro invariata.
-- AXI-026-AC02: Le istruzioni installate (template `AGENTS.md`, protocollo, `CLAUDE.md`) e quelle del repository descrivono la modalità Micro solo con la CLI Go, per Claude Code e Codex. Un progetto inizializzato con `axiom init`, senza Python, completa un ciclo Micro.
+- AXI-026-AC01: Parity with the Micro lifecycle of AXI-025-AC01 and AXI-025-AC02 in the Go CLI: draft not executable; `approve` binds the fingerprint of request and plan and requires a DEEP gate that depends on every other microtask; a plan changed after approval blocks writes; `new` is under lock, idempotent and refused with an active work without `--cancel` or with live claims; monotonic revision, CAS and fencing; evidence confined to `.axiom/evidence/` with SHA-256 verified at review and done. Specific tests, including a test of multiple microtasks of the same request run concurrently by distinct processes; Macro regression unchanged.
+- AXI-026-AC02: The installed instructions (`AGENTS.md` template, protocol, `CLAUDE.md`) and those of the repository describe Micro mode only with the Go CLI, for Claude Code and Codex. A project initialized with `axiom init`, without Python, completes a Micro cycle.
 
-**Verifica:** test mirati, `go test -race ./...`, `scripts/verify.py`; registrare comando, esito, SHA e limitazioni. Review DEEP indipendente.
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review.
 
 <a id="axi-027"></a>
 
-### AXI-027 — Robustezza Windows delle sostituzioni atomiche
+### AXI-027 — Windows robustness of atomic replacements
 
-**Modalità:** DEEP · **Blocco:** M6-WIN
+**Mode:** DEEP · **Block:** M6-WIN
 
-**Dipendenze:** nessuna
+**Dependencies:** none
 
-Analizzare il fallimento intermittente `Access is denied` sulla sostituzione atomica dei file su Windows (evidenza AXI-017 del 2026-12-09, `TestInitPartialFailureRollsBack`) e, se il difetto è confermato, correggerlo nel punto condiviso, preservando atomicità, integrità e rollback.
+Analyze the intermittent `Access is denied` failure on atomic file replacement on Windows (AXI-017 evidence of 2026-12-09, `TestInitPartialFailureRollsBack`) and, if the defect is confirmed, fix it at the shared point, preserving atomicity, integrity and rollback.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-027-AC01: Causa analizzata e documentata. Se confermata: sostituzione resa robusta alle violazioni di condivisione transitorie con tentativi limitati, senza mai lasciare il file di destinazione parziale o assente, con un test che riproduce la condizione. Garanzie di rollback e creazione esclusiva invariate.
+- AXI-027-AC01: Cause analyzed and documented. If confirmed: replacement made robust to transient sharing violations with bounded retries, never leaving the destination file partial or missing, with a test that reproduces the condition. Rollback and exclusive-creation guarantees unchanged.
 
-**Verifica:** test mirati, `go test -race ./...`, `GOOS=windows go vet ./...`; validazione nativa nel pacchetto unico di AXI-028. Review DEEP indipendente.
+**Verification:** targeted tests, `go test -race ./...`, `GOOS=windows go vet ./...`; native validation in the single package of AXI-028. Independent DEEP review.
 
 <a id="axi-028"></a>
 
-### AXI-028 — Collaudo finale Macro e Micro
+### AXI-028 — Final acceptance test of Macro and Micro
 
-**Modalità:** DEEP · **Blocco:** M6-GATE
+**Mode:** DEEP · **Block:** M6-GATE
 
-**Dipendenze:** AXI-026, AXI-027
+**Dependencies:** AXI-026, AXI-027
 
-Collaudo end-to-end con la CLI Go installata dalla distribuzione: Macro e Micro su un progetto nuovo e su uno esistente (copie temporanee, mai i repository reali), esecuzione realmente concorrente di più micro-task della stessa richiesta, assenza di regressioni Macro. Tutte le validazioni native Windows raggruppate in un unico pacchetto finale.
+End-to-end acceptance test with the Go CLI installed from the distribution: Macro and Micro on a new project and on an existing one (temporary copies, never the real repositories), truly concurrent execution of multiple microtasks of the same request, absence of Macro regressions. All native Windows validations grouped into a single final package.
 
-**Criteri di accettazione:**
+**Acceptance criteria:**
 
-- AXI-028-AC01: Su Linux, con il binario della distribuzione: Macro e Micro completati su un progetto nuovo e su uno esistente; almeno due micro-task della stessa richiesta eseguiti in concorrenza da processi distinti, con claim esclusivi e nessuna scrittura persa; suite completa senza regressioni.
-- AXI-028-AC02: Pacchetto unico di validazione nativa Windows con gli stessi scenari e la suite completa; esito registrato senza dichiarare risultati non eseguiti. macOS dichiarato BLOCKED.
+- AXI-028-AC01: On Linux, with the distribution binary: Macro and Micro completed on a new project and on an existing one; at least two microtasks of the same request run concurrently by distinct processes, with exclusive claims and no lost writes; complete suite without regressions.
+- AXI-028-AC02: Single native Windows validation package with the same scenarios and the complete suite; outcome recorded without declaring results that were not run. macOS declared BLOCKED.
 
-**Verifica:** registrare comando, esito, SHA e limitazioni. Review DEEP indipendente.
+**Verification:** record command, outcome, SHA and limitations. Independent DEEP review.

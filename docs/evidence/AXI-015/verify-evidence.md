@@ -1,102 +1,102 @@
-# AXI-015 — Profili di verifica: evidenza
+# AXI-015 — Verification profiles: evidence
 
-Contratto: docs/CLI-CONTRACTS.md, sezione "Verify (AXI-015)". Codice in `internal/verify` (con `proc_unix.go` e `proc_windows.go`), `[[verify]]` in `internal/project/config.go`, comando in `cmd/axiom/main.go` (`cmdVerify`).
+Contract: docs/CLI-CONTRACTS.md, section "Verify (AXI-015)". Code in `internal/verify` (with `proc_unix.go` and `proc_windows.go`), `[[verify]]` in `internal/project/config.go`, command in `cmd/axiom/main.go` (`cmdVerify`).
 
-## AXI-015-AC01 — Exit code, timeout, output sintetico e log; NOT_RUN distinto da PASS
+## AXI-015-AC01 — Exit code, timeout, summary output and log; NOT_RUN distinct from PASS
 
-Test in `internal/verify/verify_test.go`. I profili eseguono il binario di test stesso come programma (`TestHelperProcess`), mai comandi di un repository reale.
+Tests in `internal/verify/verify_test.go`. The profiles run the test binary itself as the program (`TestHelperProcess`), never commands from a real repository.
 - `TestNothingRunsWithoutApprovalOfTheExactProfile`:
-  - il comando che passa dà `PASS` con `exit_code` 0, quello che fallisce `FAIL` con `exit_code` 3;
-  - `tail` contiene le ultime 20 righe (`line 29`, `boom on stderr` da stderr);
-  - il log contiene l'output completo (`line 0` … `line 29`).
+  - the passing command gives `PASS` with `exit_code` 0, the failing one `FAIL` with `exit_code` 3;
+  - `tail` contains the last 20 lines (`line 29`, `boom on stderr` from stderr);
+  - the log contains the full output (`line 0` … `line 29`).
 - `TestOnlyPassIsPass`:
-  - tutto `PASS` dà exit 0;
-  - nessuna selezione dà exit 3;
-  - `PASS` con un profilo `NOT_RUN` dà exit 3, non 0.
-- `TestTimeoutKillsTheProcessTree`: con un timeout di 1 s il risultato è `TIMEOUT` con `exit_code` null, e il nipote avviato dal comando viene terminato (gruppo di processi).
+  - all `PASS` gives exit 0;
+  - no selection gives exit 3;
+  - `PASS` with a `NOT_RUN` profile gives exit 3, not 0.
+- `TestTimeoutKillsTheProcessTree`: with a 1 s timeout the result is `TIMEOUT` with `exit_code` null, and the grandchild started by the command is terminated (process group).
 - `TestMinimalEnvironmentAndMissingProgram`:
-  - una variabile segreta del genitore non arriva al comando, mentre PATH sì;
-  - un programma assente dà `ERROR` con exit 1.
+  - a secret variable of the parent does not reach the command, while PATH does;
+  - a missing program gives `ERROR` with exit 1.
 - `TestProfilesResolution`:
-  - comandi predefiniti di Go;
-  - `generic` senza comandi è `NOT_RUN` ("no commands");
-  - un profilo sconosciuto, una config non valida o un campo sconosciuto nel file delle approvazioni danno `ErrInput`.
-- `TestProfileDirectoryMustStayInside`: una directory del profilo collegata con symlink fuori dal repository dà `ERROR`.
-- CLI: `cmd/axiom/verify_test.go` (`TestVerifyExitCodes`) verifica gli exit code reali:
-  - 3 se non approvato;
-  - 0 dopo `--approve`;
-  - 3 dopo la modifica della definizione;
-  - 1 per un comando che fallisce;
-  - 2 per un profilo sconosciuto;
-  - 4 fuori da Git.
+  - Go default commands;
+  - `generic` without commands is `NOT_RUN` ("no commands");
+  - an unknown profile, an invalid config or an unknown field in the approvals file give `ErrInput`.
+- `TestProfileDirectoryMustStayInside`: a profile directory symlinked outside the repository gives `ERROR`.
+- CLI: `cmd/axiom/verify_test.go` (`TestVerifyExitCodes`) verifies the real exit codes:
+  - 3 if not approved;
+  - 0 after `--approve`;
+  - 3 after the definition is modified;
+  - 1 for a failing command;
+  - 2 for an unknown profile;
+  - 4 outside Git.
 
-## AXI-015-AC02 — I test non eseguono comandi importati senza approvazione esplicita del profilo
+## AXI-015-AC02 — Tests do not run imported commands without explicit approval of the profile
 
-- L'approvazione è locale (`<git-common-dir>/axiom/verify-approvals.json`) e legata all'impronta di kind, path e comandi.
-- Il repository può dichiarare comandi ma non approvarli.
-- In `TestNothingRunsWithoutApprovalOfTheExactProfile` un comando non approvato non crea il proprio marker. Dopo l'approvazione lo crea. Dopo una modifica della definizione torna `NOT_RUN` e il marker non viene creato.
-- La suite di Axiom non esegue comandi di repository reali: usa solo il binario di test e `git --version` o un sottocomando git inesistente.
+- Approval is local (`<git-common-dir>/axiom/verify-approvals.json`) and bound to the fingerprint of kind, path and commands.
+- The repository can declare commands but not approve them.
+- In `TestNothingRunsWithoutApprovalOfTheExactProfile` an unapproved command does not create its marker. After approval it creates it. After a modification of the definition it goes back to `NOT_RUN` and the marker is not created.
+- The Axiom suite does not run commands from real repositories: it uses only the test binary and `git --version` or a nonexistent git subcommand.
 
-Controlli di mutazione:
-- senza `killTree` il nipote sopravvive e `TestTimeoutKillsTheProcessTree` fallisce;
-- con l'approvazione non legata all'impronta, il profilo modificato viene eseguito e `TestNothingRunsWithoutApprovalOfTheExactProfile` fallisce.
+Mutation checks:
+- without `killTree` the grandchild survives and `TestTimeoutKillsTheProcessTree` fails;
+- with approval not bound to the fingerprint, the modified profile is run and `TestNothingRunsWithoutApprovalOfTheExactProfile` fails.
 
-## Comandi eseguiti (Linux, Go 1.27.4)
+## Commands run (Linux, Go 1.27.4)
 
-`gofmt -l`, `go vet ./...` (anche con `GOOS=windows`), `go test -race -count=1 ./...`, `scripts/verify.py`, `tests/test_dist.py`, `tests/test_init_gate.py`.
+`gofmt -l`, `go vet ./...` (also with `GOOS=windows`), `go test -race -count=1 ./...`, `scripts/verify.py`, `tests/test_dist.py`, `tests/test_init_gate.py`.
 
-**Esiti originali.** Le suite sono state eseguite dal coordinatore a ogni head inviato (aa157a1, 6750756), ma i loro esiti **non sono stati registrati** in questo file: la frase precedente, "Gli esiti sono nel commit di submit", era falsa, perché i commit di submit contengono solo `tasks.json` (finding E1). Quegli esiti non vengono ricostruiti a posteriori.
+**Original results.** The suites were run by the coordinator at each submitted head (aa157a1, 6750756), but their results **were not recorded** in this file: the previous sentence, "The results are in the submit commit", was false, because the submit commits contain only `tasks.json` (finding E1). Those results are not reconstructed after the fact.
 
-**Riesecuzioni del 2026-12-09 (round 3).** Sono nuove esecuzioni, distinte da quelle originali. Ciascuna gira in un worktree Git pulito e staccato all'head indicato, con Linux e Go 1.27.4 locale; lo script è descritto qui sotto.
+**Reruns of 2026-12-09 (round 3).** These are new runs, distinct from the original ones. Each one runs in a clean Git worktree detached at the indicated head, with Linux and local Go 1.27.4; the script is described below.
 
-Head `ebb9719`, 2026-12-09T16:51:05Z (head del codice del round 3, che contiene la correzione di N1):
+Head `ebb9719`, 2026-12-09T16:51:05Z (code head of round 3, which contains the N1 fix):
 
-| Comando | Exit | Ultima riga |
+| Command | Exit | Last line |
 |---|---|---|
-| `gofmt -l cmd internal templates` | 0 | (nessun output) |
-| `go vet ./...` | 0 | (nessun output) |
-| `GOOS=windows go vet ./...` | 0 | (nessun output) |
-| `GOOS=darwin go vet ./...` | 0 | (nessun output) |
-| `go test -race -count=1 ./...` | 0 | 9 pacchetti ok |
+| `gofmt -l cmd internal templates` | 0 | (no output) |
+| `go vet ./...` | 0 | (no output) |
+| `GOOS=windows go vet ./...` | 0 | (no output) |
+| `GOOS=darwin go vet ./...` | 0 | (no output) |
+| `go test -race -count=1 ./...` | 0 | 9 packages ok |
 | `python3 scripts/verify.py` | 0 | 2/2 PASS; Go/native Windows checks not included |
 | `python3 tests/test_dist.py` | 0 | OK |
 | `python3 tests/test_init_gate.py` | 0 | OK |
 | `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json` | 0 | PASS: 0 failed checks |
 
-Lo script esegue ogni comando nell'ordine indicato e riporta exit code e ultima riga non vuota dell'output. Native Windows e macOS: non eseguiti.
+The script runs each command in the indicated order and reports exit code and last non-empty line of the output. Native Windows and macOS: not run.
 
 
-## Limiti e verifiche non eseguite
+## Limits and checks not run
 
-- **Windows nativo: non eseguito.** `proc_windows.go` (`taskkill /T /F`) e `alive_windows_test.go` sono solo compilati (`GOOS=windows go vet`). Su Windows `taskkill /T` non raggiunge i nipoti già orfani; un Job Object sarebbe più robusto (shortcut dichiarato nel codice).
-- **macOS nativo: non eseguito.**
-- Su POSIX i processi lasciati in background da un comando che termina normalmente non vengono uccisi, perché il gruppo è terminato solo al timeout. `WaitDelay` (5 s) evita di restare bloccati su pipe tenute aperte.
-- I comandi predefiniti (Go, Rust, Node, PHP, Python, Compose) non sono eseguiti nei test, che non lanciano comandi di progetto. Sono proposte da approvare, con impronta visibile prima dell'approvazione.
+- **Native Windows: not run.** `proc_windows.go` (`taskkill /T /F`) and `alive_windows_test.go` are only compiled (`GOOS=windows go vet`). On Windows `taskkill /T` does not reach already-orphaned grandchildren; a Job Object would be more robust (shortcut declared in the code).
+- **Native macOS: not run.**
+- On POSIX, processes left in the background by a command that terminates normally are not killed, because the group is terminated only on timeout. `WaitDelay` (5 s) avoids getting stuck on pipes held open.
+- The default commands (Go, Rust, Node, PHP, Python, Compose) are not run in the tests, which do not launch project commands. They are proposals to be approved, with the fingerprint visible before approval.
 
-## Round 1 di review (standard-reviewer-m3-verify-1, aa157a1): CHANGES_REQUESTED
+## Review round 1 (standard-reviewer-m3-verify-1, aa157a1): CHANGES_REQUESTED
 
-**F1 — P2 bloccante: corretto.**
-- Problema: con `Setpgid` i comandi escono dal gruppo in primo piano del terminale. Un Ctrl-C o un SIGTERM ad axiom lasciava l'albero del comando vivo e senza timeout.
-- Correzione: `cmdVerify` crea un contesto con `signal.NotifyContext(SIGINT, SIGTERM)` e lo passa a `verify.Run` ed `execute` come contesto padre. Quando il contesto viene annullato, `Cancel` termina il gruppo; il comando interrotto risulta `ERROR` ("interrupted"), i comandi successivi non partono e i profili restanti risultano `NOT_RUN`.
-- Test:
-  - `TestInterruptKillsTheTreeAndStopsTheRun` (internal/verify): annullamento del contesto durante un comando che ha avviato un nipote. Il nipote viene terminato, il comando successivo non crea il proprio marker, il profilo seguente è `NOT_RUN` ed exit 1.
-  - `TestVerifySignalKillsTheCommandTree` (cmd/axiom, solo POSIX): un vero SIGTERM al processo durante `axiom verify` con `sh -c "sleep 60 & …; wait"`. Exit 1 e il `sleep` non sopravvive.
-- Mutazione: con `signal.NotifyContext` sostituito da un contesto senza segnali, il SIGTERM uccide il processo di test (`signal: terminated`) e il `sleep` sopravvive. Il test rileva la regressione.
+**F1 — blocking P2: fixed.**
+- Problem: with `Setpgid` the commands leave the terminal's foreground group. A Ctrl-C or a SIGTERM to axiom left the command tree alive and without a timeout.
+- Fix: `cmdVerify` creates a context with `signal.NotifyContext(SIGINT, SIGTERM)` and passes it to `verify.Run` and `execute` as the parent context. When the context is cancelled, `Cancel` terminates the group; the interrupted command results in `ERROR` ("interrupted"), subsequent commands do not start and the remaining profiles result in `NOT_RUN`.
+- Tests:
+  - `TestInterruptKillsTheTreeAndStopsTheRun` (internal/verify): context cancellation during a command that started a grandchild. The grandchild is terminated, the next command does not create its marker, the following profile is `NOT_RUN` and exit 1.
+  - `TestVerifySignalKillsTheCommandTree` (cmd/axiom, POSIX only): a real SIGTERM to the process during `axiom verify` with `sh -c "sleep 60 & …; wait"`. Exit 1 and the `sleep` does not survive.
+- Mutation: with `signal.NotifyContext` replaced by a context without signals, the SIGTERM kills the test process (`signal: terminated`) and the `sleep` survives. The test detects the regression.
 
-**P3 corretti:**
-- F7: `--profile` ripetuto ora esegue il profilo una sola volta; `--approve` elenca solo i profili con comandi.
-- F2, F3, F5, F6, F8: limiti e portata ora documentati nel contratto (confine di fiducia della git dir, portata dell'approvazione, file batch su Windows, casi `ERROR`, `setsid`, SIGKILL).
+**P3 fixed:**
+- F7: a repeated `--profile` now runs the profile only once; `--approve` lists only the profiles with commands.
+- F2, F3, F5, F6, F8: limits and scope now documented in the contract (trust boundary of the git dir, scope of the approval, batch files on Windows, `ERROR` cases, `setsid`, SIGKILL).
 
-**Follow-up:** F4 (`--approve --fingerprint` per legare l'approvazione all'impronta vista), elencato in docs/evidence/M3-VERIFY/followups.md.
+**Follow-up:** F4 (`--approve --fingerprint` to bind the approval to the fingerprint seen), listed in docs/evidence/M3-VERIFY/followups.md.
 
-## Round 2 (standard-reviewer-m3-verify-3, 6750756): CHANGES_REQUESTED → BLOCKED per D007; round 3 autorizzato dal proprietario
+## Round 2 (standard-reviewer-m3-verify-3, 6750756): CHANGES_REQUESTED → BLOCKED per D007; round 3 authorized by the owner
 
-**N1 — P2 bloccante: corretto a ebb9719.**
-- Problema: un'interruzione che arrivava tra due comandi dello stesso profilo, o prima del primo, lasciava il profilo `PASS` con exit 0 e i comandi non avviati non contati.
-- Correzione: dopo il ciclo, i comandi non avviati sono contati in `summary.not_started`, il profilo diventa `FAIL` ("interrupted: N of M commands not started") e `ExitCode` restituisce 1. Il contratto è aggiornato.
-- Test: `TestInterruptBetweenCommandsIsNeverPass` usa un contesto che segnala l'annullamento dalla N-esima chiamata a `Err()` e copre entrambe le finestre: prima del primo comando e tra il primo e il secondo. Il comando successivo non crea il proprio marker.
-- Mutazione: senza il conteggio dei comandi non avviati il test fallisce ("interrupt at check 2: status PASS exit 3").
+**N1 — blocking P2: fixed at ebb9719.**
+- Problem: an interruption arriving between two commands of the same profile, or before the first, left the profile `PASS` with exit 0 and the commands not started not counted.
+- Fix: after the loop, the commands not started are counted in `summary.not_started`, the profile becomes `FAIL` ("interrupted: N of M commands not started") and `ExitCode` returns 1. The contract is updated.
+- Test: `TestInterruptBetweenCommandsIsNeverPass` uses a context that signals cancellation from the N-th call to `Err()` and covers both windows: before the first command and between the first and the second. The next command does not create its marker.
+- Mutation: without counting the commands not started the test fails ("interrupt at check 2: status PASS exit 3").
 
-**E1 — P2 bloccante: corretto.** La frase falsa sugli esiti è stata sostituita con la tabella delle riesecuzioni (sezione "Comandi eseguiti").
+**E1 — blocking P2: fixed.** The false sentence about the results was replaced by the reruns table (section "Commands run").
 
-N2 (P3, possibile test intermittente) non è stato corretto: lo scope del round 3 è limitato ai finding bloccanti. Resta in docs/evidence/M3-VERIFY/followups.md.
+N2 (P3, possible flaky test) was not fixed: the scope of round 3 is limited to blocking findings. It remains in docs/evidence/M3-VERIFY/followups.md.

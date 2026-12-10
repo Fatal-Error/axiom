@@ -1,18 +1,18 @@
-# Axiom — Specifiche funzionali v0.1
+# Axiom — Functional specification v0.1
 Agents change. Rules remain.
 
-Axiom è un prodotto indipendente, offline, per governare lo sviluppo agentico in repository Git. Non è un coding agent, scheduler, server, SaaS o componente obbligatorio di Gatling. Gatling è sospeso fino al gate MVP M3. Nessuna dipendenza da provider IA, framework o runtime esterni nella distribuzione finale. Git è un prerequisito. Il bootstrap Python è transitorio.
+Axiom is an independent, offline product for governing agentic development in Git repositories. It is not a coding agent, scheduler, server, SaaS or mandatory component of Gatling. Gatling is suspended until the MVP gate M3. No dependency on AI providers, frameworks or external runtimes in the final distribution. Git is a prerequisite. The Python bootstrap is transitional.
 
-## Funzioni
-- `axiom init` rileva root, stack (anche multiplo), branch di integrazione e file esistenti; propone piano e chiede solo informazioni mancanti. `--plan` non scrive; `--apply` esplicito. Modalità non interattiva con config esplicita; niente supposizioni per ambiguità.
-- Genera `.axiom/config.toml`, manifest versionato, AGENTS.md e adattatori CLAUDE/GEMINI/Copilot se selezionati, tasks.json, protocollo, DoD, decisioni, progress, handoff ed evidence. Non sovrascrive file non gestiti; propone merge o file separato. Non tocca codice applicativo.
-- `import` / `export`: piano JSON versionato, adattatore Memento v2, migrazione dello stato separata da import nuovi task; dry-run, collisioni esplicite, preservazione history. Markdown è fonte requisiti, non stato live. Import Markdown arbitrario non è garantito: serve formato dichiarato o conversione verificata.
-- Tracker: validate/status/ready/brief/claim/submit/review/done/block/unblock/release/reopen. Dipendenze, milestone, review blocks, revision CAS, claim ID, storia, SHA Git ed evidenze. Nessun DONE per test mancanti. FAST/STANDARD/DEEP. Un coordinator per progetto inizialmente.
-- `verify`, `doctor`, `configure`, `upgrade`, `uninstall`: verifiche deterministiche configurabili, diagnosi, aggiornamenti non distruttivi, backup e ripristino. Profili Go/Rust/Node/PHP/Python/generic/Compose. Nessuna esecuzione di comandi da repository non fidato senza autorizzazione.
-- CLI headless con JSON e codici di uscita stabili; TUI moderna successiva al MVP. Installer Windows/Linux/macOS, binario Go nativo, nessun Docker obbligatorio.
+## Functions
+- `axiom init` detects root, stack (including multiple stacks), integration branch and existing files; proposes a plan and asks only for missing information. `--plan` does not write; `--apply` is explicit. Non-interactive mode with explicit config; no assumptions to resolve ambiguity.
+- Generates `.axiom/config.toml`, versioned manifest, AGENTS.md and CLAUDE/GEMINI/Copilot adapters if selected, tasks.json, protocol, DoD, decisions, progress, handoff and evidence. Does not overwrite unmanaged files; proposes a merge or a separate file. Does not touch application code.
+- `import` / `export`: versioned JSON plan, Memento v2 adapter, state migration separate from importing new tasks; dry-run, explicit collisions, history preservation. Markdown is the requirements source, not live state. Importing arbitrary Markdown is not guaranteed: a declared format or a verified conversion is required.
+- Tracker: validate/status/ready/brief/claim/submit/review/done/block/unblock/release/reopen. Dependencies, milestones, review blocks, revision CAS, claim ID, history, Git SHAs and evidence. No DONE with missing tests. FAST/STANDARD/DEEP. One coordinator per project initially.
+- `verify`, `doctor`, `configure`, `upgrade`, `uninstall`: configurable deterministic checks, diagnosis, non-destructive updates, backup and restore. Go/Rust/Node/PHP/Python/generic/Compose profiles. No execution of commands from an untrusted repository without authorization.
+- Headless CLI with JSON and stable exit codes; modern TUI after the MVP. Windows/Linux/macOS installers, native Go binary, no mandatory Docker.
 
-## Confini
-Gli agenti gestiscono Git e implementazione; Axiom verifica e registra stato, non esegue merge/push autonomi nel MVP. L'identità del reviewer è dichiarata e auditabile, non prova crittografica di indipendenza. Nessuna rete, telemetria o API a pagamento di default. Nessun database o dashboard web. Integrazione futura via CLI JSON; nessun doppio writer Gatling/Axiom.
+## Boundaries
+Agents handle Git and implementation; Axiom verifies and records state, and does not perform autonomous merge/push in the MVP. The reviewer's identity is declared and auditable, not a cryptographic proof of independence. No network, telemetry or paid API by default. No database or web dashboard. Future integration via JSON CLI; no dual Gatling/Axiom writer.
 
-## Accettazione MVP
-Installazione in copia Gatling, import dei 49 task senza perdere stato, ciclo claim→submit→review→done con commit ed evidenze, prove native Windows/Linux, avvio agenti indipendente dal prodotto. La prova macOS nativa resta obbligatoria prima della release multipiattaforma. Nessun rilascio o push senza approvazione.
+## MVP acceptance
+Installation in a copy of Gatling, import of the 49 tasks without losing state, claim→submit→review→done cycle with commits and evidence, native Windows/Linux tests, agent startup independent of the product. The native macOS test remains mandatory before the multiplatform release. No release or push without approval.

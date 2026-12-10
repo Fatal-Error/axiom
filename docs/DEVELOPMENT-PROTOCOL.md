@@ -31,11 +31,11 @@ Authorization and availability are distinct. **Authorization** is persistent and
 
 **Resume.** A new or resumed session starts from Git and the tracker, not from the conversation: `git status`, `git branch` (unmerged task branches), `validate`, `status` (revision and claims), HANDOFF. It continues its IN_PROGRESS and REVIEW tasks with the claims shown, then the loop. A task with unmerged work or a stopped attempt recorded in HANDOFF resumes from that work, never from scratch; if HANDOFF reserves that choice to the owner, the task is out of scope until the owner decides. Authorization already in the tracker is not asked for again.
 
-## Classificazione finding e chiusura review (D007, product owner 2026-11-29)
+## Finding classification and review closure (D007, product owner 2026-11-29)
 
-P0/P1 — correzione obbligatoria. P2 — correzione obbligatoria se il finding compromette requisiti, criteri di accettazione, sicurezza, correttezza o invarianti del sistema; altrimenti debito tecnico documentato. P3 non bloccante — registrare come follow-up associato a task/commit/review (es. docs/evidence/<blocco>/followups.md), senza modificare il codice già approvato.
+P0/P1 — fix mandatory. P2 — fix mandatory if the finding compromises requirements, acceptance criteria, security, correctness or system invariants; otherwise documented technical debt. P3 non-blocking — record as a follow-up linked to task/commit/review (e.g. docs/evidence/<block>/followups.md), without changing code already approved.
 
-Il ciclo di review si conclude quando una review indipendente restituisce APPROVED con soli finding non bloccanti: non avviare ulteriori reviewer per osservazioni P3; procedere con verifiche di integrazione, merge e chiusura secondo le regole del tracker. Non invalidare volontariamente una review positiva attraverso modifiche cosmetiche o miglioramenti facoltativi. La corrispondenza tra codice integrato e commit effettivamente approvato rimane obbligatoria.
+The review cycle ends when an independent review returns APPROVED with only non-blocking findings: do not start further reviewers for P3 observations; proceed with integration checks, merge and closure according to the tracker rules. Do not deliberately invalidate a positive review through cosmetic changes or optional improvements. Integrated code must still match the commit actually approved.
 
 ## Micro mode (single request)
 For one request (issue tracker key or user text) without touching the Macro backlog. One Micro work per project, local to this checkout, ignored by Git, no history: `.axiom/request.md` (requirements source), `.axiom/tasks.json` (backlog schema), `.axiom/events.jsonl`, `.axiom/evidence/`. Add `--micro` to every tracker command; `--expect-revision` and `--claim` as in Macro (see `--micro status`).

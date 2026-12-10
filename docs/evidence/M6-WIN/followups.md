@@ -1,11 +1,11 @@
-# M6-WIN — follow-up della review DEEP di AXI-027 (APPROVED, deep-reviewer-axi027)
+# M6-WIN — follow-ups from the DEEP review of AXI-027 (APPROVED, deep-reviewer-axi027)
 
-Nessun rilievo bloccante. Per decisione D011 i P3 non si correggono.
+No blocking findings. Per decision D011 the P3s are not fixed.
 
-- **P2, debito non bloccante (preesistente, non peggiorato).** `internal/store/save.go`, `PublishNew`: su Windows, se uno scanner tiene aperto il nuovo file senza `FILE_SHARE_DELETE`, `os.Link` riesce ma il successivo `os.Remove(tmp)` fallisce. `PublishNew` segnala quindi un errore anche se il file è stato pubblicato.
-  - In `init` il file creato resta, mentre il journal riporta "rolled-back".
-  - In `store.Create` viene segnalato un errore, ma `tasks.json` esiste già: il comando successivo risponde ErrExists e nessun dato va perso.
-  - Correzione possibile: ignorare l'errore di `Remove` dopo un link riuscito, perché i chiamanti hanno già `defer os.Remove`.
-- **P3.** `internal/store/replace.go`: la crescita di `delay` non è limitata. Con `ReplaceTimeout` oltre ~3,8 s il ciclo gira senza attese; con il valore predefinito di 2 s il problema non si presenta.
-- **P3.** L'evidenza di AXI-027 cita il log di AXI-017, che si trova sul branch `axiom/m3-gate` (commit c218fd6).
-- **P3.** Il retry allunga fino a 2 s l'intervallo tra il piano di `init` e la sostituzione. Il rollback di `os.Remove` sui file creati non viene ritentato: se fallisce, l'esito è comunque registrato in modo veritiero come "rollback-failed". Lo stesso limite su Windows vale per `scripts/tasks.py` (`os.replace`), lo strumento temporaneo, che resta fuori scope.
+- **P2, non-blocking debt (preexisting, not worsened).** `internal/store/save.go`, `PublishNew`: on Windows, if a scanner holds the new file open without `FILE_SHARE_DELETE`, `os.Link` succeeds but the subsequent `os.Remove(tmp)` fails. `PublishNew` therefore reports an error even though the file was published.
+  - In `init` the created file remains, while the journal reports "rolled-back".
+  - In `store.Create` an error is reported, but `tasks.json` already exists: the next command answers ErrExists and no data is lost.
+  - Possible fix: ignore the `Remove` error after a successful link, because the callers already have `defer os.Remove`.
+- **P3.** `internal/store/replace.go`: the growth of `delay` is not capped. With `ReplaceTimeout` beyond ~3.8 s the loop spins without waits; with the default value of 2 s the problem does not occur.
+- **P3.** The AXI-027 evidence cites the AXI-017 log, which is on the branch `axiom/m3-gate` (commit c218fd6).
+- **P3.** The retry lengthens the interval between `init`'s plan and the replacement by up to 2 s. The `os.Remove` rollback of created files is not retried: if it fails, the result is nonetheless recorded truthfully as "rollback-failed". The same limit on Windows applies to `scripts/tasks.py` (`os.replace`), the temporary tool, which stays out of scope.

@@ -1,102 +1,102 @@
-# AXI-012 — Distribuzione CLI e installer — evidenza
+# AXI-012 — CLI distribution and installer — evidence
 
-Branch `axiom/m2-dist`. Codice: `scripts/dist.py`, `install/install.sh`, `install/install.ps1`, comando `axiom version` (`cmd/axiom/main.go`), test `tests/test_dist.py`. Contratto: docs/CLI-CONTRACTS.md, sezione "Distribuzione e installer".
+Branch `axiom/m2-dist`. Code: `scripts/dist.py`, `install/install.sh`, `install/install.ps1`, `axiom version` command (`cmd/axiom/main.go`), tests `tests/test_dist.py`. Contract: docs/CLI-CONTRACTS.md, section "Distribution and installer".
 
-## Linux (x86_64, Go 1.27.4 locale) — eseguito
+## Linux (x86_64, local Go 1.27.4) — run
 
-| Comando | Esito |
+| Command | Result |
 |---|---|
 | `python3 tests/test_dist.py -v` | 3/3 OK (23 s) |
-| `scripts/dist.py` due volte con stessa versione (linux/amd64, windows/amd64, darwin/arm64) | `SHA256SUMS` identici: build riproducibile |
-| `file` sui binari | ELF x86-64 statico; PE32+ console x86-64; Mach-O 64-bit arm64 (PIE) |
+| `scripts/dist.py` twice with the same version (linux/amd64, windows/amd64, darwin/arm64) | identical `SHA256SUMS`: reproducible build |
+| `file` on the binaries | static ELF x86-64; PE32+ console x86-64; Mach-O 64-bit arm64 (PIE) |
 | `go test -race -count=1 ./...`, `go vet ./...`, `gofmt -l` | OK |
 | `python3 scripts/verify.py` | 2/2 PASS |
 
 `tests/test_dist.py`:
-- `test_build_all_targets_with_checksums`: 6 target, ogni hash in `SHA256SUMS` corrisponde, formato eseguibile corretto per OS (ELF/MZ/Mach-O), installer e `VERSION` inclusi; una `--out` esistente è rifiutata.
-- `test_install_upgrade_uninstall_in_user_prefix`: installazione in `$HOME/.local/bin` senza privilegi, `axiom version` riporta la versione di build, reinstallazione senza file temporanei residui, `XDG_BIN_HOME` rispettato, disinstallazione che lascia la directory bin dell'utente, seconda disinstallazione innocua.
-- `test_refusals_leave_everything_untouched`: binario manomesso (checksum), root (simulato), prefisso relativo, file estraneo omonimo (né sostituito né rimosso), symlink al posto del binario (mai seguito, destinazione intatta).
-- In ogni test la directory corrente è un repository Git il cui albero (`.git` compreso) è verificato identico byte per byte alla fine: **installazione e disinstallazione non toccano repository** (AC01).
+- `test_build_all_targets_with_checksums`: 6 targets, every hash in `SHA256SUMS` matches, correct executable format per OS (ELF/MZ/Mach-O), installers and `VERSION` included; an existing `--out` is refused.
+- `test_install_upgrade_uninstall_in_user_prefix`: installation in `$HOME/.local/bin` without privileges, `axiom version` reports the build version, reinstallation without leftover temporary files, `XDG_BIN_HOME` honored, uninstallation that leaves the user's bin directory, harmless second uninstallation.
+- `test_refusals_leave_everything_untouched`: tampered binary (checksum), root (simulated), relative prefix, foreign file with the same name (neither replaced nor removed), symlink in place of the binary (never followed, target intact).
+- In every test the current directory is a Git repository whose tree (`.git` included) is verified identical byte for byte at the end: **installation and uninstallation do not touch repositories** (AC01).
 
-## Windows e macOS — da eseguire nativamente dal proprietario
+## Windows and macOS — to be run natively by the owner
 
-`install.ps1` non è stato eseguito: questa macchina non ha PowerShell e non ci sono macchine Windows/macOS. La build macOS è verificata (Mach-O arm64 e amd64 prodotti e riproducibili); la smoke nativa no.
+`install.ps1` was not run: this machine has no PowerShell and there are no Windows/macOS machines. The macOS build is verified (Mach-O arm64 and amd64 produced and reproducible); the native smoke is not.
 
-Procedura (dalla distribuzione costruita con `scripts/dist.py`, copiata sulla macchina; nessun download):
+Procedure (from the distribution built with `scripts/dist.py`, copied to the machine; no download):
 
-Windows (PowerShell utente non elevato, cwd dentro un repository Git qualsiasi):
-1. `git status --porcelain` e `(Get-ItemProperty HKCU:\Environment).Path` → annotare. Ripetere i passi 2–6 anche con un PATH utente di **una sola voce** (caso tipico di un utente nuovo: `%USERPROFILE%\AppData\Local\Microsoft\WindowsApps`).
+Windows (non-elevated user PowerShell, cwd inside any Git repository):
+1. `git status --porcelain` and `(Get-ItemProperty HKCU:\Environment).Path` → note them down. Repeat steps 2–6 also with a user PATH of **a single entry** (typical case of a new user: `%USERPROFILE%\AppData\Local\Microsoft\WindowsApps`).
 2. `powershell -ExecutionPolicy Bypass -File <dist>\install.ps1 -AddToPath` → exit 0, `installed ...\Programs\Axiom\axiom.exe`.
-3. Nuovo terminale: `axiom version` → JSON con la versione della distribuzione; `(Get-ItemProperty HKCU:\Environment).Path` contiene il prefisso.
-4. Manomettere una copia della distribuzione (aggiungere un byte a `windows-amd64\axiom.exe`) e rilanciare con `-Dist <copia>` → exit 1, `checksum mismatch`.
-5. Da PowerShell elevata: `install.ps1` → exit 2, `refusing to run elevated`.
-6. `install.ps1 -Uninstall` → `removed ...`, voce rimossa dal PATH utente, directory rimossa; `(Get-ItemProperty HKCU:\Environment).Path` identico al valore del passo 1 (voci separate da `;`, nessuna concatenazione).
-7. `git status --porcelain` identico al punto 1.
+3. New terminal: `axiom version` → JSON with the distribution version; `(Get-ItemProperty HKCU:\Environment).Path` contains the prefix.
+4. Tamper with a copy of the distribution (append a byte to `windows-amd64\axiom.exe`) and rerun with `-Dist <copy>` → exit 1, `checksum mismatch`.
+5. From an elevated PowerShell: `install.ps1` → exit 2, `refusing to run elevated`.
+6. `install.ps1 -Uninstall` → `removed ...`, entry removed from the user PATH, directory removed; `(Get-ItemProperty HKCU:\Environment).Path` identical to the value from step 1 (entries separated by `;`, no concatenation).
+7. `git status --porcelain` identical to step 1.
 
-macOS (Terminal, utente normale, cwd in un repository Git): `sh <dist>/install.sh` → installato in `~/.local/bin/axiom`; `~/.local/bin/axiom version`; `sh <dist>/install.sh --uninstall`; oppure direttamente `python3 tests/test_dist.py -v` con Go locale.
+macOS (Terminal, normal user, cwd in a Git repository): `sh <dist>/install.sh` → installed in `~/.local/bin/axiom`; `~/.local/bin/axiom version`; `sh <dist>/install.sh --uninstall`; or directly `python3 tests/test_dist.py -v` with local Go.
 
-Registrare comandi, exit code, SHA del commit e versione in questo file.
+Record commands, exit codes, commit SHA and version in this file.
 
-## Pre-review indipendente (prima della smoke nativa)
+## Independent pre-review (before the native smoke)
 
-Reviewer fresh-context STANDARD su 539ace5: CHANGES_REQUESTED, corretto prima della consegna al proprietario.
-- P1 `install.ps1`: un PATH utente di una sola voce tornava come stringa (`return @(...)` srotolato) e `-AddToPath` concatenava le due voci. Corretto con `@(Get-UserPathEntries)`; passo dedicato nella smoke Windows (non eseguibile qui).
-- P2 distribuzione costruita su Windows inutilizzabile su Linux/macOS (CRLF in `install.sh` e `SHA256SUMS`). Corretto: `*.sh text eol=lf`, `VERSION`/`SHA256SUMS` scritti in LF, `install.sh` tollera CRLF; test `test_distribution_built_on_windows_installs`.
-- P3 corretti: hash calcolato sulla copia installata (entrambi gli installer), `sha256sum` da stdin (percorsi con backslash), target duplicati, `--out` file, messaggio per `XDG_BIN_HOME` relativo, PowerShell a 32 bit su Windows a 64 bit, prefisso relativo al drive, `Test-Axiom` eseguito da `%SystemRoot%`, test per voce mancante in `SHA256SUMS`. Documentati: riproducibilità solo a parità di toolchain e ambiente; binario Axiom senza `version`; differenza sulla directory vuota.
-- P3 aperti: trap EXIT non eseguita da dash su SIGINT (file temporaneo innocuo nel prefisso); voci `%VAR%` equivalenti al prefisso non riconosciute; nessun test Go unitario di `axiom version` e `tests/test_dist.py` non è in `scripts/verify.py` (richiede Go).
+Fresh-context STANDARD reviewer on 539ace5: CHANGES_REQUESTED, fixed before handing over to the owner.
+- P1 `install.ps1`: a user PATH with a single entry came back as a string (`return @(...)` unrolled) and `-AddToPath` concatenated the two entries. Fixed with `@(Get-UserPathEntries)`; dedicated step in the Windows smoke (not runnable here).
+- P2 distribution built on Windows unusable on Linux/macOS (CRLF in `install.sh` and `SHA256SUMS`). Fixed: `*.sh text eol=lf`, `VERSION`/`SHA256SUMS` written in LF, `install.sh` tolerates CRLF; test `test_distribution_built_on_windows_installs`.
+- P3 fixed: hash computed on the installed copy (both installers), `sha256sum` from stdin (paths with backslashes), duplicate targets, `--out` file, message for a relative `XDG_BIN_HOME`, 32-bit PowerShell on 64-bit Windows, drive-relative prefix, `Test-Axiom` run from `%SystemRoot%`, test for a missing entry in `SHA256SUMS`. Documented: reproducibility only with the same toolchain and environment; Axiom binary without `version`; difference on the empty directory.
+- P3 open: EXIT trap not run by dash on SIGINT (harmless temporary file in the prefix); `%VAR%` entries equivalent to the prefix not recognized; no Go unit test of `axiom version` and `tests/test_dist.py` is not in `scripts/verify.py` (requires Go).
 
-## Limitazioni
+## Limitations
 
-- Binari non firmati (Authenticode/notarizzazione): firma e pubblicazione richiedono decisioni e credenziali del proprietario. darwin/arm64 riceve la firma ad-hoc del linker Go; file scaricati da Internet sarebbero in quarantena (non applicabile alla copia locale).
-- Il lock Windows del tracker Go ha difetti noti (D008, AXI-024): la smoke Windows verifica l'installer e `axiom version`, non il tracker.
+- Unsigned binaries (Authenticode/notarization): signing and publication require the owner's decisions and credentials. darwin/arm64 receives the Go linker's ad-hoc signature; files downloaded from the Internet would be quarantined (not applicable to the local copy).
+- The Go tracker's Windows lock has known defects (D008, AXI-024): the Windows smoke verifies the installer and `axiom version`, not the tracker.
 
-## Prima esecuzione nativa Windows (2026-12-09, commit 73882c7) — FAIL
+## First native Windows run (2026-12-09, commit 73882c7) — FAIL
 
-Pacchetto `axiom-windows-validation-20261208` eseguito da un agente sulla macchina del proprietario (Windows 11 Pro 10.0.26300 amd64, Windows PowerShell 5.1.26100, utente non elevato). Evidenza `axiom-windows-evidence-20261209T141652Z.zip`, SHA-256 `7663a65aa72b601b1aadd7081e1128bdc4324c1e66c3c8dd82f16be1c2ed70de` (verificato); file comuni in `docs/evidence/AXI-024/windows-20261209/` (`summary.json`, `REPORT.md`, `commands.log`, `steps/`, `ZIP-CONTENTS.sha256`), file AXI-012 verbatim in `windows-20261209/`. Esclusi perché contengono il PATH utente completo del proprietario: `user-path-backup.json`, `path-restored.json`, `V012-A-PATH.json`, `V012-A-UNINSTALL.json` (e `final-state.json`); verificabili tramite `ZIP-CONTENTS.sha256` e lo zip del proprietario.
+Package `axiom-windows-validation-20261208` run by an agent on the owner's machine (Windows 11 Pro 10.0.26300 amd64, Windows PowerShell 5.1.26100, non-elevated user). Evidence `axiom-windows-evidence-20261209T141652Z.zip`, SHA-256 `7663a65aa72b601b1aadd7081e1128bdc4324c1e66c3c8dd82f16be1c2ed70de` (verified); common files in `docs/evidence/AXI-024/windows-20261209/` (`summary.json`, `REPORT.md`, `commands.log`, `steps/`, `ZIP-CONTENTS.sha256`), AXI-012 files verbatim in `windows-20261209/`. Excluded because they contain the owner's full user PATH: `user-path-backup.json`, `path-restored.json`, `V012-A-PATH.json`, `V012-A-UNINSTALL.json` (and `final-state.json`); verifiable through `ZIP-CONTENTS.sha256` and the owner's zip.
 
-Esito AXI-012 Windows: **FAIL**; macOS BLOCKED.
-- FAIL: V012-A-INSTALL, A-PATH, A-NEWTERM, A-REINSTALL, TAMPER (exit 1 ma `not found` invece di `checksum mismatch`), FOREIGN (install: `not found` invece di `not Axiom`), A-UNINSTALL (nulla installato), B-INSTALL, B-PATH, B-NEWTERM. Tutti per la stessa causa.
-- PASS: V012-REL-PREFIX, V012-ELEVATED (eseguito dal proprietario, exit 2 `refusing to run elevated`), A-UNINSTALL-AGAIN, B-UNINSTALL (vacuo), PATH-RESTORED, REPO (repository intatto, AC01).
-- Diagnostica del validatore (`windows-20261209/DIAG-dist-default.json`): con `-Dist` esplicito, o con directory corrente = distribuzione, installazione e disinstallazione riescono e l'hash installato coincide con la distribuzione.
+AXI-012 Windows result: **FAIL**; macOS BLOCKED.
+- FAIL: V012-A-INSTALL, A-PATH, A-NEWTERM, A-REINSTALL, TAMPER (exit 1 but `not found` instead of `checksum mismatch`), FOREIGN (install: `not found` instead of `not Axiom`), A-UNINSTALL (nothing installed), B-INSTALL, B-PATH, B-NEWTERM. All for the same cause.
+- PASS: V012-REL-PREFIX, V012-ELEVATED (run by the owner, exit 2 `refusing to run elevated`), A-UNINSTALL-AGAIN, B-UNINSTALL (vacuous), PATH-RESTORED, REPO (repository intact, AC01).
+- Validator diagnostics (`windows-20261209/DIAG-dist-default.json`): with an explicit `-Dist`, or with current directory = distribution, installation and uninstallation succeed and the installed hash matches the distribution.
 
-**Causa.** `install.ps1` dichiarava `[CmdletBinding()]` e `param([string]$Dist = $PSScriptRoot, ...)`. In Windows PowerShell 5.1 `$PSScriptRoot` è vuoto nel default di `param()` di uno script avanzato avviato con `-File` (probe: vuoto con `[CmdletBinding()]`, valorizzato senza; sempre valorizzato nel corpo). `$Dist` vuoto veniva poi risolto rispetto alla directory corrente: il flusso documentato (directory corrente dentro un repository) falliva sempre. I test Linux non potevano rilevarlo (nessun PowerShell qui).
+**Cause.** `install.ps1` declared `[CmdletBinding()]` and `param([string]$Dist = $PSScriptRoot, ...)`. In Windows PowerShell 5.1 `$PSScriptRoot` is empty in the `param()` default of an advanced script launched with `-File` (probe: empty with `[CmdletBinding()]`, set without it; always set in the body). The empty `$Dist` was then resolved against the current directory: the documented flow (current directory inside a repository) always failed. The Linux tests could not detect it (no PowerShell here).
 
-**Correzione.** `$Dist` senza default in `param()`; nel corpo, dopo `param()`, `if (-not $Dist) { $Dist = $PSScriptRoot }`. `[CmdletBinding()]` e `-Dist` esplicito invariati (un percorso relativo esplicito resta risolto rispetto alla directory corrente). Contratto aggiornato in docs/CLI-CONTRACTS.md.
+**Fix.** `$Dist` without a default in `param()`; in the body, after `param()`, `if (-not $Dist) { $Dist = $PSScriptRoot }`. `[CmdletBinding()]` and explicit `-Dist` unchanged (an explicit relative path is still resolved against the current directory). Contract updated in docs/CLI-CONTRACTS.md.
 
-**Altri script PowerShell.** Versionati: `install/install.ps1` e `tests/native/run-native.ps1` (AXI-024); nel pacchetto di validazione `tools/winval.ps1` e gli `steps/*.ps1`. Solo `install.ps1` usava `$PSScriptRoot` in un default di `param()`; gli altri lo usano nel corpo (`run-native.ps1`: `$here = $PSScriptRoot`, eseguito con successo sulla stessa macchina). Nessun difetto analogo.
+**Other PowerShell scripts.** Versioned: `install/install.ps1` and `tests/native/run-native.ps1` (AXI-024); in the validation package `tools/winval.ps1` and the `steps/*.ps1`. Only `install.ps1` used `$PSScriptRoot` in a `param()` default; the others use it in the body (`run-native.ps1`: `$here = $PSScriptRoot`, run successfully on the same machine). No similar defect.
 
-**Test di regressione** (`tests/test_dist.py`, 7/7 OK su Linux):
-- `PowerShellScripts.test_no_script_location_in_param_defaults`: nessuno script `*.ps1` versionato usa `$PSScriptRoot`, `$PSCommandPath` o `$MyInvocation` nei default di `param()`; fallisce su `install.ps1` a 73882c7 (verificato), passa con la correzione.
-- `PowerShellScripts.test_check_detects_the_original_defect`: il controllo riconosce il frammento difettoso originale e accetta quello corretto.
-- `Dist.test_install_from_another_directory`: `install.sh` invocato con percorso relativo da una directory diversa dalla distribuzione installa e disinstalla.
-- Prova nativa: il nuovo pacchetto di validazione Windows (solo AXI-012) ripete tutti i V012-* e aggiunge V012-CWD-REL (script relativo, directory corrente diversa dalla distribuzione) e V012-CWD-OTHER (directory corrente e prefisso con spazio e lettera non ASCII), entrambi senza `-Dist`.
+**Regression tests** (`tests/test_dist.py`, 7/7 OK on Linux):
+- `PowerShellScripts.test_no_script_location_in_param_defaults`: no versioned `*.ps1` script uses `$PSScriptRoot`, `$PSCommandPath` or `$MyInvocation` in `param()` defaults; fails on `install.ps1` at 73882c7 (verified), passes with the fix.
+- `PowerShellScripts.test_check_detects_the_original_defect`: the check recognizes the original defective fragment and accepts the fixed one.
+- `Dist.test_install_from_another_directory`: `install.sh` invoked with a relative path from a directory other than the distribution installs and uninstalls.
+- Native proof: the new Windows validation package (AXI-012 only) repeats all V012-* and adds V012-CWD-REL (relative script, current directory different from the distribution) and V012-CWD-OTHER (current directory and prefix with a space and a non-ASCII letter), both without `-Dist`.
 
-## Review indipendente della correzione e del nuovo pacchetto (2026-12-09)
+## Independent review of the fix and the new package (2026-12-09)
 
-Reviewer fresh-context STANDARD (`standard-reviewer-axi012-fix-1`) su 7cd0919..73a5de1 e sul pacchetto `axiom-windows-validation-20261209-axi012`: **APPROVED**, nessun P0/P1/P2. Verificati: test 7/7, verify 2/2, go vet/test, il test statico rileva il difetto a 73882c7, distribuzione ricostruita con `SHA256SUMS` identico, riferimenti del pacchetto, bundle, zip = directory. Esecuzione Windows/macOS non verificabile qui.
+Fresh-context STANDARD reviewer (`standard-reviewer-axi012-fix-1`) on 7cd0919..73a5de1 and on the package `axiom-windows-validation-20261209-axi012`: **APPROVED**, no P0/P1/P2. Verified: tests 7/7, verify 2/2, go vet/test, the static test detects the defect at 73882c7, distribution rebuilt with identical `SHA256SUMS`, package references, bundle, zip = directory. Windows/macOS execution not verifiable here.
 
-Follow-up P3 (non bloccanti, codice e pacchetto approvati non modificati):
-- P3-1: il controllo statico analizza anche gli script copiati nelle evidenze (`docs/evidence/**/*.ps1`); conviene escludere `docs/evidence/`.
-- P3-2: nel prompt il passo `24-axi012-cwd` (§3.3) precede `23-axi012-repo` (§3.4); passi indipendenti, solo ordine di lettura.
-- P3-3: la tolleranza sui caratteri non ASCII mal decodificati vale solo con `profile_non_ascii`; V012-CWD-OTHER usa "è" nel prefisso (decisivi comunque hash e `PrefixRemoved`).
-- P3-4: `-Dist` relativo esplicito non esercitato nativamente; con `$PSScriptRoot` vuoto (esecuzione via `iex`/pipe, fuori dal flusso supportato) nessun errore esplicito.
+P3 follow-ups (non-blocking, approved code and package not modified):
+- P3-1: the static check also analyzes the scripts copied into the evidence (`docs/evidence/**/*.ps1`); better to exclude `docs/evidence/`.
+- P3-2: in the prompt the step `24-axi012-cwd` (§3.3) precedes `23-axi012-repo` (§3.4); independent steps, reading order only.
+- P3-3: the tolerance for mis-decoded non-ASCII characters applies only with `profile_non_ascii`; V012-CWD-OTHER uses "è" in the prefix (hash and `PrefixRemoved` are decisive anyway).
+- P3-4: explicit relative `-Dist` not exercised natively; with an empty `$PSScriptRoot` (execution via `iex`/pipe, outside the supported flow) no explicit error.
 
-## Nuovo pacchetto di validazione Windows (solo AXI-012)
+## New Windows validation package (AXI-012 only)
 
-`.build/windows-validation/axiom-windows-validation-20261209-axi012.zip` (ignorato da Git), SHA-256 `90c71c2401af099e5135e358e5bdbb8735a8a30f8e4f0d6faca9c4673ef7fea6`, anche nel `.zip.sha256` accanto. Commit sotto test 73a5de1bdf134692f2e167a72c2ff12f35bba0a5, distribuzione `axiom-73a5de1bdf13` (`0.0.0-dev+73a5de1bdf13`) ricostruita da un checkout pulito; bundle con `main` e `axiom/m2-dist`; prompt `WINDOWS-VALIDATION.md` e helper `tools/winval.ps1` derivati dal pacchetto revisionato del 2026-12-08 (AXI-024 rimosso: già validato, codice invariato). macOS resta BLOCKED.
+`.build/windows-validation/axiom-windows-validation-20261209-axi012.zip` (ignored by Git), SHA-256 `90c71c2401af099e5135e358e5bdbb8735a8a30f8e4f0d6faca9c4673ef7fea6`, also in the `.zip.sha256` next to it. Commit under test 73a5de1bdf134692f2e167a72c2ff12f35bba0a5, distribution `axiom-73a5de1bdf13` (`0.0.0-dev+73a5de1bdf13`) rebuilt from a clean checkout; bundle with `main` and `axiom/m2-dist`; prompt `WINDOWS-VALIDATION.md` and helper `tools/winval.ps1` derived from the reviewed package of 2026-12-08 (AXI-024 removed: already validated, code unchanged). macOS remains BLOCKED.
 
-## Seconda esecuzione nativa Windows (2026-12-09, commit 73a5de1) — PASS
+## Second native Windows run (2026-12-09, commit 73a5de1) — PASS
 
-Pacchetto `axiom-windows-validation-20261209-axi012` eseguito da un agente sulla macchina del proprietario (Windows 11 Pro 10.0.26300 amd64, Windows PowerShell 5.1.26100, utente non elevato, Smart App Control Off), 15:00–15:06 UTC. Evidenza `axiom-windows-evidence-20261209T150703Z.zip`, SHA-256 `5db662c8f39e349a92350155093e95d1179efbc49f91aac5b6af0fc83e1dd9be` (verificato contro il `.zip.sha256`; `testzip` senza errori, nessun percorso fuori dalla cartella di estrazione, estrazione con `python3 -I`). Distribuzione `axiom-73a5de1bdf13` (`0.0.0-dev+73a5de1bdf13`); bundle con `main` 5ac453e e `axiom/m2-dist` 73a5de1.
+Package `axiom-windows-validation-20261209-axi012` run by an agent on the owner's machine (Windows 11 Pro 10.0.26300 amd64, Windows PowerShell 5.1.26100, non-elevated user, Smart App Control Off), 15:00–15:06 UTC. Evidence `axiom-windows-evidence-20261209T150703Z.zip`, SHA-256 `5db662c8f39e349a92350155093e95d1179efbc49f91aac5b6af0fc83e1dd9be` (verified against the `.zip.sha256`; `testzip` without errors, no path outside the extraction folder, extraction with `python3 -I`). Distribution `axiom-73a5de1bdf13` (`0.0.0-dev+73a5de1bdf13`); bundle with `main` 5ac453e and `axiom/m2-dist` 73a5de1.
 
-**Completezza.** 51 file; `summary.json` elenca 24 controlli (18 obbligatori), ogni file di evidenza citato esiste, `open_questions` vuoto. Controllato con uno script sui 18 obbligatori: tutti **PASS**. V012-A-INSTALL, A-PATH, A-NEWTERM, A-REINSTALL, TAMPER (exit 1 `checksum mismatch`), REL-PREFIX (exit 2), FOREIGN (exit 1 `not Axiom`), ELEVATED (eseguito dal proprietario, exit 2 `refusing to run elevated`), A-UNINSTALL, A-UNINSTALL-AGAIN, B-INSTALL, B-PATH (PATH a voce singola, P1 assente), B-NEWTERM, B-UNINSTALL, PATH-RESTORED (PATH utente identico al backup), CWD-REL e CWD-OTHER (regressione `$PSScriptRoot` assente, anche con spazio e `è`), REPO (`repo-diff.txt` vuoto: **AC01**). Deviazioni solo procedurali (ordine dei passi, verifiche aggiuntive in sola lettura), elencate in `summary.json`.
+**Completeness.** 51 files; `summary.json` lists 24 checks (18 mandatory), every cited evidence file exists, `open_questions` empty. Checked with a script on the 18 mandatory ones: all **PASS**. V012-A-INSTALL, A-PATH, A-NEWTERM, A-REINSTALL, TAMPER (exit 1 `checksum mismatch`), REL-PREFIX (exit 2), FOREIGN (exit 1 `not Axiom`), ELEVATED (run by the owner, exit 2 `refusing to run elevated`), A-UNINSTALL, A-UNINSTALL-AGAIN, B-INSTALL, B-PATH (single-entry PATH, P1 absent), B-NEWTERM, B-UNINSTALL, PATH-RESTORED (user PATH identical to the backup), CWD-REL and CWD-OTHER (`$PSScriptRoot` regression absent, also with a space and `è`), REPO (`repo-diff.txt` empty: **AC01**). Procedural deviations only (step order, additional read-only checks), listed in `summary.json`.
 
-**Copia nel repository.** Si trova in `windows-20261209T150703Z/`, senza dati personali. Elenco dei file modificati: `REDACTED.txt`, 20 file. Le modifiche sono di due tipi:
-- il nome utente Windows nei percorsi del profilo è sostituito da `<user>`;
-- gli 8 valori con il PATH utente completo sono sostituiti da `<redacted: user PATH, N entries>`. I file interessati sono `user-path-backup.json`, `path-restored.json`, `V012-A-PATH.json`, `V012-A-REINSTALL.json`, `V012-A-UNINSTALL.json`, `V012-A-UNINSTALL-AGAIN.json` e `final-state.json`.
+**Copy in the repository.** It is in `windows-20261209T150703Z/`, without personal data. List of modified files: `REDACTED.txt`, 20 files. The changes are of two kinds:
+- the Windows user name in profile paths is replaced by `<user>`;
+- the 8 values with the full user PATH are replaced by `<redacted: user PATH, N entries>`. The affected files are `user-path-backup.json`, `path-restored.json`, `V012-A-PATH.json`, `V012-A-REINSTALL.json`, `V012-A-UNINSTALL.json`, `V012-A-UNINSTALL-AGAIN.json` and `final-state.json`.
 
-I booleani calcolati sulla macchina restano invariati: `EntriesEqualOriginalPlusPrefix`, `PrefixCount`, `Restored`. `ZIP-CONTENTS.sha256` riporta gli hash dei file **originali**, quindi l'integrità resta verificabile sullo zip conservato dal proprietario; i file oscurati hanno hash diversi. Lo zip originale non è versionato.
+The booleans computed on the machine remain unchanged: `EntriesEqualOriginalPlusPrefix`, `PrefixCount`, `Restored`. `ZIP-CONTENTS.sha256` reports the hashes of the **original** files, so integrity remains verifiable on the zip kept by the owner; the redacted files have different hashes. The original zip is not versioned.
 
-**Codice.** Tra 73a5de1 e l'head sottomesso cambiano solo `docs/` e `tasks.json`, compreso il merge di main: `git diff --stat 73a5de1 HEAD -- . ':!docs' ':!tasks.json'` è vuoto.
+**Code.** Between 73a5de1 and the submitted head only `docs/` and `tasks.json` change, including the merge of main: `git diff --stat 73a5de1 HEAD -- . ':!docs' ':!tasks.json'` is empty.
 
-**Esito AC02.** Smoke Windows **PASS**, smoke Linux **PASS** (sezione Linux), build macOS verificata (Mach-O arm64/amd64 riproducibili). Smoke nativa macOS **BLOCKED**: non c'è nessuna macchina macOS e non è stata eseguita né considerata superata. Il criterio la ammette come "registrata o bloccata"; il proprietario ha confermato il blocco il 2026-12-09. La prova macOS resta obbligatoria prima della release multipiattaforma (AXIOM-SPEC).
+**AC02 result.** Windows smoke **PASS**, Linux smoke **PASS** (Linux section), macOS build verified (reproducible Mach-O arm64/amd64). Native macOS smoke **BLOCKED**: there is no macOS machine and it was neither run nor considered passed. The criterion allows it as "recorded or blocked"; the owner confirmed the block on 2026-12-09. The macOS proof remains mandatory before the multi-platform release (AXIOM-SPEC).

@@ -1,112 +1,112 @@
-# AXI-001 — Audit del tracker di riferimento (Memento) e bootstrap Axiom
+# AXI-001 — Audit of the reference tracker (Memento) and Axiom bootstrap
 
-Data: 2026-11-29 · Branch: axiom/m0-audit · Base: 7f9b39110f07a1a7083a4278e77223d9a0c6db6f
-Scope: `reference/memento/` (snapshot, non modificato) vs `scripts/tasks.py` + `scripts/test_tasks.py` + `scripts/verify.py`.
+Date: 2026-11-29 · Branch: axiom/m0-audit · Base: 7f9b39110f07a1a7083a4278e77223d9a0c6db6f
+Scope: `reference/memento/` (snapshot, unmodified) vs `scripts/tasks.py` + `scripts/test_tasks.py` + `scripts/verify.py`.
 
-## 1. Contratti funzionali
+## 1. Functional contracts
 
-12 comandi: `validate status ready brief claim submit review done block unblock release reopen`. Lettura (`validate/status/ready/brief`) senza lock; scritture sotto lock esclusivo, validazione pre-scrittura, `revision++`, replace atomico. Nessun comando committa/mergea/push: Git è solo lettura (rev-parse, merge-base, branch, cat-file). Exit code: 0 ok; errore → SystemExit con messaggio `ERROR ...` (non codice numerico stabile — gap per la CLI Go di M1).
+12 commands: `validate status ready brief claim submit review done block unblock release reopen`. Reads (`validate/status/ready/brief`) without a lock; writes under an exclusive lock, pre-write validation, `revision++`, atomic replace. No command commits/merges/pushes: Git is read-only (rev-parse, merge-base, branch, cat-file). Exit codes: 0 ok; error → SystemExit with message `ERROR ...` (no stable numeric code — gap for the M1 Go CLI).
 
-## 2. Transizioni di stato
+## 2. State transitions
 
-TODO→IN_PROGRESS (claim), IN_PROGRESS→REVIEW (submit), REVIEW→DONE (done), REVIEW→IN_PROGRESS (review CHANGES_REQUESTED), IN_PROGRESS/REVIEW→BLOCKED (block), BLOCKED→TODO (unblock), IN_PROGRESS→TODO (release), DONE→TODO (reopen). Nessuno SKIPPED. `previous_attempts` archiviato su reset; `evidence` resettato su release/reopen/reset (reference: solo in `reset()`; bootstrap aggiunge reset anche in submit).
+TODO→IN_PROGRESS (claim), IN_PROGRESS→REVIEW (submit), REVIEW→DONE (done), REVIEW→IN_PROGRESS (review CHANGES_REQUESTED), IN_PROGRESS/REVIEW→BLOCKED (block), BLOCKED→TODO (unblock), IN_PROGRESS→TODO (release), DONE→TODO (reopen). No SKIPPED. `previous_attempts` archived on reset; `evidence` reset on release/reopen/reset (reference: only in `reset()`; bootstrap also adds a reset in submit).
 
-## 3. Invarianti del dominio
+## 3. Domain invariants
 
-Vedi matrice §Invarianti. Punti critici: baseline SHA-256 requisiti; anchor spec; FAST⇒no block; gate DEEP alone; max_open_blocks=1; DAG acyclic; DONE ⇒ deps DONE + PASS evidence + review head match + reviewer≠owner.
+See matrix §Invariants. Critical points: requirements SHA-256 baseline; spec anchor; FAST⇒no block; DEEP gate alone; max_open_blocks=1; DAG acyclic; DONE ⇒ deps DONE + PASS evidence + review head match + reviewer≠owner.
 
-## 4. Gestione delle dipendenze
+## 4. Dependency management
 
-`dependencies` listato per task; ready = TODO + milestone autorizzata + deps DONE (o same-block REVIEW provisional). `validate` rifiuta ACTIVE con dep non DONE/non-same-block-ACTIVE. Rework transitivo: invalidazione review dei dependent same-block in `invalidate_dependents` (reference L335, bootstrap L360; identico) — propagazione transitiva via frontier loop. Gate non chiude se milestone incompleto (bootstrap: status != DONE; reference: ACTIVE).
+`dependencies` listed per task; ready = TODO + authorized milestone + deps DONE (or same-block REVIEW provisional). `validate` rejects ACTIVE with a dep that is not DONE/not same-block-ACTIVE. Transitive rework: review invalidation of same-block dependents in `invalidate_dependents` (reference L335, bootstrap L360; identical) — transitive propagation via frontier loop. Gate does not close if the milestone is incomplete (bootstrap: status != DONE; reference: ACTIVE).
 
-## 5. Claim, ownership e concorrenza
+## 5. Claim, ownership and concurrency
 
-`claim` genera uuid4 claim_id, attempt+1, base_sha=HEAD, branch/worktree registrati. Owner è stringa libera (nessun controllo di identità — gap: identità reviewer dichiarata non verificata). Concorrenza: lock esclusivo su file in git-common-dir; bootstrap richiede primary checkout (git-dir == common-dir) per evitare worktree writer. `--expect-revision` CAS per automazione esterna.
+`claim` generates a uuid4 claim_id, attempt+1, base_sha=HEAD, branch/worktree recorded. Owner is a free string (no identity check — gap: declared reviewer identity not verified). Concurrency: exclusive file lock in git-common-dir; bootstrap requires the primary checkout (git-dir == common-dir) to prevent worktree writers. `--expect-revision` CAS for external automation.
 
-## 6. Locking e persistenza atomica
+## 6. Locking and atomic persistence
 
-Reference: fcntl.flock (POSIX-only, shortcut documentato) su `memento-tasks.lock` in git-common-dir; lock non aggirabile via worktree (condiviso) ma file non unificati tra checkout — il JSON è per-checkout. Bootstrap: msvcrt/fcntl per piattaforma, `axiom-tasks.lock`, primary checkout enforcement, write temp + chmod preservato + os.replace atomico; validazione pre e post (save). Gap noti: lock Windows non testato; no crash durability test; no fencing token del claim (claim_id è uuid ma non viene verificato su submit/review — una scrittura stale può sovrascrivere uno stato nuovo se il coordinator perde la traccia).
+Reference: fcntl.flock (POSIX-only, documented shortcut) on `memento-tasks.lock` in git-common-dir; lock cannot be bypassed via a worktree (shared) but files are not unified across checkouts — the JSON is per-checkout. Bootstrap: msvcrt/fcntl per platform, `axiom-tasks.lock`, primary checkout enforcement, temp write + preserved chmod + atomic os.replace; pre and post validation (save). Known gaps: Windows lock untested; no crash durability test; no claim fencing token (claim_id is a uuid but is not verified on submit/review — a stale write can overwrite a newer state if the coordinator loses track).
 
-## 7. Revisioni e compare-and-set
+## 7. Revisions and compare-and-set
 
-`revision` incrementa una volta per write; `--expect-revision N` rifiuta se divergente (CAS). Evidence: reference verifica solo esistenza file; bootstrap verifica confinement + commit a head. Review: bound al submitted head (`--head` match); done richiede review APPROVED sullo stesso head. Gap: nessun controllo che la revisione sia cumulativa su range esatto — il protocollo lo impone ma lo script non lo verifica (M1: cumulative review range esatto).
+`revision` increments once per write; `--expect-revision N` rejects if divergent (CAS). Evidence: reference only checks file existence; bootstrap checks confinement + commit at head. Review: bound to the submitted head (`--head` match); done requires an APPROVED review on the same head. Gap: no check that the review is cumulative over the exact range — the protocol mandates it but the script does not verify it (M1: exact cumulative review range).
 
-## 8. Integrità delle specifiche
+## 8. Specification integrity
 
-`requirements_sha256` + anchor `<a id="axi-NNN"></a>` per ogni task; milestone counts vs tasks; spec anchor mancante ⇒ errore. Baseline non modificabile senza resync esplicito (coordinator).
+`requirements_sha256` + anchor `<a id="axi-NNN"></a>` for each task; milestone counts vs tasks; missing spec anchor ⇒ error. Baseline cannot be modified without an explicit resync (coordinator).
 
-## 9. Evidenze e acceptance criteria
+## 9. Evidence and acceptance criteria
 
-Evidence per criterio: `{acceptance_id, artifact, result, head_sha}`; submit richiede ogni criterio con evidence (REVIEW) o PASS (DONE). Reference: artefatto solo esistente; bootstrap: confinato + commitato a head. Evidence obsoleta: reference NON filtra per head_sha — `covered()` conta evidenze di qualsiasi head (bug potenzialmente rilevante); bootstrap filtra `e["head_sha"] == task["head_sha"]` (scripts L122-123). Gap residuo: evidence non ha provenance forte (chi l'ha creata), no hash dell'artefatto.
+Evidence per criterion: `{acceptance_id, artifact, result, head_sha}`; submit requires every criterion to have evidence (REVIEW) or PASS (DONE). Reference: artifact only needs to exist; bootstrap: confined + committed at head. Stale evidence: reference does NOT filter by head_sha — `covered()` counts evidence from any head (potentially relevant bug); bootstrap filters `e["head_sha"] == task["head_sha"]` (scripts L122-123). Residual gap: evidence has no strong provenance (who created it), no hash of the artifact.
 
-## 10. Review indipendenti
+## 10. Independent reviews
 
-Reviewer ≠ owner (claim owner vs reviewer); type per mode (FAST self/block/deep; STANDARD block/deep; DEEP deep); head match. Gate DEEP alone in block. FAST: self-verification SELF_VERIFIED al done, auditato dal gate milestone. Gap: nessun controllo di indipendenza reale (identità dichiarata solo); review cumulativa non verificata dallo script.
+Reviewer ≠ owner (claim owner vs reviewer); type per mode (FAST self/block/deep; STANDARD block/deep; DEEP deep); head match. DEEP gate alone in block. FAST: SELF_VERIFIED self-verification at done, audited by the milestone gate. Gap: no check of real independence (declared identity only); cumulative review not verified by the script.
 
 ## 11. Review blocks
 
-STANDARD/DEEP condividono review_block; max 1 open block; provisional start same-block; invalidazione transitiva su rework. FAST senza block (self + gate audit).
+STANDARD/DEEP share a review_block; max 1 open block; provisional start same-block; transitive invalidation on rework. FAST without block (self + gate audit).
 
 ## 12. Milestone gates
 
-Gate = task DEEP alone in review block della milestone; done del gate richiede tutti i task della milestone DONE (bootstrap) / non-ACTIVE (reference). Gate M0 = AXI-003, M1 = AXI-009, M2 = AXI-013, M3 = AXI-017, M4 = AXI-020, M5 = AXI-023.
+Gate = DEEP task alone in the milestone's review block; gate done requires all milestone tasks DONE (bootstrap) / non-ACTIVE (reference). Gate M0 = AXI-003, M1 = AXI-009, M2 = AXI-013, M3 = AXI-017, M4 = AXI-020, M5 = AXI-023.
 
-## 13. Rework, reopen e recovery
+## 13. Rework, reopen and recovery
 
-Rework: review CHANGES_REQUESTED → IN_PROGRESS + invalidazione dependents; submit ri-aggiunge evidence (bootstrap resetta); done richiede nuova review. Release/unblock/reopen: reset a TODO con previous_attempts archiviato, dependents must be TODO/BLOCKED. Recovery: nessuna transazione di recovery automatica oltre al lock + replace atomico; crash durante save ⇒ file temporaneo orfane ma tasks.json intatto (atomic replace). Gap: no backup/restore; no journal.
+Rework: review CHANGES_REQUESTED → IN_PROGRESS + dependents invalidation; submit re-adds evidence (bootstrap resets); done requires a new review. Release/unblock/reopen: reset to TODO with previous_attempts archived, dependents must be TODO/BLOCKED. Recovery: no automatic recovery transaction beyond lock + atomic replace; crash during save ⇒ orphan temporary file but tasks.json intact (atomic replace). Gap: no backup/restore; no journal.
 
-## 14. Integrazione con Git
+## 14. Git integration
 
-Solo lettura: rev-parse --verify, merge-base --is-ancestor, branch --show-current, cat-file -e. done richiede branch di integrazione (bootstrap) + integrated SHA ancestor di HEAD + head ⊆ integrated. Nessun merge/push implicito. Gap: nessun controllo che il branch corrente corrisponda al branch registrato nel claim; nessun controllo ancestry del base_sha vs main oltre is_ancestor(base, head).
+Read-only: rev-parse --verify, merge-base --is-ancestor, branch --show-current, cat-file -e. done requires the integration branch (bootstrap) + integrated SHA ancestor of HEAD + head ⊆ integrated. No implicit merge/push. Gap: no check that the current branch matches the branch recorded in the claim; no ancestry check of base_sha vs main beyond is_ancestor(base, head).
 
-## 15. Limitazioni e vulnerabilità (reference → bootstrap)
+## 15. Limitations and vulnerabilities (reference → bootstrap)
 
-1. fcntl POSIX-only (reference) — risolto in bootstrap ma Windows non testato.
-2. Lock file in git-common-dir: non unifica checkout separati; JSON per-checkout (bootstrap: primary checkout enforced).
-3. Evidence senza provenance/hash (bootstrap aggiunge commit check solo).
-4. `covered()` reference conta evidenze di head obsoleti — bootstrap fissa.
-5. Nessun claim fencing (claim_id non verificato su submit/review/done).
-6. Review cumulativa non verificata dallo script.
-7. Exit code non stabile per CLI machine-readable.
-8. `revision` CAS solo opzionale; scritture concorrenti senza --expect-revision possono sovrascriversi (lost update se due coordinator ignorano il lock — lock lo previene, ma nessun controllo claim_id).
-9. No schema strict: campi extra non respinti; validazione debole su tipi.
-10. `ready()` ranking non tiene conto di FAST provisional (protocollo vieta, codice non impone).
-11. `brief` mentions legge DECISIONS/COMPATIBILITY-MATRIX con regex MEM/AXI — fragile a formati diversi.
-12. Windows: msvcrt locking su file aperto 'a+b' con byte iniziale '0'; non testato; nessun test multiprocesso nativo.
-13. No timestamps di validità dell'evidence oltre head_sha; no hash del contenuto.
-14. `done` FAST auto-registra SELF_VERIFIED senza controllo che i check siano stati eseguiti (protocollo impone, script non verifica).
-15. `invalidate_dependents` clear review ma non reset evidence dei dependent — evidenze stale restano (bootstrap filtra per head_sha, quindi non conta, ma è disallineamento di stato).
+1. fcntl POSIX-only (reference) — fixed in bootstrap but Windows untested.
+2. Lock file in git-common-dir: does not unify separate checkouts; JSON per-checkout (bootstrap: primary checkout enforced).
+3. Evidence without provenance/hash (bootstrap adds commit check only).
+4. Reference `covered()` counts evidence from stale heads — bootstrap fixes it.
+5. No claim fencing (claim_id not verified on submit/review/done).
+6. Cumulative review not verified by the script.
+7. Unstable exit codes for a machine-readable CLI.
+8. `revision` CAS only optional; concurrent writes without --expect-revision can overwrite each other (lost update if two coordinators ignore the lock — the lock prevents it, but no claim_id check).
+9. No strict schema: extra fields not rejected; weak type validation.
+10. `ready()` ranking does not account for FAST provisional (protocol forbids it, code does not enforce it).
+11. `brief` mentions reads DECISIONS/COMPATIBILITY-MATRIX with a MEM/AXI regex — fragile with different formats.
+12. Windows: msvcrt locking on a file opened 'a+b' with initial byte '0'; untested; no native multi-process test.
+13. No evidence validity timestamps beyond head_sha; no content hash.
+14. FAST `done` auto-records SELF_VERIFIED without checking that the checks were run (protocol mandates it, script does not verify).
+15. `invalidate_dependents` clears review but does not reset the dependents' evidence — stale evidence remains (bootstrap filters by head_sha, so it does not count, but it is a state misalignment).
 
-## 16. Differenze Windows / Linux / macOS
+## 16. Windows / Linux / macOS differences
 
-Reference: fcntl (POSIX) — rotto su Windows. Bootstrap: msvcrt su nt, fcntl altrimenti; lock file con byte iniziale '0' per msvcrt (byte-range locking richiede lunghezza ≥ 1). macOS: flock/fcntl OK (POSIX). Line endings: .gitattributes forza LF per md/json/py/go, CRLF per ps1. Path separators: pathlib cross-platform; bootstrap usa `as_posix()` per git cat-file. Test suite usa tempdir + git init — portabile ma Windows non verificato qui.
+Reference: fcntl (POSIX) — broken on Windows. Bootstrap: msvcrt on nt, fcntl otherwise; lock file with initial byte '0' for msvcrt (byte-range locking requires length ≥ 1). macOS: flock/fcntl OK (POSIX). Line endings: .gitattributes forces LF for md/json/py/go, CRLF for ps1. Path separators: pathlib cross-platform; bootstrap uses `as_posix()` for git cat-file. Test suite uses tempdir + git init — portable but Windows not verified here.
 
-## 17. Possibili regressioni durante il porting in Go (M1)
+## 17. Possible regressions during the Go port (M1)
 
-- Lock: msvcrt/fcntl → syscall nativo Go (golang.org/x/sys) o file lock cross-platform; test multiprocesso Windows/Linux obbligatori.
-- Atomic replace: os.replace → rename atomico + fsync directory per durability.
-- Evidence confinement: path resolution + symlink check (bootstrap risolve il path e rifiuta escape fuori root; residuo TOCTOU tra check e `git cat-file -e` — Go deve chiudere la finestra in M1).
-- Evidence head_sha filter: preservare; aggiungere hash SHA-256 dell'artefatto.
-- CAS: --expect-revision obbligatorio per automazione, claim fencing via claim_id verificato su submit/review/done.
-- Schema strict: JSON decode con DisallowUnknownFields; migrazioni versionate.
-- Review cumulativa: range esatto (base..head) verificato dallo script.
-- Exit codes stabili + JSON output per CLI headless.
-- Git integration: controllo branch corrente == claim.branch; ancestry base vs main.
-- Gate busy check: status != DONE (bootstrap) non ACTIVE (reference) — preservare bootstrap.
-- Windows: test multiprocesso nativo; macOS: flock OK ma testare.
+- Lock: msvcrt/fcntl → native Go syscall (golang.org/x/sys) or cross-platform file lock; Windows/Linux multi-process tests mandatory.
+- Atomic replace: os.replace → atomic rename + directory fsync for durability.
+- Evidence confinement: path resolution + symlink check (bootstrap resolves the path and rejects escapes outside root; residual TOCTOU between check and `git cat-file -e` — Go must close the window in M1).
+- Evidence head_sha filter: preserve; add SHA-256 hash of the artifact.
+- CAS: --expect-revision mandatory for automation, claim fencing via claim_id verified on submit/review/done.
+- Strict schema: JSON decode with DisallowUnknownFields; versioned migrations.
+- Cumulative review: exact range (base..head) verified by the script.
+- Stable exit codes + JSON output for headless CLI.
+- Git integration: check current branch == claim.branch; ancestry base vs main.
+- Gate busy check: status != DONE (bootstrap) not ACTIVE (reference) — preserve bootstrap.
+- Windows: native multi-process test; macOS: flock OK but test it.
 
-## 17b. legacy_done() — path di bypass protocollo v1
+## 17b. legacy_done() — protocol v1 bypass path
 
-`legacy_done(task)` (scripts/tasks.py L117-119): DONE sotto protocollo v1, prima dell'introduzione degli execution modes. Gatea i controlli review/mode in `validate()` (L155, L195-209): un task con status DONE e senza `execution_mode` è trattato come legacy e bypassa i controlli FAST/STANDARD/DEEP (review type allowed, mode_rationale, block requirement). Nessun impatto corrente (tutti e 23 i task portano execution_mode) ma è un path di validazione che l'audit non deve ignorare: se un record v1 DONE appare, la validazione si allenta silenziosamente. M1: rifiuto esplicito o migrazione obbligatoria dei record legacy (AXI-004).
+`legacy_done(task)` (scripts/tasks.py L117-119): DONE under protocol v1, before execution modes were introduced. It gates the review/mode checks in `validate()` (L155, L195-209): a task with status DONE and without `execution_mode` is treated as legacy and bypasses the FAST/STANDARD/DEEP checks (review type allowed, mode_rationale, block requirement). No current impact (all 23 tasks carry execution_mode) but it is a validation path the audit must not ignore: if a v1 DONE record appears, validation silently loosens. M1: explicit rejection or mandatory migration of legacy records (AXI-004).
 
-## 17c. section() — edge case crash
+## 17c. section() — crash edge case
 
-`section(text, anchor)` (scripts/tasks.py L247-253): `text[start:end].split("\n", 1)[1]` lancia IndexError quando l'anchor è l'ultima riga del file di spec senza newline finale. Gap documentato; fix in M1 (guard one-line) o formato dichiarato per il spec (AXI-006).
+`section(text, anchor)` (scripts/tasks.py L247-253): `text[start:end].split("\n", 1)[1]` raises IndexError when the anchor is the last line of the spec file without a trailing newline. Documented gap; fix in M1 (one-line guard) or declared format for the spec (AXI-006).
 
-## 17d. ready() — ranking e provisional
+## 17d. ready() — ranking and provisional
 
-`ready()` (scripts/tasks.py L231-245): filtra TODO + milestone autorizzata; waiting = deps non DONE; provisional solo se tutte le waiting sono REVIEW same-block; max_open_blocks su blocchi ACTIVE. Ranking: PRIORITY (P0<P1<P2), poi milestone, poi numero di task; i provisional vengono ordinati insieme ai ready. FAST mai provvisorio è vietato dal protocollo ma non dal codice (R9).
+`ready()` (scripts/tasks.py L231-245): filters TODO + authorized milestone; waiting = deps not DONE; provisional only if all waiting deps are REVIEW same-block; max_open_blocks on ACTIVE blocks. Ranking: PRIORITY (P0<P1<P2), then milestone, then task number; provisional tasks are sorted together with ready ones. FAST never provisional is forbidden by the protocol but not by the code (R9).
 
-## 18. Fixture sintetiche e regressioni prioritizzate
+## 18. Synthetic fixtures and prioritized regressions
 
-Vedi `regression-list.md` (stesso directory) e `fixtures/` per i casi sintetici.
+See `regression-list.md` (same directory) and `fixtures/` for the synthetic cases.

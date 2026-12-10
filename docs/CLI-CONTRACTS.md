@@ -1,24 +1,24 @@
-# Axiom — Contratti CLI e schema (AXI-002)
+# Axiom — CLI contracts and schema (AXI-002)
 
-Stato: contratto di bootstrap M0. La CLI Go completa è M1; questo documento fissa i contratti che la implementeranno. Non una specifica finale: eventuali cambiamenti richiedono revisione esplicita.
+Status: M0 bootstrap contract. The complete Go CLI is M1; this document fixes the contracts it will implement. Not a final specification: any changes require explicit review.
 
-## Exit codes (stabili, machine-readable)
+## Exit codes (stable, machine-readable)
 
-| Code | Significato |
+| Code | Meaning |
 |---|---|
-| 0 | successo |
-| 1 | errore generico di runtime (I/O, parsing, stato invalido) |
-| 2 | input non valido (argomenti, flags, JSON malformato) |
-| 3 | stato non consentito (transizione illegale, task non ready, CAS mismatch) |
-| 4 | Git/integrazione fallita (branch errato, SHA non ancestrale, repo non valido) |
-| 5 | review/gate non soddisfatti (evidenza mancante, review pending, gate incompleto) |
-| 6 | toolchain/ambiente mancante o non autorizzato |
+| 0 | success |
+| 1 | generic runtime error (I/O, parsing, invalid state) |
+| 2 | invalid input (arguments, flags, malformed JSON) |
+| 3 | state not allowed (illegal transition, task not ready, CAS mismatch) |
+| 4 | Git/integration failed (wrong branch, non-ancestor SHA, invalid repo) |
+| 5 | review/gate not satisfied (missing evidence, review pending, incomplete gate) |
+| 6 | toolchain/environment missing or not authorized |
 
-Tracker Lite (`scripts/tasks.py`, D010): errori 1, argomenti 2 (argparse), conflitti 3 — lock occupato, revisione o claim non più correnti — con `CONFLICT` su stderr; nessuna ripetizione automatica.
+Tracker Lite (`scripts/tasks.py`, D010): errors 1, arguments 2 (argparse), conflicts 3 — lock held, revision or claim no longer current — with `CONFLICT` on stderr; no automatic retry.
 
-Le code 1–6 sono stabili per automazione; testo umano su stderr, dati JSON su stdout. Nessuna code di successo diversa da 0.
+Codes 1–6 are stable for automation; human text on stderr, JSON data on stdout. No success code other than 0.
 
-## Output JSON (envelope versionato)
+## JSON output (versioned envelope)
 
 ```json
 {
@@ -29,39 +29,39 @@ Le code 1–6 sono stabili per automazione; testo umano su stderr, dati JSON su 
 }
 ```
 
-- `schema_version`: incrementato su breaking change del payload; i consumer devono ignorare campi sconosciuti.
-- `command`: nome del comando che ha prodotto l'output (es. `status`, `ready`, `brief`).
-- `revision`: revision di tasks.json al momento della lettura/scrittura (CAS base).
-- `data`: payload specifico per comando; forma documentata per comando in M1 (AXI-006).
-- Errori: stdout vuoto o envelope con `error` field? No — errori vanno su stderr come testo + exit code; stdout resta JSON solo per successo. Non promettere parsing di testo umano.
+- `schema_version`: incremented on a breaking change of the payload; consumers must ignore unknown fields.
+- `command`: name of the command that produced the output (e.g. `status`, `ready`, `brief`).
+- `revision`: revision of tasks.json at the time of the read/write (CAS base).
+- `data`: command-specific payload; shape documented per command in M1 (AXI-006).
+- Errors: empty stdout or an envelope with an `error` field? No — errors go to stderr as text + exit code; stdout stays JSON for success only. Do not promise parsing of human text.
 
-## Schema di tasks.json (bootstrap → Go)
+## tasks.json schema (bootstrap → Go)
 
-- `schema_version: 2` (bootstrap Python). Go M1 mantiene il formato di lettura compatibile; migrazione versionata separata dallo stato live (AXI-004).
-- Campi task: `id, milestone, title, priority, dependencies[], specification, deliverable, acceptance_criteria[{id, description}], execution_mode, mode_rationale, review_block, status, attempt, evidence[{acceptance_id, artifact, result, head_sha, sha256?}] (`sha256` solo per le evidenze Micro non committate), owner, claim_id, branch, worktree, base_sha, head_sha, integrated_sha, claimed_at, updated_at, review, blocker`.
-- `revision`: intero, incrementato una volta per scrittura; CAS via `--expect-revision`.
-- Invarianti (validate): vedi `docs/COMPATIBILITY-MATRIX.md` §Invarianti.
+- `schema_version: 2` (Python bootstrap). Go M1 keeps the read format compatible; versioned migration separate from the live state (AXI-004).
+- Task fields: `id, milestone, title, priority, dependencies[], specification, deliverable, acceptance_criteria[{id, description}], execution_mode, mode_rationale, review_block, status, attempt, evidence[{acceptance_id, artifact, result, head_sha, sha256?}]` (`sha256` only for uncommitted Micro evidence), `owner, claim_id, branch, worktree, base_sha, head_sha, integrated_sha, claimed_at, updated_at, review, blocker`.
+- `revision`: integer, incremented once per write; CAS via `--expect-revision`.
+- Invariants (validate): see `docs/COMPATIBILITY-MATRIX.md` §"Domain invariants".
 
-## Toolchain Go (pinning)
+## Go toolchain (pinning)
 
-- Go 1.27.4 (stable, verificato il 2026-11-29 da go.dev; sha256 linux/amd64: `7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840`).
-- Toolchain locale in `.build/toolchain/` (gitignored); nessun install globale. `GOTOOLCHAIN=local` per evitare download impliciti.
-- `go.mod`: `module axiom`, `go 1.27.4`, zero dipendenze esterne nel bootstrap M0 (stdlib only). Dipendenze minime e versionate bloccate in M1 (Cobra per CLI; TUI dopo MVP).
-- Build riproducibile: `go build ./...` + `go vet ./...` con `GOFLAGS=-mod=readonly GOTOOLCHAIN=local`; niente network al build time se il modulo è stdlib-only.
+- Go 1.27.4 (stable, verified on 2026-11-29 from go.dev; sha256 linux/amd64: `7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840`).
+- Local toolchain in `.build/toolchain/` (gitignored); no global install. `GOTOOLCHAIN=local` to avoid implicit downloads.
+- `go.mod`: `module axiom`, `go 1.27.4`, zero external dependencies in the M0 bootstrap (stdlib only). Minimal, versioned dependencies locked in M1 (Cobra for the CLI; TUI after the MVP).
+- Reproducible build: `go build ./...` + `go vet ./...` with `GOFLAGS=-mod=readonly GOTOOLCHAIN=local`; no network at build time if the module is stdlib-only.
 
-## Licenza
+## License
 
-Non scelta: resta al proprietario (D004 aperto in DECISIONS.md). Nessuna licenza applicata nel bootstrap; non pubblicare finché non approvata.
+Not chosen: left to the owner (D004 open in DECISIONS.md). No license applied in the bootstrap; do not publish until approved.
 
-## Payload JSON per comando (AXI-006)
+## JSON payload per command (AXI-006)
 
-Envelope comune: `{schema_version: 1, command: string, revision: int, data: object}`. Su successo stdout = envelope; su errore stdout resta vuoto e stderr porta testo + exit code (vedi Exit codes).
+Common envelope: `{schema_version: 1, command: string, revision: int, data: object}`. On success stdout = envelope; on error stdout stays empty and stderr carries text + exit code (see Exit codes).
 
 ### `validate` — `data` (success)
 ```json
 {"valid": true, "errors": []}
 ```
-Su fallimento: stdout resta vuoto, errori su stderr come testo `ERROR [code] message`, exit 1.
+On failure: stdout stays empty, errors on stderr as text `ERROR [code] message`, exit 1.
 
 ### `status` — `data`
 ```json
@@ -70,18 +70,18 @@ Su fallimento: stdout resta vuoto, errori su stderr come testo `ERROR [code] mes
  "active": [{"id": "AXI-001", "status": "REVIEW", "execution_mode": "STANDARD", "review_block": "M1-CORE", "owner": "coordinator"}],
  "ready": [{"kind": "ready|provisional", "id": "AXI-002", "milestone": "M1", "priority": "P0", "execution_mode": "STANDARD", "review_block": "M1-CORE", "title": "..."}]}
 ```
-`counts` copre solo gli status consentiti; `ready` è limitato a 5 voci (kind ready/provisional, ranking P0→P1→P2, milestone, numero). `blocker` in active entries è presente solo se non vuoto (omitempty); `mode_rationale` in brief task è omitempty.
+`counts` covers only the allowed statuses; `ready` is limited to 5 entries (kind ready/provisional, ranking P0→P1→P2, milestone, number). `blocker` in active entries is present only if not empty (omitempty); `mode_rationale` in the task brief is omitempty.
 
 ### `ready` — `data`
 ```json
 {"items": [{"kind": "ready|provisional", "id": "AXI-002", "milestone": "M1", "priority": "P0", "execution_mode": "STANDARD", "review_block": "M1-CORE", "title": "..."}]}
 ```
-`provisional` solo same-block REVIEW deps (FAST mai provisional); dipendenze sconosciute escludono la task.
+`provisional` only for same-block REVIEW deps (FAST never provisional); unknown dependencies exclude the task.
 
 ### `brief` — `data` (task)
 ```json
 {"kind": "task", "id": "AXI-004", "milestone": "M1", "priority": "P0", "title": "...", "status": "REVIEW",
- "execution_mode": "STANDARD", "review_block": "M1-CORE", "mode_rationale": "...", // omitempty: assente se assente
+ "execution_mode": "STANDARD", "review_block": "M1-CORE", "mode_rationale": "...", // omitempty: absent if absent
  "dependencies": [{"id": "AXI-003", "status": "DONE"}],
  "spec": "### AXI-004 — ...", "mentions": [{"label": "decision|compat", "line": "..."}]}
 ```
@@ -92,104 +92,104 @@ Su fallimento: stdout resta vuoto, errori su stderr come testo `ERROR [code] mes
               "acceptance_criteria": [{"id": "AXI-004-AC01", "description": "..."}],
               "evidence": [{"acceptance_id": "AXI-004-AC01", "artifact": "...", "result": "PASS", "head_sha": "..."}]}]}
 ```
-Chiave sconosciuta → exit 2 (input non valido). Spec estratta dall'anchor `<a id="axi-NNN"></a>`; file requisiti confinati al root (symlink escape respinto).
+Unknown key → exit 2 (invalid input). Spec extracted from the anchor `<a id="axi-NNN"></a>`; requirements files confined to the root (symlink escape rejected).
 
-## Comandi di transizione Go (AXI-007, AXI-008)
+## Go transition commands (AXI-007, AXI-008)
 
-`claim <id> --owner O [--branch B]` (Macro; per Micro vedi sotto. `--worktree` rifiutato con exit 2: i worktree secondari non scrivono e un worktree registrato non sarebbe verificabile), `block <id> --claim C --reason R --unblock U [--owner O] [--continue-with T]`, `unblock <id> --reason R`, `release <id> --claim C --reason R`, `reopen <id> --reason R`. Ogni scrittura richiede `--expect-revision N` (D010). Successo: envelope con `data: {id, status}`. Exit: 2 argomenti mancanti o task sconosciuto; 3 transizione illegale, task non ready, CAS non corrente, lock occupato, claim obsoleto o mancante, dipendenti non azzerabili; 4 branch diverso da quello corrente, HEAD staccato, worktree secondario, repository non risolvibile. Git è solo letto (`rev-parse HEAD`, `branch --show-current`, `rev-parse --git-dir/--git-common-dir`). Il bootstrap Python resta il tracker operativo fino al cutover (AXI-009).
+`claim <id> --owner O [--branch B]` (Macro; for Micro see below. `--worktree` rejected with exit 2: secondary worktrees do not write and a registered worktree would not be verifiable), `block <id> --claim C --reason R --unblock U [--owner O] [--continue-with T]`, `unblock <id> --reason R`, `release <id> --claim C --reason R`, `reopen <id> --reason R`. Every write requires `--expect-revision N` (D010). Success: envelope with `data: {id, status}`. Exit: 2 missing arguments or unknown task; 3 illegal transition, task not ready, CAS not current, lock held, stale or missing claim, dependents that cannot be reset; 4 branch different from the current one, detached HEAD, secondary worktree, repository not resolvable. Git is only read (`rev-parse HEAD`, `branch --show-current`, `rev-parse --git-dir/--git-common-dir`). The Python bootstrap remains the operational tracker until the cutover (AXI-009).
 
-`submit <id> --claim C [--head SHA] --evidence AC_ID:ARTIFACT:PASS|FAIL|NOT_RUN ...`, `review <id>... --reviewer R --result APPROVED|CHANGES_REQUESTED --summary S [--type block|deep] [--head SHA]`, `done <id>... [--integrated SHA] [--summary S]`, sempre con `--expect-revision N`. Successo: `data: {items: [{id, status}], ...}` (`submit`: `head_sha`, `reviews_cleared`; `review`: `result`, `reviews_cleared`). Exit 5: evidenza mancante o non committata all'head, owner come reviewer, head revisionato diverso da quello inviato, tipo di review non ammesso, review assente o non APPROVED per l'head, PASS mancante, dipendenze non DONE, gate con milestone incompleta. Exit 4: head non discendente dal base del claim, branch diverso da quello di integrazione, SHA integrato non sul branch o senza l'head. Exit 2: evidenza malformata o duplicata per lo stesso criterio, criterio sconosciuto, artefatto assoluto o fuori dal repository, oppure all'head non file regolare (symlink, directory, submodule). L'artefatto è verificato nell'albero committato all'head (`git ls-tree`), mai nel working tree, sia a `submit` sia a `done`.
+`submit <id> --claim C [--head SHA] --evidence AC_ID:ARTIFACT:PASS|FAIL|NOT_RUN ...`, `review <id>... --reviewer R --result APPROVED|CHANGES_REQUESTED --summary S [--type block|deep] [--head SHA]`, `done <id>... [--integrated SHA] [--summary S]`, always with `--expect-revision N`. Success: `data: {items: [{id, status}], ...}` (`submit`: `head_sha`, `reviews_cleared`; `review`: `result`, `reviews_cleared`). Exit 5: evidence missing or not committed at the head, owner as reviewer, reviewed head different from the submitted one, review type not allowed, review absent or not APPROVED for the head, missing PASS, dependencies not DONE, gate with incomplete milestone. Exit 4: head not a descendant of the claim base, branch different from the integration branch, integrated SHA not on the branch or without the head. Exit 2: malformed or duplicate evidence for the same criterion, unknown criterion, artifact absolute or outside the repository, or not a regular file at the head (symlink, directory, submodule). The artifact is verified in the tree committed at the head (`git ls-tree`), never in the working tree, both at `submit` and at `done`.
 
-## Modalità Micro (AXI-026)
+## Micro mode (AXI-026)
 
-`axiom --micro <comando>`: l'opzione precede il comando e seleziona l'unica lavorazione Micro in `.axiom/` (`request.md`, `tasks.json` con lo schema del backlog, `events.jsonl`, `evidence/`) al posto di `tasks.json`; ammessa con `validate`, `status`, `ready`, `brief`, `claim`, `submit`, `review`, `done`, `block`, `unblock`, `release`, `reopen`, `new`, `approve` (altrimenti exit 2; `new` e `approve` senza `--micro`: exit 2). Stesso lock (`<git-common-dir>/axiom-tasks.lock`), stessa CAS, stesso fencing e stessi codici di uscita del Macro; ogni scrittura aggiunge un evento (`{at, revision, command, message}`) a `events.jsonl`, sostituito in modo atomico prima di `tasks.json`. Formati compatibili con il tracker Lite (AXI-025): stessa impronta, stessi file.
+`axiom --micro <command>`: the option precedes the command and selects the single Micro work item in `.axiom/` (`request.md`, `tasks.json` with the backlog schema, `events.jsonl`, `evidence/`) instead of `tasks.json`; allowed with `validate`, `status`, `ready`, `brief`, `claim`, `submit`, `review`, `done`, `block`, `unblock`, `release`, `reopen`, `new`, `approve` (otherwise exit 2; `new` and `approve` without `--micro`: exit 2). Same lock (`<git-common-dir>/axiom-tasks.lock`), same CAS, same fencing and same exit codes as Macro; every write appends an event (`{at, revision, command, message}`) to `events.jsonl`, replaced atomically before `tasks.json`. Formats compatible with the Lite tracker (AXI-025): same fingerprint, same files.
 
-- `new [--cancel REASON] [--expect-revision N]`: sotto lock. Senza lavorazione: nessuna CAS. Con lavorazione leggibile: `--expect-revision` obbligatorio (exit 2 se assente, 3 se non corrente); rifiutato (exit 3) se attiva senza `--cancel` o con claim vivi (IN_PROGRESS, REVIEW, BLOCKED); `tasks.json` malformato solo con `--cancel`; file non regolare o illeggibile mai azzerato, nemmeno con `--cancel` (exit 3). Revision = max(revisione più alta in `tasks.json` ed `events.jsonl` + 1, ora Unix). Successo: `data: {message}`.
-- `validate`: anche con errori stampa l'envelope con `data.valid`, `data.errors` e `data.micro: {state, fingerprint, approved}` (exit 1 se non valido). `status`: `data.micro: {state, revision}`; in Macro `data.micro` segnala una lavorazione Micro presente (anche illeggibile) senza mai far fallire lo status Macro. `status` riporta `claim_id` dei task attivi; `claim` restituisce `data: {id, status, claim_id, branch, worktree, base_sha}`.
-- `approve --by U --summary S --fingerprint F --expect-revision N`: richiede micro-task e, per milestone, un gate che dipenda (anche transitivamente) da ogni altro micro-task (exit 5); `F` (almeno 12 caratteri) deve essere un prefisso dell'impronta corrente (exit 2). Imposta `authorized_milestones` a tutte le milestone e `requirements_sha256` all'impronta: sha256 dei byte di `request.md` seguiti dal JSON ordinato di `{policy, milestones, tasks}` (campi di piano). Una bozza non è eseguibile; un piano o una richiesta modificati dopo l'approvazione rifiutano ogni scrittura (`baseline.fingerprint_mismatch`) fino a una nuova `approve`.
-- `submit` in Micro senza `--head` usa la punta del branch del claim (`refs/heads/<branch>`), non l'HEAD del checkout da cui si scrive; in Macro `--head` vale `HEAD` come prima.
-- `claim` in Micro accetta `--branch B` (branch locale esistente, base = la sua punta) e `--worktree DIR` (registrato in `git worktree list` su quel branch); exit 4 altrimenti. Senza opzioni si comporta come in Macro. In Macro `--worktree` resta rifiutato.
-- Evidenze: un artefatto sotto `.axiom/evidence/` può non essere committato se è un file regolare realmente dentro quella cartella (nessun symlink in uscita, exit 2 altrimenti); il suo SHA-256 è registrato in `evidence[].sha256` a `submit` e verificato alla review APPROVED e a `done` (exit 5 se cambiato). Altri artefatti come in Macro. `done` del gate: ogni micro-task integrato deve essere antenato dell'head validato (exit 5).
+- `new [--cancel REASON] [--expect-revision N]`: under lock. Without a work item: no CAS. With a readable work item: `--expect-revision` mandatory (exit 2 if absent, 3 if not current); rejected (exit 3) if active without `--cancel` or with live claims (IN_PROGRESS, REVIEW, BLOCKED); malformed `tasks.json` only with `--cancel`; a non-regular or unreadable file is never reset, not even with `--cancel` (exit 3). Revision = max(highest revision in `tasks.json` and `events.jsonl` + 1, Unix time). Success: `data: {message}`.
+- `validate`: even with errors it prints the envelope with `data.valid`, `data.errors` and `data.micro: {state, fingerprint, approved}` (exit 1 if invalid). `status`: `data.micro: {state, revision}`; in Macro `data.micro` reports a present Micro work item (even an unreadable one) without ever making the Macro status fail. `status` reports `claim_id` of the active tasks; `claim` returns `data: {id, status, claim_id, branch, worktree, base_sha}`.
+- `approve --by U --summary S --fingerprint F --expect-revision N`: requires micro-tasks and, per milestone, a gate that depends (even transitively) on every other micro-task (exit 5); `F` (at least 12 characters) must be a prefix of the current fingerprint (exit 2). Sets `authorized_milestones` to all milestones and `requirements_sha256` to the fingerprint: sha256 of the bytes of `request.md` followed by the sorted JSON of `{policy, milestones, tasks}` (plan fields). A draft is not executable; a plan or a request modified after approval rejects every write (`baseline.fingerprint_mismatch`) until a new `approve`.
+- `submit` in Micro without `--head` uses the tip of the claim's branch (`refs/heads/<branch>`), not the HEAD of the checkout being written from; in Macro `--head` defaults to `HEAD` as before.
+- `claim` in Micro accepts `--branch B` (existing local branch, base = its tip) and `--worktree DIR` (registered in `git worktree list` on that branch); exit 4 otherwise. Without options it behaves as in Macro. In Macro `--worktree` remains rejected.
+- Evidence: an artifact under `.axiom/evidence/` may be uncommitted if it is a regular file actually inside that folder (no outgoing symlink, exit 2 otherwise); its SHA-256 is recorded in `evidence[].sha256` at `submit` and verified at the APPROVED review and at `done` (exit 5 if changed). Other artifacts as in Macro. `done` of the gate: every integrated micro-task must be an ancestor of the validated head (exit 5).
 
-## Discovery, config e manifest (AXI-010)
+## Discovery, config and manifest (AXI-010)
 
-`axiom detect [--root DIR] [--project NAME]`: sola lettura, exit 0, oppure 4 fuori da un repository Git. `data`: `discovery` (`root`, `current_branch` vuoto se HEAD staccato, `integration_branch` vuoto se ambiguo, `integration_candidates`, `stacks[{kind, path, markers}]`, `monorepo`, `documents`, `adapters`, `initialized`, `ambiguities[]`), `proposed_config`, `open_fields` (campi lasciati vuoti per ambiguità: nessuna supposizione). `revision` è 0 (nessun tracker letto). Il rilevamento elenca solo nomi di file (symlink non seguiti; cartelle nascoste, `node_modules`, `vendor`, `target`, `dist`, `build`, `venv`, `__pycache__` e repository annidati esclusi; profondità massima 4), non apre file del progetto e usa Git solo in lettura (`rev-parse --show-toplevel`, `branch --show-current`, `for-each-ref`).
+`axiom detect [--root DIR] [--project NAME]`: read-only, exit 0, or 4 outside a Git repository. `data`: `discovery` (`root`, `current_branch` empty if HEAD is detached, `integration_branch` empty if ambiguous, `integration_candidates`, `stacks[{kind, path, markers}]`, `monorepo`, `documents`, `adapters`, `initialized`, `ambiguities[]`), `proposed_config`, `open_fields` (fields left empty because of ambiguity: no guessing). `revision` is 0 (no tracker read). Detection lists only file names (symlinks not followed; hidden folders, `node_modules`, `vendor`, `target`, `dist`, `build`, `venv`, `__pycache__` and nested repositories excluded; maximum depth 4), does not open project files and uses Git read-only (`rev-parse --show-toplevel`, `branch --show-current`, `for-each-ref`).
 
-Stack: `go` (go.mod), `rust` (Cargo.toml), `node` (package.json), `php` (composer.json), `python` (pyproject.toml, setup.py, setup.cfg, requirements.txt, Pipfile), `compose` (compose.yaml/yml, docker-compose.yaml/yml), `generic` (solo in config). Branch di integrazione: l'unico tra main, master, trunk; più candidati o nessuno sono ambiguità; un repository senza commit usa il branch corrente.
+Stack: `go` (go.mod), `rust` (Cargo.toml), `node` (package.json), `php` (composer.json), `python` (pyproject.toml, setup.py, setup.cfg, requirements.txt, Pipfile), `compose` (compose.yaml/yml, docker-compose.yaml/yml), `generic` (config only). Integration branch: the only one among main, master, trunk; several candidates or none are ambiguities; a repository without commits uses the current branch.
 
-`.axiom/config.toml` (schema 1, versionato, mai segreti): `schema_version`, `project`, `integration_branch`, `tracker`, `adapters` (claude, copilot, gemini), tabelle `[[stacks]]` con `kind` e `path` (relativo pulito o `.`). Sottoinsieme TOML: commenti, interi, stringhe base con escape `\"`, `\\`, `\uXXXX`, array di stringhe; chiavi sconosciute o duplicate rifiutate; schema sconosciuto rifiutato (nessuna migrazione silenziosa).
+`.axiom/config.toml` (schema 1, versioned, never secrets): `schema_version`, `project`, `integration_branch`, `tracker`, `adapters` (claude, copilot, gemini), `[[stacks]]` tables with `kind` and `path` (clean relative or `.`). TOML subset: comments, integers, basic strings with escapes `\"`, `\\`, `\uXXXX`, string arrays; unknown or duplicate keys rejected; unknown schema rejected (no silent migration).
 
-`.axiom/manifest.json` (schema 1): `{schema_version, template_version, files[{path, sha256}]}`, decodifica stretta, percorsi relativi puliti, unici e ordinati, SHA-256 esadecimale minuscolo. Distingue file gestiti (hash invariato), personalizzati (hash diverso) ed estranei (non elencati); `.axiom/.gitignore` della modalità Micro esclude solo i file Micro, quindi config e manifest sono versionabili.
+`.axiom/manifest.json` (schema 1): `{schema_version, template_version, files[{path, sha256}]}`, strict decoding, clean, unique and sorted relative paths, lowercase hexadecimal SHA-256. Distinguishes managed files (hash unchanged), customized (different hash) and foreign (not listed); the Micro mode `.axiom/.gitignore` excludes only the Micro files, so config and manifest can be versioned.
 
 ## Init (AXI-011)
 
-`axiom init [--root DIR] (--plan | --apply) [--project N] [--integration-branch B] [--adapters claude,copilot,gemini]`. Sempre headless, nessun prompt. `--plan` non scrive nulla; `--apply` scrive. `data.plan`: `root`, `config`, `template_version`, `actions[{path, action, reason, proposal}]`, `conflicts[]`, `ambiguities[]` (quelle della discovery, da verificare nella config proposta: per esempio più stack in una directory, repository annidati), `manifest_changed`; con `--apply` anche `data.result` (`written[]`, `backup_dir`). Exit: 0; 2 input mancante o contraddittorio (branch di integrazione ambiguo senza `--integration-branch`, valori non validi, opzioni diverse da una `.axiom/config.toml` esistente, config o manifest illeggibili o non validi); 3 conflitti (niente viene scritto); 4 fuori da Git; 1 errore di scrittura (con rollback).
+`axiom init [--root DIR] (--plan | --apply) [--project N] [--integration-branch B] [--adapters claude,copilot,gemini]`. Always headless, no prompt. `--plan` writes nothing; `--apply` writes. `data.plan`: `root`, `config`, `template_version`, `actions[{path, action, reason, proposal}]`, `conflicts[]`, `ambiguities[]` (those from discovery, to be checked in the proposed config: for example several stacks in one directory, nested repositories), `manifest_changed`; with `--apply` also `data.result` (`written[]`, `backup_dir`). Exit: 0; 2 missing or contradictory input (ambiguous integration branch without `--integration-branch`, invalid values, options different from an existing `.axiom/config.toml`, unreadable or invalid config or manifest); 3 conflicts (nothing is written); 4 outside Git; 1 write error (with rollback).
 
-I valori dei template sono inseriti alla lettera in una sola passata (un nome contenente `{{...}}` non viene espanso). Input: una `.axiom/config.toml` esistente è autorevole (le opzioni devono coincidere: per cambiare si modifica il file); altrimenti discovery più opzioni. Gli adattatori sono generati solo se selezionati con `--adapters`.
+Template values are inserted literally in a single pass (a name containing `{{...}}` is not expanded). Input: an existing `.axiom/config.toml` is authoritative (the options must match: to change, edit the file); otherwise discovery plus options. Adapters are generated only if selected with `--adapters`.
 
-File generati: `AGENTS.md`, adattatori selezionati (`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`), `docs/DEVELOPMENT-PROTOCOL.md`, `docs/DEFINITION-OF-DONE.md` e `.axiom/config.toml` sono **gestiti**; `docs/TASKS.md`, `docs/DECISIONS.md`, `docs/PROGRESS.md`, `docs/HANDOFF.md`, `docs/evidence/README.md` e `tasks.json` sono **creati una sola volta** e poi appartengono al progetto (mai riscritti, non registrati nel manifest). Azioni: `create` (mancante), `update` (gestito, non modificato dal progetto, template cambiato: originale salvato in backup), `unchanged`, `adopt` (file estraneo identico al template: registrato, non riscritto), `keep-customized` (gestito ma modificato dal progetto) e `keep-foreign` (file non generato da Axiom, compreso `AGENTS.md` preesistente): mantenuti, con il contenuto proposto in `.axiom/proposals/<path>` per un merge manuale; `keep-project` (file del progetto già presente); `conflict` (symlink nel percorso o sul file, directory al posto di file o viceversa, percorso che esce dal repository): `--apply` rifiuta tutto prima di scrivere. Mai scritto attraverso un symlink, mai fuori dalla radice; il codice applicativo non è toccato.
+Generated files: `AGENTS.md`, selected adapters (`CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`), `docs/DEVELOPMENT-PROTOCOL.md`, `docs/DEFINITION-OF-DONE.md` and `.axiom/config.toml` are **managed**; `docs/TASKS.md`, `docs/DECISIONS.md`, `docs/PROGRESS.md`, `docs/HANDOFF.md`, `docs/evidence/README.md` and `tasks.json` are **created only once** and then belong to the project (never rewritten, not recorded in the manifest). Actions: `create` (missing), `update` (managed, not modified by the project, template changed: original saved in backup), `unchanged`, `adopt` (foreign file identical to the template: recorded, not rewritten), `keep-customized` (managed but modified by the project) and `keep-foreign` (file not generated by Axiom, including a pre-existing `AGENTS.md`): kept, with the proposed content in `.axiom/proposals/<path>` for a manual merge; `keep-project` (project file already present); `conflict` (symlink in the path or on the file, directory in place of a file or vice versa, path leaving the repository): `--apply` rejects everything before writing. Never written through a symlink, never outside the root; application code is not touched.
 
-Backup e recovery: ogni `--apply` che scrive crea `.axiom/backup/<UTC>/` (ignorata da Git tramite `.axiom/backup/.gitignore`) con `journal.json` (passi in ordine, stato `in-progress` → `complete`) e `files/<path>`, copia di ogni file sostituito prima della sostituzione. Ogni file è scritto in modo atomico (file temporaneo nella stessa directory, fsync, rename, fsync della directory); il manifest è scritto per ultimo. Se un passo fallisce, i file sostituiti sono ripristinati dalla copia, quelli creati rimossi (con le directory vuote create) e il journal passa a `rolled-back`; la successiva `--apply` riparte da capo. Recovery manuale (journal `in-progress` dopo un'interruzione del processo, oppure `rollback-failed`): per ogni voce del journal, `update` → ricopiare `files/<path>` su `<path>`; `create` → rimuovere `<path>`; poi `axiom init --plan` per verificare. Una seconda esecuzione senza modifiche non scrive nulla e non crea backup.
+Backup and recovery: every `--apply` that writes creates `.axiom/backup/<UTC>/` (ignored by Git via `.axiom/backup/.gitignore`) with `journal.json` (steps in order, state `in-progress` → `complete`) and `files/<path>`, a copy of every replaced file taken before the replacement. Every file is written atomically (temporary file in the same directory, fsync, rename, fsync of the directory); the manifest is written last. If a step fails, the replaced files are restored from the copy, the created ones removed (along with the empty directories created) and the journal moves to `rolled-back`; the next `--apply` starts over. Manual recovery (journal `in-progress` after a process interruption, or `rollback-failed`): for every journal entry, `update` → copy `files/<path>` back over `<path>`; `create` → remove `<path>`; then `axiom init --plan` to verify. A second run without changes writes nothing and creates no backup.
 
-## Distribuzione e installer (AXI-012)
+## Distribution and installer (AXI-012)
 
-`axiom version` → `data`: `version` (impostata in build, `dev` altrimenti), `go`, `os`, `arch`; exit 0, 2 con argomenti.
+`axiom version` → `data`: `version` (set at build time, `dev` otherwise), `go`, `os`, `arch`; exit 0, 2 with arguments.
 
-Build: `python3 scripts/dist.py [--out DIR] [--version V] [--targets os/arch,...]` (Windows `py -3`). Target: linux, darwin e windows su amd64 e arm64; `CGO_ENABLED=0`, `-trimpath`, `-buildvcs=false`, toolchain locale con `GOTOOLCHAIN=local` e `-mod=readonly` (nessun download). Versione di default `0.0.0-dev+<sha12>[.dirty]`. Rifiuta una `--out` non vuota (mai sovrascrive né cancella build precedenti). Output autosufficiente e offline: `<os>-<arch>/axiom[.exe]`, `SHA256SUMS` (`<sha256>  <os>-<arch>/axiom[.exe]`), `VERSION`, `install.sh`, `install.ps1`. Stessa versione, stesso sorgente, stessa toolchain e stesso ambiente Go (`GOAMD64`, `GOARM64`, `GOEXPERIMENT`, ...) danno binari identici. `VERSION` e `SHA256SUMS` hanno sempre fine riga LF; `install.sh` è LF anche in un checkout Windows (`.gitattributes`), e legge `SHA256SUMS` anche con CRLF.
+Build: `python3 scripts/dist.py [--out DIR] [--version V] [--targets os/arch,...]` (Windows `py -3`). Targets: linux, darwin and windows on amd64 and arm64; `CGO_ENABLED=0`, `-trimpath`, `-buildvcs=false`, local toolchain with `GOTOOLCHAIN=local` and `-mod=readonly` (no download). Default version `0.0.0-dev+<sha12>[.dirty]`. Rejects a non-empty `--out` (never overwrites or deletes previous builds). Self-contained, offline output: `<os>-<arch>/axiom[.exe]`, `SHA256SUMS` (`<sha256>  <os>-<arch>/axiom[.exe]`), `VERSION`, `install.sh`, `install.ps1`. Same version, same source, same toolchain and same Go environment (`GOAMD64`, `GOARM64`, `GOEXPERIMENT`, ...) produce identical binaries. `VERSION` and `SHA256SUMS` always have LF line endings; `install.sh` is LF even in a Windows checkout (`.gitattributes`), and reads `SHA256SUMS` even with CRLF.
 
-Installer (per utente, nessun privilegio, nessuna rete):
+Installer (per user, no privileges, no network):
 
-- Linux/macOS: `sh install.sh [--dist DIR] [--prefix DIR] [--allow-root]`, `sh install.sh --uninstall [--prefix DIR]`. Prefisso di default `${XDG_BIN_HOME:-$HOME/.local/bin}`; deve essere assoluto. Non modifica profili shell né PATH (avvisa se il prefisso non è nel PATH).
-- Windows: `powershell -ExecutionPolicy Bypass -File install.ps1 [-Dist DIR] [-Prefix DIR] [-AddToPath] [-AllowAdmin]`, `-Uninstall [-Prefix DIR]`. Prefisso di default `%LOCALAPPDATA%\Programs\Axiom`. Distribuzione di default (`--dist`/`-Dist` assenti): la directory dello script, qualunque sia la directory corrente; un percorso relativo esplicito è risolto rispetto alla directory corrente. Il PATH utente (mai quello di macchina) cambia solo con `-AddToPath`, letto e scritto grezzo in `HKCU\Environment` come REG_EXPAND_SZ; la disinstallazione rimuove quella voce e la directory se vuota.
+- Linux/macOS: `sh install.sh [--dist DIR] [--prefix DIR] [--allow-root]`, `sh install.sh --uninstall [--prefix DIR]`. Default prefix `${XDG_BIN_HOME:-$HOME/.local/bin}`; it must be absolute. Does not modify shell profiles or PATH (warns if the prefix is not in PATH).
+- Windows: `powershell -ExecutionPolicy Bypass -File install.ps1 [-Dist DIR] [-Prefix DIR] [-AddToPath] [-AllowAdmin]`, `-Uninstall [-Prefix DIR]`. Default prefix `%LOCALAPPDATA%\Programs\Axiom`. Default distribution (`--dist`/`-Dist` absent): the script's directory, whatever the current directory; an explicit relative path is resolved against the current directory. The user PATH (never the machine one) changes only with `-AddToPath`, read and written raw in `HKCU\Environment` as REG_EXPAND_SZ; uninstallation removes that entry and the directory if empty.
 
-Garanzie comuni: binario verificato contro `SHA256SUMS` (voce mancante, duplicata o hash diverso → rifiuto prima di qualsiasi scrittura); root/amministratore rifiutato salvo override esplicito (exit 2); scrittura in un file temporaneo nel prefisso, prova di esecuzione (`axiom version`), poi rename; un file esistente al posto del binario viene sostituito o rimosso solo se è un file regolare che si dichiara Axiom (symlink, directory o altro strumento omonimo → rifiuto, exit 1). La directory corrente non viene mai letta né scritta (`cd /` all'avvio di install.sh), nessun repository è toccato. L'hash è calcolato sulla copia temporanea che verrà installata (nessuna finestra tra verifica e copia). Nota: il controllo "è Axiom" esegue il file già presente nel prefisso dell'utente (da `/` o `%SystemRoot%`); un binario Axiom precedente al comando `version` non è riconosciuto e va rimosso a mano. `install.ps1 -Uninstall` rimuove la directory del prefisso se rimasta vuota; `install.sh` no (il prefisso di default è condiviso).
+Common guarantees: binary verified against `SHA256SUMS` (missing or duplicate entry or different hash → rejection before any write); root/administrator rejected unless explicitly overridden (exit 2); write to a temporary file in the prefix, execution test (`axiom version`), then rename; an existing file in place of the binary is replaced or removed only if it is a regular file that identifies itself as Axiom (symlink, directory or another tool with the same name → rejection, exit 1). The current directory is never read or written (`cd /` at the start of install.sh), no repository is touched. The hash is computed on the temporary copy that will be installed (no window between verification and copy). Note: the "is Axiom" check executes the file already present in the user's prefix (from `/` or `%SystemRoot%`); an Axiom binary predating the `version` command is not recognized and must be removed by hand. `install.ps1 -Uninstall` removes the prefix directory if it is left empty; `install.sh` does not (the default prefix is shared).
 
 ## Import (AXI-014)
 
-`axiom import [--root DIR] --format plan|memento-v2 --from FILE [--apply] [--expect-revision N] [--integration-branch B]`. Sempre headless. Senza `--apply` è un dry-run e non scrive nulla. `data.import` contiene:
-- `format` e `operation` (`add-tasks` | `migrate-state`);
-- `source` e `source_sha256`;
-- `tasks` e `milestones` (gli ID importati);
-- `preserved` (solo migrazione: numero di evidenze, review, `previous_attempts`, blocker, claim e DONE);
-- `collisions`, `errors` (codici di validazione);
-- `revision` (quella dopo l'import, o che avrebbe);
-- `current_revision`, la revisione attuale di `tasks.json` (0 se assente): è la base CAS, ed è anche il `revision` dell'envelope;
+`axiom import [--root DIR] --format plan|memento-v2 --from FILE [--apply] [--expect-revision N] [--integration-branch B]`. Always headless. Without `--apply` it is a dry-run and writes nothing. `data.import` contains:
+- `format` and `operation` (`add-tasks` | `migrate-state`);
+- `source` and `source_sha256`;
+- `tasks` and `milestones` (the imported IDs);
+- `preserved` (migration only: number of evidence entries, reviews, `previous_attempts`, blockers, claims and DONE);
+- `collisions`, `errors` (validation codes);
+- `revision` (the one after the import, or that it would have);
+- `current_revision`, the current revision of `tasks.json` (0 if absent): it is the CAS base, and it is also the envelope's `revision`;
 - `applied`;
-- solo per `plan`: `in_authorized_milestones` (i nuovi task che finiscono in milestone già autorizzate, quindi eseguibili dal loop autonomo appena le dipendenze lo permettono) e `baseline_resync` (`before` e `after` quando il piano sposta la baseline dei requisiti).
+- for `plan` only: `in_authorized_milestones` (the new tasks that end up in already authorized milestones, hence executable by the autonomous loop as soon as their dependencies allow it) and `baseline_resync` (`before` and `after` when the plan moves the requirements baseline).
 
-Il report è stampato anche quando l'import è rifiutato dopo l'analisi della sorgente, come per `init` con conflitti. Un rifiuto in lettura o in decodifica stampa solo la diagnostica, che va comunque su stderr. Exit:
+The report is printed even when the import is rejected after analyzing the source, as for `init` with conflicts. A rejection while reading or decoding prints only the diagnostics, which go to stderr in any case. Exit:
 - 0;
-- 2: input non valido o non conservabile (formato, valori che lo schema perderebbe, record legacy, stato risultante non valido, branch mancante o contraddittorio);
-- 3: collisione o revisione non corrente (niente viene scritto);
+- 2: invalid or non-preservable input (format, values the schema would lose, legacy records, invalid resulting state, missing or contradictory branch);
+- 3: collision or revision not current (nothing is written);
 - 4: Git;
-- 1: errore di scrittura.
+- 1: write error.
 
-Le due operazioni sono separate e non si combinano:
+The two operations are separate and do not combine:
 
-- **`plan`, nuovi task.** È un piano JSON versionato: `{"format": "axiom-plan", "version": 1, "requirements_sha256", "milestones": [{"id", "gate"?}], "tasks": [definizioni]}`.
-  - Le definizioni hanno i campi `id`, `milestone`, `title`, `priority`, `dependencies`, `specification`, `deliverable`, `acceptance_criteria`, `execution_mode`, `mode_rationale` e `review_block`. Nessun campo di stato: uno `status`, `evidence` o simile è un errore, perché lo stato si migra con `memento-v2`.
-  - I task sono aggiunti come TODO al `tasks.json` esistente, sotto lock e CAS (`--apply` richiede `--expect-revision`). I conteggi delle milestone sono aggiornati e la versione precedente è salvata in `tasks.json.bak`.
-  - Un ID già presente, una milestone già esistente o un gate già definito sono collisioni (exit 3): non si sovrascrive mai.
-  - Ogni task deve appartenere a una milestone già presente o dichiarata dal piano. Una milestone chiusa (gate DONE) è rifiutata: il nuovo lavoro va in una milestone nuova.
-  - `--expect-revision` è controllato ogni volta che è presente, anche in dry-run: non numerico → exit 2; non corrente → exit 3. `--apply` lo richiede. Con `memento-v2` non si applica (exit 2).
-  - `requirements_sha256` è l'impronta del file dei requisiti per cui il piano è scritto. Deve coincidere con il file attuale e diventa la nuova baseline. È l'unico caso in cui un `tasks.json` con baseline non aggiornata è accettato prima della scrittura; lo stato scritto è sempre valido per intero (ancore, dipendenze, gate).
-- **`memento-v2`, migrazione dello stato.** Il tracker sorgente ha `schema_version` 2 (Memento o Axiom Lite) e viene scritto così com'è (revisione compresa) in un progetto **senza** `tasks.json` (se esiste: exit 3).
-  - `--integration-branch` completa `execution_policy.integration_branch` solo se la sorgente non ce l'ha, e non la sostituisce mai.
-  - Ogni valore deve sopravvivere: ID, dipendenze, evidenze, review, `previous_attempts` (storia), blocker e claim. In caso contrario l'import è rifiutato con l'elenco dei percorsi interessati (per esempio un campo che lo schema Axiom non ha).
-  - Le uniche equivalenze ammesse sono assente = `null` = lista o oggetto vuoti.
-- **Concorrenza:** la migrazione crea `tasks.json` in modo esclusivo (hard link atomico: mai sostituito). Lo stesso vale per ogni file `create` di `axiom init --apply`, che quindi non sostituisce un file comparso dopo il piano (fallisce e annulla le proprie scritture). Di due `init`/`import` concorrenti ne riesce uno solo, e chi riporta successo possiede il file. Servono filesystem con hard link (POSIX, NTFS); altrove la creazione è rifiutata con errore, senza sostituire nulla.
-- **Per entrambe:** sorgente in UTF-8 valido, senza surrogati UTF-16 spaiati negli escape (il decoder li altererebbe) e senza dati dopo l'oggetto JSON.
-  - I record legacy (DONE senza `execution_mode`) e uno stato non valido nel progetto di destinazione (baseline, ancore) sono rifiutati con i codici di validazione.
+- **`plan`, new tasks.** It is a versioned JSON plan: `{"format": "axiom-plan", "version": 1, "requirements_sha256", "milestones": [{"id", "gate"?}], "tasks": [definitions]}`.
+  - The definitions have the fields `id`, `milestone`, `title`, `priority`, `dependencies`, `specification`, `deliverable`, `acceptance_criteria`, `execution_mode`, `mode_rationale` and `review_block`. No state field: a `status`, `evidence` or similar is an error, because state is migrated with `memento-v2`.
+  - The tasks are added as TODO to the existing `tasks.json`, under lock and CAS (`--apply` requires `--expect-revision`). The milestone counts are updated and the previous version is saved in `tasks.json.bak`.
+  - An ID already present, an already existing milestone or an already defined gate are collisions (exit 3): nothing is ever overwritten.
+  - Every task must belong to a milestone already present or declared by the plan. A closed milestone (gate DONE) is rejected: new work goes into a new milestone.
+  - `--expect-revision` is checked whenever it is present, even in dry-run: non-numeric → exit 2; not current → exit 3. `--apply` requires it. With `memento-v2` it does not apply (exit 2).
+  - `requirements_sha256` is the fingerprint of the requirements file the plan is written for. It must match the current file and becomes the new baseline. It is the only case in which a `tasks.json` with an outdated baseline is accepted before writing; the written state is always fully valid (anchors, dependencies, gates).
+- **`memento-v2`, state migration.** The source tracker has `schema_version` 2 (Memento or Axiom Lite) and is written as is (revision included) into a project **without** `tasks.json` (if it exists: exit 3).
+  - `--integration-branch` fills in `execution_policy.integration_branch` only if the source lacks it, and never replaces it.
+  - Every value must survive: IDs, dependencies, evidence, reviews, `previous_attempts` (history), blockers and claims. Otherwise the import is rejected with the list of affected paths (for example a field the Axiom schema does not have).
+  - The only allowed equivalences are absent = `null` = empty list or object.
+- **Concurrency:** the migration creates `tasks.json` exclusively (atomic hard link: never replaced). The same applies to every `create` file of `axiom init --apply`, which therefore does not replace a file that appeared after the plan (it fails and undoes its own writes). Of two concurrent `init`/`import` runs only one succeeds, and whoever reports success owns the file. Filesystems with hard links are required (POSIX, NTFS); elsewhere creation is rejected with an error, without replacing anything.
+- **For both:** source in valid UTF-8, without unpaired UTF-16 surrogates in escapes (the decoder would alter them) and without data after the JSON object.
+  - Legacy records (DONE without `execution_mode`) and an invalid state in the target project (baseline, anchors) are rejected with the validation codes.
 
-ID dei task: `PREFISSO-NNN[SUFFISSO]` (`AXI-001`, `GAT-009W`, `MEM-113`), come nel tracker Lite.
+Task IDs: `PREFIX-NNN[SUFFIX]` (`AXI-001`, `GAT-009W`, `MEM-113`), as in the Lite tracker.
 
 ## Verify (AXI-015)
 
 `axiom verify [--root DIR] [--profile KIND@PATH]... [--approve]`.
 
-**Profili.** Ogni `[[stacks]]` di `.axiom/config.toml` è un profilo con id `kind@path`. I comandi predefiniti sono:
+**Profiles.** Every `[[stacks]]` in `.axiom/config.toml` is a profile with id `kind@path`. The default commands are:
 
-| Profilo | Comandi |
+| Profile | Commands |
 |---|---|
 | go | `go vet ./...`, `go test ./...` |
 | rust | `cargo test` |
@@ -197,80 +197,80 @@ ID dei task: `PREFISSO-NNN[SUFFISSO]` (`AXI-001`, `GAT-009W`, `MEM-113`), come n
 | php | `composer validate --strict`, `vendor/bin/phpunit` |
 | python | `python3 -m pytest` (Windows: `py -3 -m pytest`) |
 | compose | `docker compose config --quiet` |
-| generic | nessuno |
+| generic | none |
 
-I comandi personalizzati si dichiarano con tabelle `[[verify]]` (`stack`, `path`, `name` in `[a-z0-9][a-z0-9_-]*`, `argv` come array di stringhe, `timeout_seconds` opzionale 1..86400, predefinito 600). Un profilo con comandi `[[verify]]` esegue solo quelli. Una voce deve corrispondere a uno stack dichiarato; chiavi sconosciute o valori non validi danno exit 2.
+Custom commands are declared with `[[verify]]` tables (`stack`, `path`, `name` in `[a-z0-9][a-z0-9_-]*`, `argv` as a string array, optional `timeout_seconds` 1..86400, default 600). A profile with `[[verify]]` commands runs only those. An entry must match a declared stack; unknown keys or invalid values give exit 2.
 
-**Esecuzione.**
-- I comandi sono eseguiti come argv, senza shell, uno dopo l'altro, nella directory del profilo. La directory deve esistere e non uscire dal repository tramite symlink, altrimenti il comando è `ERROR`.
-- Lo stdin è chiuso.
-- L'ambiente è minimo: passano solo PATH, HOME/USERPROFILE, TMP/TEMP/TMPDIR, LANG/LC_ALL e le variabili di sistema di Windows. Token e segreti dell'ambiente non passano.
-- Allo scadere del timeout viene terminato l'intero albero di processi: gruppo di processi su POSIX, `taskkill /T` su Windows.
-- Su SIGINT o SIGTERM ad axiom (Ctrl-C), axiom termina l'albero del comando in corso prima di uscire, perché su POSIX il comando è in un gruppo di processi proprio e il Ctrl-C del terminale non lo raggiunge. Il comando interrotto risulta `ERROR` ("interrupted"). I comandi successivi dello stesso profilo non partono e vengono contati in `summary.not_started`; il profilo diventa `FAIL` con il motivo "interrupted: N of M commands not started". I profili restanti risultano `NOT_RUN`. Un'esecuzione interrotta non dà mai exit 0.
-- Limiti:
-  - un SIGKILL ad axiom non può essere gestito;
-  - un discendente che esce dal gruppo (`setsid`) sfugge alla terminazione;
-  - su Windows i nipoti già orfani sfuggono a `taskkill /T`;
-  - su POSIX i processi lasciati in background da un comando che termina normalmente non vengono uccisi: dopo 5 s di pipe aperte il comando risulta `ERROR`.
-- "Senza shell" non vale per i file batch di Windows: `npm` corrisponde a `npm.cmd` e `vendor/bin/phpunit` a un `.bat`, eseguiti tramite cmd.exe, che interpreta `&`, `|` e `%VAR%` negli argomenti. Gli argv predefiniti sono costanti; quelli personalizzati vanno controllati prima di approvarli.
-- Il log completo di ogni comando è in `<git-common-dir>/axiom/verify/<timestamp>/`. Il report riporta le ultime 20 righe (`tail`).
+**Execution.**
+- Commands are run as argv, without a shell, one after the other, in the profile's directory. The directory must exist and must not leave the repository via a symlink, otherwise the command is `ERROR`.
+- Stdin is closed.
+- The environment is minimal: only PATH, HOME/USERPROFILE, TMP/TEMP/TMPDIR, LANG/LC_ALL and the Windows system variables are passed. Tokens and secrets in the environment are not passed.
+- When the timeout expires the whole process tree is terminated: process group on POSIX, `taskkill /T` on Windows.
+- On SIGINT or SIGTERM to axiom (Ctrl-C), axiom terminates the tree of the running command before exiting, because on POSIX the command is in its own process group and the terminal's Ctrl-C does not reach it. The interrupted command results in `ERROR` ("interrupted"). The following commands of the same profile do not start and are counted in `summary.not_started`; the profile becomes `FAIL` with the reason "interrupted: N of M commands not started". The remaining profiles result in `NOT_RUN`. An interrupted run never gives exit 0.
+- Limits:
+  - a SIGKILL to axiom cannot be handled;
+  - a descendant that leaves the group (`setsid`) escapes termination;
+  - on Windows, already orphaned grandchildren escape `taskkill /T`;
+  - on POSIX, processes left in the background by a command that terminates normally are not killed: after 5 s of open pipes the command results in `ERROR`.
+- "Without a shell" does not hold for Windows batch files: `npm` corresponds to `npm.cmd` and `vendor/bin/phpunit` to a `.bat`, run through cmd.exe, which interprets `&`, `|` and `%VAR%` in the arguments. The default argv are constant; custom ones must be checked before approving them.
+- The full log of every command is in `<git-common-dir>/axiom/verify/<timestamp>/`. The report shows the last 20 lines (`tail`).
 
-**Approvazione.**
-- Nessun comando viene eseguito senza l'approvazione esplicita della definizione esatta del profilo: `--approve` registra l'impronta SHA-256 di kind, path e comandi in `<git-common-dir>/axiom/verify-approvals.json`.
-- Il file è locale, fuori dall'albero e non versionato. Un repository clonato o importato quindi non porta approvazioni.
-- Qualsiasi modifica ai comandi invalida l'approvazione.
-- `--approve` non esegue nulla e stampa i profili approvati, cioè solo quelli con comandi.
-- `--profile` ripetuto esegue il profilo una sola volta.
-- **Portata:** l'approvazione lega gli argv, non il codice che eseguono. Script di `package.json`, `vendor/bin/phpunit`, script locali e i test stessi possono cambiare con un pull senza una nuova approvazione, come avviene per qualsiasi esecuzione di test.
-- **Confine di fiducia:** le approvazioni valgono quanto la directory Git che le contiene. Un albero copiato o estratto da un archivio insieme ai propri metadati Git (non un `git clone`) può portare approvazioni precompilate. Un albero del genere può già eseguire codice con i normali comandi git tramite `.git/config`: va trattato come non fidato e inizializzato con un clone.
-- Un agente non approva profili di repository non fidati senza il proprietario.
+**Approval.**
+- No command is run without explicit approval of the exact profile definition: `--approve` records the SHA-256 fingerprint of kind, path and commands in `<git-common-dir>/axiom/verify-approvals.json`.
+- The file is local, outside the tree and not versioned. A cloned or imported repository therefore carries no approvals.
+- Any change to the commands invalidates the approval.
+- `--approve` runs nothing and prints the approved profiles, i.e. only those with commands.
+- A repeated `--profile` runs the profile only once.
+- **Scope:** the approval binds the argv, not the code they run. `package.json` scripts, `vendor/bin/phpunit`, local scripts and the tests themselves can change with a pull without a new approval, as happens for any test run.
+- **Trust boundary:** approvals are worth as much as the Git directory that contains them. A tree copied or extracted from an archive together with its own Git metadata (not a `git clone`) can carry precompiled approvals. Such a tree can already run code with ordinary git commands via `.git/config`: it must be treated as untrusted and initialized with a clone.
+- An agent does not approve profiles of untrusted repositories without the owner.
 
-**Report.** `data.verify` contiene:
+**Report.** `data.verify` contains:
 - `profiles[{id, kind, path, builtin, commands, fingerprint, approved, status, reason, results[{name, argv, timeout_seconds, status, exit_code, duration_ms, log, tail, reason}]}]`;
-- `summary` (comandi per stato, più `not_run_profiles`);
+- `summary` (commands per status, plus `not_run_profiles`);
 - `log_dir`.
 
-Stati dei comandi: `PASS` (exit 0), `FAIL` (exit diverso da 0, riportato), `TIMEOUT` (`exit_code` null; anche un comando che termina esattamente alla scadenza), `ERROR` (programma assente, directory non sicura, interruzione, terminazione per segnale, output lasciato aperto da processi in background; `reason` lo descrive). Un profilo non approvato o senza comandi è `NOT_RUN` e non avvia nulla. `NOT_RUN` non è mai `PASS`.
+Command statuses: `PASS` (exit 0), `FAIL` (exit other than 0, reported), `TIMEOUT` (`exit_code` null; also a command that terminates exactly at the deadline), `ERROR` (missing program, unsafe directory, interruption, termination by signal, output left open by background processes; `reason` describes it). A profile that is not approved or has no commands is `NOT_RUN` and starts nothing. `NOT_RUN` is never `PASS`.
 
 **Exit:**
-- 0: tutto `PASS`;
-- 1: almeno un `FAIL`, `TIMEOUT` o `ERROR`, oppure comandi non avviati per un'interruzione (`not_started`);
-- 3: nessun fallimento ma almeno un profilo `NOT_RUN`, oppure niente eseguito;
-- 2: config, file di approvazioni o profilo selezionato non validi;
-- 4: fuori da Git.
+- 0: everything `PASS`;
+- 1: at least one `FAIL`, `TIMEOUT` or `ERROR`, or commands not started because of an interruption (`not_started`);
+- 3: no failure but at least one `NOT_RUN` profile, or nothing run;
+- 2: invalid config, approvals file or selected profile;
+- 4: outside Git.
 
-## Doctor e handoff (AXI-016)
+## Doctor and handoff (AXI-016)
 
-Entrambi i comandi leggono soltanto. Non scrivono file, non toccano HANDOFF.md, PROGRESS.md o DECISIONS.md e non aggiornano l'indice Git (`--no-optional-locks`).
+Both commands only read. They do not write files, do not touch HANDOFF.md, PROGRESS.md or DECISIONS.md and do not update the Git index (`--no-optional-locks`).
 
-**`axiom doctor [--root DIR]`.** `data.doctor` contiene `root`, `checks[{id, level, message}]` e `counts`. I livelli sono `ok`, `warn` (deriva o prerequisito mancante: si può proseguire) e `fail` (stato non valido o inutilizzabile).
+**`axiom doctor [--root DIR]`.** `data.doctor` contains `root`, `checks[{id, level, message}]` and `counts`. The levels are `ok`, `warn` (drift or missing prerequisite: work can continue) and `fail` (invalid or unusable state).
 
-| Controllo | ok | warn | fail |
+| Check | ok | warn | fail |
 |---|---|---|---|
-| `env.git` | versione di Git | | |
-| `git.head` | branch corrente | HEAD staccato | |
-| `config` | config valida | config assente | config illeggibile o non valida |
-| `manifest`, `manifest.file` | file generati invariati | file generato mancante o personalizzato | manifest non valido |
-| `tracker` | `tasks.json` valido | `tasks.json` assente | `tasks.json` non valido |
-| `tracker.baseline` | | | deriva dei requisiti (SHA-256 diverso) |
-| `config.integration_branch` | | | config e tracker discordano |
-| `git.integration_branch` | il branch esiste | | il branch non esiste |
-| `claim.branch` | | task IN_PROGRESS o REVIEW su un branch che non esiste localmente | |
-| `evidence`, `evidence.artifact` | artefatti presenti | | artefatto non presente come file nel commit registrato |
-| `verify.profile` | profilo approvato | profilo senza comandi, non approvato o modificato dopo l'approvazione | |
-| `env.program` | | programma di un comando non trovato | |
+| `env.git` | Git version | | |
+| `git.head` | current branch | detached HEAD | |
+| `config` | valid config | config absent | config unreadable or invalid |
+| `manifest`, `manifest.file` | generated files unchanged | generated file missing or customized | invalid manifest |
+| `tracker` | valid `tasks.json` | `tasks.json` absent | invalid `tasks.json` |
+| `tracker.baseline` | | | requirements drift (different SHA-256) |
+| `config.integration_branch` | | | config and tracker disagree |
+| `git.integration_branch` | the branch exists | | the branch does not exist |
+| `claim.branch` | | task IN_PROGRESS or REVIEW on a branch that does not exist locally | |
+| `evidence`, `evidence.artifact` | artifacts present | | artifact not present as a file in the recorded commit |
+| `verify.profile` | approved profile | profile without commands, not approved or modified after approval | |
+| `env.program` | | program of a command not found | |
 
-Exit: 0 senza `fail`; 1 con almeno un `fail`; 4 fuori da Git. Gli avvisi vanno anche su stderr.
+Exit: 0 without `fail`; 1 with at least one `fail`; 4 outside Git. Warnings also go to stderr.
 
-**`axiom handoff [--root DIR] [--markdown]`.** Calcola il punto di ripresa dallo stato reale, cioè tracker e Git, a ogni richiesta. Non viene salvato da nessuna parte, quindi non può divergere dallo stato.
+**`axiom handoff [--root DIR] [--markdown]`.** Computes the resumption point from the real state, i.e. tracker and Git, on every request. It is not saved anywhere, so it cannot diverge from the state.
 
-`data.handoff` contiene:
+`data.handoff` contains:
 - `project`, `revision`, `branch`, `head`, `integration_branch`;
-- `dirty` (al più 20 righe di `git status --porcelain`) e `dirty_count`;
-- `unmerged_branches` (non integrati nel branch di integrazione);
-- `status` (come `axiom status`);
+- `dirty` (at most 20 lines of `git status --porcelain`) and `dirty_count`;
+- `unmerged_branches` (not integrated into the integration branch);
+- `status` (as `axiom status`);
 - `claims[{id, status, owner, branch, claim_id}]`;
 - `blocked[{id, reason, unblock_condition, continue_with, since}]`;
-- `problems` (i controlli `warn` e `fail` di doctor).
+- `problems` (the doctor `warn` and `fail` checks).
 
-`--markdown` stampa lo stesso contenuto in breve. Exit: 0; 1 se `tasks.json` manca o non è leggibile (JSON o schema), perché senza stato non c'è punto di ripresa; 4 fuori da Git. Un `tasks.json` che si legge ma non supera la validazione (per esempio deriva dei requisiti) produce comunque l'handoff con exit 0, e gli errori compaiono in `problems` con livello `fail`: è proprio lo stato da cui riprendere.
+`--markdown` prints the same content in brief. Exit: 0; 1 if `tasks.json` is missing or not readable (JSON or schema), because without state there is no resumption point; 4 outside Git. A `tasks.json` that can be read but does not pass validation (for example requirements drift) still produces the handoff with exit 0, and the errors appear in `problems` with level `fail`: it is exactly the state to resume from.

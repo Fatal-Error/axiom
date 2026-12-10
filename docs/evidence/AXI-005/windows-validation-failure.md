@@ -1,16 +1,16 @@
 # AXI-005 AC02 — Windows native validation FAIL (2026-11-29)
 
-Data: 2026-11-29 · Branch: main e4b033e · Pacchetto: .build/windows-validation/axiom-ac02-windows-validation.zip
+Date: 2026-11-29 · Branch: main e4b033e · Package: .build/windows-validation/axiom-ac02-windows-validation.zip
 
-## Esito della validazione nativa Windows (pacchetto AC02)
+## Result of the native Windows validation (AC02 package)
 
-Il binario Windows cross-compilato (GOOS=windows/amd64, da commit d0329b0, tree 3a6e2213) si avvia correttamente e l'enumerazione dei test tramite `-test.list=.` funziona. Tuttavia:
+The cross-compiled Windows binary (GOOS=windows/amd64, from commit d0329b0, tree 3a6e2213) starts correctly and test enumeration via `-test.list=.` works. However:
 
-- TestMultiProcessLockContention FALLISCE: nessuno dei sei worker riesce ad acquisire il lock (exit code 2 = lock error per tutti i worker).
-- TestCASRejectsStaleRevision provoca un crash nativo con Exception 0xc0000005 (STATUS_ACCESS_VIOLATION, lettura a 0x10) nel percorso cgocall → syscalln → Proc.Call → internal/store.lockFile (internal/store/lock_windows.go:41).
-- I cinque test successivi non vengono eseguiti.
+- TestMultiProcessLockContention FAILS: none of the six workers manages to acquire the lock (exit code 2 = lock error for all workers).
+- TestCASRejectsStaleRevision causes a native crash with Exception 0xc0000005 (STATUS_ACCESS_VIOLATION, read at 0x10) in the path cgocall → syscalln → Proc.Call → internal/store.lockFile (internal/store/lock_windows.go:41).
+- The five subsequent tests are not run.
 
-Stack trace rilevante:
+Relevant stack trace:
 
 ```text
 runtime.cgocall
@@ -27,16 +27,16 @@ axiom/internal/store.TestCASRejectsStaleRevision
     internal/store/lock_test.go:191
 ```
 
-## Ipotesi diagnostiche (documentate, non confermate)
+## Diagnostic hypotheses (documented, not confirmed)
 
-Analisi statica del codice (senza riproduzione nativa disponibile in questo ambiente — Linux x86_64, nessun Wine):
+Static analysis of the code (without native reproduction available in this environment — Linux x86_64, no Wine):
 
-- L'invocazione manuale `syscall.NewLazyDLL("kernel32.dll")` + `Proc.Call(h.Fd(), flags, 0, 1, 0, 0)` passa un literal `0` per il puntatore OVERLAPPED: nessuna struttura tipizzata, nessun lifetime garantito, layout non documentato. È una chiamata nativa fragile e non idiomatica rispetto alle API tipizzate di `golang.org/x/sys/windows` (LockFileEx/UnlockFileEx con *Overlapped).
-- L'eccezione (lettura a 0x10) coincide con l'offset del campo Offset in una struttura OVERLAPPED — coerente con LockFileEx dereferenziare lpOverlapped anche quando passato come NULL.
-- La firma ufficiale (da x/sys, generata dalle header Windows): `LockFileEx(HANDLE hFile, DWORD dwFlags, DWORD dwReserved, DWORD nNumberOfBytesToLockLow, DWORD nNumberOfBytesToLockHigh, LPOVERLAPPED lpOverlapped)` e `UnlockFileEx(HANDLE hFile, DWORD dwReserved, DWORD nNumberOfBytesToUnlockLow, DWORD nNumberOfBytesToUnlockHigh, LPOVERLAPPED lpOverlapped)`.
-- UnlockFileEx: chiamata con 5 argomenti (HANDLE, dwReserved=0, nLow=1, nHigh=0, lpOverlapped=0) — ordine e conteggio corretti, stessa fragilità del puntatore OVERLAPPED.
-- Non verificato: la causa esatta dell'eccezione nativa non è stata confermabile senza una macchina Windows o Wine; l'ipotesi è documentata come tale.
+- The manual invocation `syscall.NewLazyDLL("kernel32.dll")` + `Proc.Call(h.Fd(), flags, 0, 1, 0, 0)` passes a literal `0` for the OVERLAPPED pointer: no typed structure, no guaranteed lifetime, undocumented layout. It is a fragile native call, not idiomatic compared to the typed APIs of `golang.org/x/sys/windows` (LockFileEx/UnlockFileEx with *Overlapped).
+- The exception (read at 0x10) coincides with the offset of the Offset field in an OVERLAPPED structure — consistent with LockFileEx dereferencing lpOverlapped even when passed as NULL.
+- The official signature (from x/sys, generated from the Windows headers): `LockFileEx(HANDLE hFile, DWORD dwFlags, DWORD dwReserved, DWORD nNumberOfBytesToLockLow, DWORD nNumberOfBytesToLockHigh, LPOVERLAPPED lpOverlapped)` and `UnlockFileEx(HANDLE hFile, DWORD dwReserved, DWORD nNumberOfBytesToUnlockLow, DWORD nNumberOfBytesToUnlockHigh, LPOVERLAPPED lpOverlapped)`.
+- UnlockFileEx: called with 5 arguments (HANDLE, dwReserved=0, nLow=1, nHigh=0, lpOverlapped=0) — correct order and count, same fragility of the OVERLAPPED pointer.
+- Not verified: the exact cause of the native exception could not be confirmed without a Windows machine or Wine; the hypothesis is documented as such.
 
-## Decisione (product owner, 2026-11-29)
+## Decision (product owner, 2026-11-29)
 
-La correzione e la validazione nativa Windows sono differite a un agente operante direttamente su una macchina Windows nativa. La componente Windows di AXI-005 AC02 è trasferita al task dedicato AXI-024 (obbligatorio prima della release). Non dichiarare PASS il test Windows fallito; il difetto resta documentato qui e in DECISIONS.md (D008).
+The fix and native Windows validation are deferred to an agent operating directly on a native Windows machine. The Windows component of AXI-005 AC02 is transferred to the dedicated task AXI-024 (mandatory before release). Do not declare the failed Windows test PASS; the defect remains documented here and in DECISIONS.md (D008).

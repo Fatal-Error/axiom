@@ -1,42 +1,42 @@
-# AXI-026 — Modalità Micro nativa nella CLI Go
+# AXI-026 — Native Micro mode in the Go CLI
 
-Codice: commit `a1ecf39` (branch `axiom/m6-micro`, base `d234e47`). Toolchain `go1.27.4 linux/amd64` (`.build/toolchain`), `GOTOOLCHAIN=local GOFLAGS=-mod=readonly`. Linux; la validazione nativa Windows è nel pacchetto unico di AXI-028.
+Code: commit `a1ecf39` (branch `axiom/m6-micro`, base `d234e47`). Toolchain `go1.27.4 linux/amd64` (`.build/toolchain`), `GOTOOLCHAIN=local GOFLAGS=-mod=readonly`. Linux; native Windows validation is in the single AXI-028 package.
 
-## Implementazione (riuso, nessuna riprogettazione)
+## Implementation (reuse, no redesign)
 
-- `internal/domain/micro.go`: `Fingerprint` (sha256 dei byte di `request.md` + JSON ordinato di `{policy, milestones, tasks}` con serializzazione identica a `json.dumps(sort_keys=True, ensure_ascii=False)` del tracker Lite), `LoadIn`, `CheckMicroDir` (`.axiom` symlink rifiutata), `MicroState`. `validate.go`: `ValidateIn`/`ValidateMicro`, `baseline.fingerprint_mismatch`. `ExecutionPolicy.InitialTask`/`ReleaseTask` diventano `*string` (il `null` di Lite fa round-trip); `Evidence.SHA256` opzionale.
-- `internal/store`: `Scope` e `WriteIn`/`UpdateIn` (stesso lock, CAS e validazione prima e dopo; in Micro l'evento è aggiunto a `events.jsonl` con sostituzione atomica `Replace` prima di `tasks.json`; file non regolari rifiutati, mai scritti attraverso symlink).
-- `internal/lifecycle`: scope variadico su tutte le transizioni (Macro invariata); `micro.go` con `NewMicro` (porta di `micro_new`), `Approve`, claim Micro su branch locale o worktree registrato, evidenze locali con SHA-256, controllo del gate.
-- `cmd/axiom`: `--micro` globale, `new`, `approve`; `validate` mostra l'impronta anche quando le scritture sono rifiutate; `status` con `micro` e `claim_id`; `claim` restituisce `claim_id`.
-- Template (`AGENTS.md`, protocollo; `CLAUDE.md` rimanda ad `AGENTS.md`) solo con `axiom --micro`; versione template 0.2.0, così `axiom init --apply` aggiorna le istruzioni gestite non personalizzate dei progetti esistenti. README e `docs/CLI-CONTRACTS.md` aggiornati.
+- `internal/domain/micro.go`: `Fingerprint` (sha256 of the bytes of `request.md` + sorted JSON of `{policy, milestones, tasks}` with serialization identical to `json.dumps(sort_keys=True, ensure_ascii=False)` of the Lite tracker), `LoadIn`, `CheckMicroDir` (symlinked `.axiom` rejected), `MicroState`. `validate.go`: `ValidateIn`/`ValidateMicro`, `baseline.fingerprint_mismatch`. `ExecutionPolicy.InitialTask`/`ReleaseTask` become `*string` (Lite's `null` round-trips); optional `Evidence.SHA256`.
+- `internal/store`: `Scope` and `WriteIn`/`UpdateIn` (same lock, CAS and validation before and after; in Micro the event is appended to `events.jsonl` with atomic `Replace` substitution before `tasks.json`; non-regular files rejected, never written through symlinks).
+- `internal/lifecycle`: variadic scope on all transitions (Macro unchanged); `micro.go` with `NewMicro` (port of `micro_new`), `Approve`, Micro claim on a local branch or registered worktree, local evidence with SHA-256, gate check.
+- `cmd/axiom`: global `--micro`, `new`, `approve`; `validate` shows the fingerprint even when writes are refused; `status` with `micro` and `claim_id`; `claim` returns `claim_id`.
+- Templates (`AGENTS.md`, protocol; `CLAUDE.md` refers to `AGENTS.md`) only with `axiom --micro`; template version 0.2.0, so `axiom init --apply` updates the managed, non-customized instructions of existing projects. README and `docs/CLI-CONTRACTS.md` updated.
 
-## AXI-026-AC01 — parità e concorrenza: PASS
+## AXI-026-AC01 — parity and concurrency: PASS
 
-| Garanzia (AXI-025-AC01/AC02) | Test |
+| Guarantee (AXI-025-AC01/AC02) | Test |
 |---|---|
-| bozza non eseguibile; `approve` con CAS, impronta ≥12 caratteri del piano mostrato, gate per milestone; eventi; Macro intatta | `TestMicroLifecycleAndMacroUntouched` |
-| piano o richiesta modificati → scritture rifiutate, impronta nuova visibile, nuova `approve` | `TestMicroPlanChangeNeedsNewApproval` |
-| `new` rifiutato con lavorazione attiva o claim vivi, CAS obsoleta, agenti della lavorazione precedente respinti | `TestMicroResetGuardsAndStaleAgents` |
-| stato malformato solo con `--cancel`; revisione monotona dopo perdita di `tasks.json`; evento malformato senza limite sicuro → rifiuto senza cancellare; file non regolare mai azzerato | `TestMicroBrokenOrLostStateIsRecoverable` |
-| symlink `events.jsonl`/`.gitignore`/`.axiom` mai attraversati | `TestMicroSymlinksAreNeverWrittenThrough` |
-| evidenze confinate in `.axiom/evidence/`, SHA-256 a review e done | `TestMicroEvidencePaths`, `TestMicroLifecycleAndMacroUntouched` |
-| regole evidenze Macro invariate | `TestMacroEvidenceRulesUnchanged` |
-| gate dipendente da tutti i micro-task; head del gate deve contenere ogni micro-task integrato | `TestMicroGateValidatesTheWholeWork` |
-| claim su worktree registrato / branch locale; Macro rifiuta ancora `--worktree` | `TestMicroClaimsInRegisteredWorktrees` |
-| **processi distinti in concorrenza**: 4 processi contendono lo stesso micro-task (un solo vincitore), 6 micro-task della stessa richiesta reclamati e poi inviati in parallelo da processi separati con ritentativi su exit 3; nessuna scrittura persa (revisione = iniziale + 12, 6 eventi claim e 6 submit) | `TestMicroConcurrentAgentProcesses` (5 esecuzioni ripetute: PASS) |
-| piano approvato da Lite (testo non ASCII, virgolette, tab, HTML) valido in Go con la stessa impronta | `TestLiteApprovedMicroPlanIsValidInGo` |
+| draft not executable; `approve` with CAS, fingerprint ≥12 characters of the shown plan, gate per milestone; events; Macro intact | `TestMicroLifecycleAndMacroUntouched` |
+| plan or request modified → writes refused, new fingerprint visible, new `approve` | `TestMicroPlanChangeNeedsNewApproval` |
+| `new` refused with active work or live claims, stale CAS, agents of the previous work rejected | `TestMicroResetGuardsAndStaleAgents` |
+| malformed state only with `--cancel`; monotonic revision after loss of `tasks.json`; malformed event without a safe boundary → refusal without deleting; non-regular file never truncated | `TestMicroBrokenOrLostStateIsRecoverable` |
+| `events.jsonl`/`.gitignore`/`.axiom` symlinks never traversed | `TestMicroSymlinksAreNeverWrittenThrough` |
+| evidence confined to `.axiom/evidence/`, SHA-256 at review and done | `TestMicroEvidencePaths`, `TestMicroLifecycleAndMacroUntouched` |
+| Macro evidence rules unchanged | `TestMacroEvidenceRulesUnchanged` |
+| gate depending on all micro-tasks; gate head must contain every integrated micro-task | `TestMicroGateValidatesTheWholeWork` |
+| claim on registered worktree / local branch; Macro still rejects `--worktree` | `TestMicroClaimsInRegisteredWorktrees` |
+| **distinct concurrent processes**: 4 processes contend for the same micro-task (a single winner), 6 micro-tasks of the same request claimed and then submitted in parallel by separate processes with retries on exit 3; no lost writes (revision = initial + 12, 6 claim and 6 submit events) | `TestMicroConcurrentAgentProcesses` (5 repeated runs: PASS) |
+| plan approved by Lite (non-ASCII text, quotes, tabs, HTML) valid in Go with the same fingerprint | `TestLiteApprovedMicroPlanIsValidInGo` |
 
-Comandi ed esiti (al commit `a1ecf39`):
+Commands and results (at commit `a1ecf39`):
 
 - `go vet ./...` → exit 0; `GOOS=windows go vet ./...` → exit 0.
-- `go test -race -count=1 ./...` → exit 0 (tutti i 9 pacchetti ok).
-- `go test -count=1 -run ConcurrentAgent ./cmd/axiom` ripetuto 5 volte → 5/5 ok.
+- `go test -race -count=1 ./...` → exit 0 (all 9 packages ok).
+- `go test -count=1 -run ConcurrentAgent ./cmd/axiom` repeated 5 times → 5/5 ok.
 - `python3 scripts/verify.py` → `2/2 PASS`.
 
-## AXI-026-AC02 — istruzioni solo CLI Go, ciclo senza Python: PASS
+## AXI-026-AC02 — Go CLI-only instructions, cycle without Python: PASS
 
-- `TestInstalledInstructionsUseOnlyTheGoCLI`: `AGENTS.md`, `CLAUDE.md`, protocollo e DoD generati non citano `tasks.py` né Python e descrivono `axiom --micro new|approve`, `--fingerprint`, `--worktree`. `TestAutonomySectionMatchesProtocol` resta verde (Autonomy identica al protocollo del repository; l'eccezione per gli agenti Micro è solo nella sezione Micro). `CLAUDE.md` (Claude Code) e `AGENTS.md` (Codex) portano le stesse regole.
-- `micro-cycle-no-python.sh` (in questa cartella), eseguito con `env -i HOME=$HOME PATH=<dir con solo axiom, git e utilità POSIX>` (lo script verifica che `python3` non sia nel PATH): `axiom init` su un progetto nuovo, `new`, piano, `validate` (impronta), `approve`, due agenti in due worktree che reclamano e inviano dalla propria cartella con `--root` verso il checkout principale, review, merge, `done`, gate DEEP. Esito:
+- `TestInstalledInstructionsUseOnlyTheGoCLI`: the generated `AGENTS.md`, `CLAUDE.md`, protocol and DoD do not mention `tasks.py` or Python and describe `axiom --micro new|approve`, `--fingerprint`, `--worktree`. `TestAutonomySectionMatchesProtocol` stays green (Autonomy identical to the repository protocol; the exception for Micro agents is only in the Micro section). `CLAUDE.md` (Claude Code) and `AGENTS.md` (Codex) carry the same rules.
+- `micro-cycle-no-python.sh` (in this folder), run with `env -i HOME=$HOME PATH=<dir with only axiom, git and POSIX utilities>` (the script checks that `python3` is not in the PATH): `axiom init` on a new project, `new`, plan, `validate` (fingerprint), `approve`, two agents in two worktrees that claim and submit from their own folder with `--root` pointing to the main checkout, review, merge, `done`, DEEP gate. Result:
 
 ```
 new Micro work (previous: none)
@@ -48,15 +48,15 @@ events: 13
 git status: 0 changes
 ```
 
-## Limitazioni
+## Limitations
 
-- Il collaudo E2E con il binario distribuito, i progetti esistenti e Windows nativo è AXI-028.
-- I test di interruzione a ogni mutazione del filesystem di Lite (iniezione di crash nel processo Python) non sono portati come tali: l'ordine delle scritture è lo stesso (eventi prima di `tasks.json`, `tasks.json` per ultimo in `new`) ed è coperto dai test di stato perso o malformato.
-- `.axiom/tasks.json` non ha backup `.bak` (lavorazione locale senza storia, come in Lite).
-- Il repository Axiom continua a governarsi con il tracker Lite fino al cutover (fuori ambito).
+- The E2E acceptance test with the distributed binary, existing projects and native Windows is AXI-028.
+- The interruption tests at every Lite filesystem mutation (crash injection into the Python process) are not ported as such: the write order is the same (events before `tasks.json`, `tasks.json` last in `new`) and is covered by the lost or malformed state tests.
+- `.axiom/tasks.json` has no `.bak` backup (local work without history, as in Lite).
+- The Axiom repository keeps governing itself with the Lite tracker until the cutover (out of scope).
 
-## Round 2 (review DEEP round 1: CHANGES_REQUESTED, rev 153)
+## Round 2 (DEEP review round 1: CHANGES_REQUESTED, rev 153)
 
-- **P1 corretto:** in Micro `submit` senza `--head` usava l'HEAD del checkout da cui si scrive (il principale, con `--root`), non il lavoro dell'agente nel worktree. Ora usa la punta del branch del claim (`refs/heads/<branch>`); in Macro resta `HEAD`. Protocollo installato e `docs/CLI-CONTRACTS.md` aggiornati. Regressione in `TestMicroClaimsInRegisteredWorktrees`: commit nel worktree, HEAD del principale spostato, submit senza `--head` → `head_sha` = punta del branch. Verificato che il test fallisce senza la correzione.
-- P3: follow-up in `docs/evidence/M6-MICRO/followups.md`, non corretti.
-- `go vet ./...` exit 0; `go test -race -count=1 ./...` exit 0 (tutti i pacchetti).
+- **P1 fixed:** in Micro, `submit` without `--head` used the HEAD of the checkout being written from (the main one, with `--root`), not the agent's work in the worktree. It now uses the tip of the claim's branch (`refs/heads/<branch>`); in Macro it stays `HEAD`. Installed protocol and `docs/CLI-CONTRACTS.md` updated. Regression in `TestMicroClaimsInRegisteredWorktrees`: commit in the worktree, main HEAD moved, submit without `--head` → `head_sha` = branch tip. Verified that the test fails without the fix.
+- P3: follow-ups in `docs/evidence/M6-MICRO/followups.md`, not fixed.
+- `go vet ./...` exit 0; `go test -race -count=1 ./...` exit 0 (all packages).

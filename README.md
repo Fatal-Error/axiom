@@ -4,7 +4,7 @@
 
 A lightweight, agent-agnostic governance toolkit for AI-assisted software development.
 
-![Version](https://img.shields.io/badge/version-0.2.0-blue)
+![Version](https://img.shields.io/badge/version-0.2.1-blue)
 ![Status](https://img.shields.io/badge/status-complete%20for%20internal%20use-brightgreen)
 ![Go](https://img.shields.io/badge/Go-single%20binary-00ADD8)
 ![Dependencies](https://img.shields.io/badge/runtime%20dependencies-Git%20only-brightgreen)
@@ -35,38 +35,39 @@ The goal: **make the development process persistent, explicit and independent of
 
 ## Quick start
 
-The full operating guide, in Italian, is [docs/GUIDA-OPERATIVA.md](docs/GUIDA-OPERATIVA.md). It covers installation, adoption, Macro, Micro, Claude Code and Codex, updates and known limitations.
+The full operating guide is [docs/OPERATING-GUIDE.md](docs/OPERATING-GUIDE.md). It covers installation, adoption, Macro, Micro, Claude Code and Codex, updates and known limitations.
 
 ### Requirements
 
-- Git
-- Linux or Windows, amd64 or arm64
+- To run: Git, on Linux or Windows (amd64 or arm64).
+- To build: a local Go 1.27.4 toolchain and Python 3.
+
+### Build the distribution
+
+There are no published releases: build the distribution from a clone of this repository. The build downloads nothing and is reproducible:
+
+```sh
+git clone https://github.com/Fatal-Error/axiom.git && cd axiom
+python3 scripts/dist.py --version 0.2.1 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.1
+```
+
+`dist/axiom-0.2.1/` contains the binaries, `SHA256SUMS`, `VERSION` and the two installers. On Windows, run the build with `py -3`, or copy the folder from a Linux build.
 
 ### Install
 
-From a distribution archive (`axiom-0.2.0.tar.gz` for Linux, `axiom-0.2.0.zip` for Windows), install per user, with no administrator rights:
+Install per user, with no administrator rights:
 
 ```sh
-tar -xzf axiom-0.2.0.tar.gz
-sh axiom-0.2.0/install.sh          # into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change
+sh dist/axiom-0.2.1/install.sh     # into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change
 axiom version
 ```
 
 ```powershell
-Expand-Archive axiom-0.2.0.zip -DestinationPath .
-powershell -ExecutionPolicy Bypass -File .\axiom-0.2.0\install.ps1 -AddToPath
+powershell -ExecutionPolicy Bypass -File .\dist\axiom-0.2.1\install.ps1 -AddToPath
 axiom version                      # in a new terminal
 ```
 
 The installers check each binary against `SHA256SUMS` and try it before replacing anything. They never overwrite a file that isn't Axiom. To uninstall, run `install.sh --uninstall` or `install.ps1 -Uninstall`.
-
-### Build from source
-
-Building needs a local Go 1.27.4 toolchain and Python 3. The build downloads nothing and is reproducible:
-
-```sh
-python3 scripts/dist.py --version 0.2.0 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.0
-```
 
 ### Initialize a project
 
@@ -218,7 +219,7 @@ Axiom is a workflow tool, not a security sandbox. Repository instructions guide 
 
 ## Project status
 
-**Axiom 0.2.0 is complete for internal use.** No further development is planned.
+**Axiom 0.2.1 is complete for internal use.** No further development is planned.
 
 The CLI, with Macro and Micro mode, init, import, verify, doctor, handoff and the installers, has been validated end to end:
 - on Linux, with the installed distribution binary, on new and existing projects, including concurrent microtasks from separate processes;
@@ -229,7 +230,7 @@ Known limitations:
 - Binaries aren't signed, so Windows Smart App Control may block them.
 - Not available: an interactive terminal interface, automatic updates or published releases, and plugins.
 
-All residual limitations are listed in the [operating guide](docs/GUIDA-OPERATIVA.md#8-limitazioni-residue).
+All residual limitations are listed in the [operating guide](docs/OPERATING-GUIDE.md#8-residual-limitations).
 
 This repository governs its own development with the earlier Python edition, Axiom Lite (`axiom.py`, `scripts/tasks.py`). Lite remains available but is superseded by the `axiom` CLI for projects.
 

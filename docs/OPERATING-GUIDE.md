@@ -1,0 +1,242 @@
+# Axiom 0.2.1 — Operating guide (internal use)
+
+Axiom keeps rules, backlog, task status and evidence inside the repository. Agents (Claude Code, Codex) work by following `AGENTS.md` and the `axiom` CLI. Only Git is required: no Go, no Python, no network.
+
+Two modes:
+- **Macro** governs the project backlog: versioned `tasks.json`, milestones, gates.
+- **Micro** handles a single request (an issue or a request of yours): plan in `.axiom/`, not versioned.
+
+## 1. Installation
+
+The `axiom-0.2.1` distribution contains:
+- the `linux-{amd64,arm64}/axiom` and `windows-{amd64,arm64}/axiom.exe` binaries;
+- `SHA256SUMS`, `VERSION`, `install.sh`, `install.ps1`.
+
+There are no published releases. Build the distribution from a clone of the repository (Go 1.27.4 toolchain and Python 3; nothing is downloaded and the build is reproducible):
+```sh
+python3 scripts/dist.py --version 0.2.1 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.1
+```
+The folder can be copied as is to other machines, or packed as `.tar.gz`/`.zip` with a `.sha256` to verify before extracting.
+
+**Linux** (per user, without root):
+```sh
+sh dist/axiom-0.2.1/install.sh       # installs into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change it
+axiom version                        # if "command not found": add the prefix to PATH
+```
+
+**Windows** (user PowerShell, not elevated):
+```powershell
+powershell -ExecutionPolicy Bypass -File .\dist\axiom-0.2.1\install.ps1 -AddToPath   # %LOCALAPPDATA%\Programs\Axiom
+# open a new terminal
+axiom version
+```
+
+The installer offers three guarantees:
+- it verifies the binary's hash against `SHA256SUMS` before writing;
+- before replacing the binary, it test-runs it;
+- it never overwrites a file that is not Axiom.
+
+Uninstall: `sh install.sh --uninstall` or `install.ps1 -Uninstall` (also removes the entry from the user PATH).
+
+## 2. Initializing a new project
+
+```sh
+mkdir app && cd app && git init -b main
+echo app > README.md && git add README.md && git commit -m init        # at least one commit is required
+axiom init --plan  --integration-branch main --adapters claude         # preview, writes nothing
+axiom init --apply --integration-branch main --adapters claude
+axiom validate && axiom doctor
+git add AGENTS.md CLAUDE.md .axiom docs tasks.json && git commit -m "adopt axiom"
+```
+
+`--adapters` accepts `claude`, `copilot` and `gemini`. Codex reads `AGENTS.md` directly.
+
+The generated files are of two kinds:
+- **managed by Axiom:** `AGENTS.md`, `CLAUDE.md`, `docs/DEVELOPMENT-PROTOCOL.md`, `docs/DEFINITION-OF-DONE.md`, `.axiom/config.toml`;
+- **created once, then owned by the project:** `tasks.json`, `docs/TASKS.md`, `DECISIONS.md`, `PROGRESS.md`, `HANDOFF.md`.
+
+Project checks (build and test):
+```sh
+axiom verify --approve      # you approve the commands of the detected profiles (local approval, not versioned)
+axiom verify                # PASS/FAIL/TIMEOUT/ERROR per command; NOT_RUN if not approved
+```
+
+Commands are customized with the `[[verify]]` tables in `.axiom/config.toml`; see `docs/CLI-CONTRACTS.md`, section "Verify".
+
+## 3. Adopting Axiom in an existing project
+
+Start from a clean working tree and use the same command, always with `--plan` first:
+```sh
+git status --short
+axiom init --plan --integration-branch main --adapters claude
+```
+
+Check the proposed actions:
+- `create`: the file will be created.
+- `keep-foreign` / `keep-customized`: an existing file of yours (for example `AGENTS.md` or `CLAUDE.md`) **is not touched**. The Axiom version goes into `.axiom/proposals/<file>` and you merge it by hand. Without the Micro rules in `AGENTS.md`, agents do not know about Micro mode.
+- `conflict`: there is a symlink or a directory in place of a file. In this case nothing is written.
+
+Then apply and verify:
+```sh
+axiom init --apply --integration-branch main --adapters claude
+axiom validate && axiom doctor
+```
+
+Commit the created and merged files with explicit staging. Application code is never touched. Every `--apply` that writes makes a backup in `.axiom/backup/<UTC>/`; a write error rolls everything back.
+
+**Axiom Lite projects** (with `scripts/tasks.py`):
+- `tasks.json` stays as it is, because the format is compatible;
+- from here on, use `axiom` instead of `python3 scripts/tasks.py`;
+- you can remove `scripts/tasks.py`;
+- merge into `AGENTS.md` the proposal `.axiom/proposals/AGENTS.md`, which uses only the CLI.
+
+**Memento/Lite state to migrate into a project without `tasks.json`:**
+```sh
+axiom import --format memento-v2 --from /path/to/old/tasks.json             # dry-run
+axiom import --format memento-v2 --from /path/to/old/tasks.json --apply
+```
+
+## 4. Macro use (project backlog)
+
+**Defining the work** (you, or an agent at your request):
+
+1. In `docs/TASKS.md` add a section for each task, with an anchor:
+   ```markdown
+   <a id="app-001"></a>
+   ### APP-001 — Title
+   Requirements and criteria.
+   ```
+2. Write a `plan.json` plan:
+   ```json
+   {"format": "axiom-plan", "version": 1, "requirements_sha256": "<sha256 of docs/TASKS.md>",
+    "milestones": [{"id": "M1", "gate": "APP-002"}],
+    "tasks": [{"id": "APP-001", "milestone": "M1", "title": "...", "priority": "P1", "dependencies": [],
+               "specification": "docs/TASKS.md#app-001", "deliverable": "...",
+               "acceptance_criteria": [{"id": "APP-001-AC01", "description": "..."}],
+               "execution_mode": "STANDARD", "mode_rationale": "...", "review_block": "M1-A"},
+              {"id": "APP-002", "milestone": "M1", "...": "DEEP gate that depends on APP-001"}]}
+   ```
+   - `execution_mode` is `FAST`, `STANDARD` or `DEEP`; the milestone gate is `DEEP`.
+   - `requirements_sha256` is the output of `sha256sum docs/TASKS.md` (on Windows `Get-FileHash`).
+3. Import the plan, first as a dry-run:
+   ```sh
+   axiom import --format plan --from plan.json
+   axiom import --format plan --from plan.json --apply --expect-revision N    # N = "revision" from axiom status
+   ```
+4. **Authorize** the milestone: add `"M1"` to `authorized_milestones` in `tasks.json`. It is your decision: record it in `docs/DECISIONS.md`.
+5. Run `axiom validate` and commit `docs/TASKS.md` and `tasks.json`.
+
+**Task cycle.** The agent runs it; it is here for reference:
+```sh
+axiom status | ready | brief APP-001
+git switch -c work/app-001
+axiom claim APP-001 --owner agent --branch work/app-001 --expect-revision N        # returns claim_id
+# ... work, commit, evidence in docs/evidence/ committed ...
+axiom submit APP-001 --claim C --head <sha> --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS --expect-revision N
+axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary "..." --head <sha> --expect-revision N   # reviewer ≠ owner; gate: --type deep
+git switch main && git merge --ff-only work/app-001
+axiom done APP-001 --integrated <sha of main> --expect-revision N
+git add tasks.json && git commit -m "tracker: APP-001 done"
+```
+
+Other commands:
+- `block` / `unblock`, `release`, `reopen`;
+- `doctor`: drift and prerequisite diagnostics;
+- `handoff`: read-only summary for resuming.
+
+Tracker rules:
+- every write requires `--expect-revision`;
+- `submit`, `block` and `release` also require `--claim`;
+- exit 3 (CONFLICT): re-read `status` and retry;
+- exit 5: an evidence, a review or a dependency is missing.
+
+## 5. Micro use (a single request)
+
+Each project has a single Micro work item, in `.axiom/`. It is ignored by Git and does not touch the Macro backlog.
+
+```sh
+axiom --micro new                     # draft; if a completed one exists: axiom --micro new --expect-revision N
+# the agent writes the request in .axiom/request.md and the microtasks (with a final DEEP gate that depends on all of them) in .axiom/tasks.json
+axiom --micro validate                # prints data.micro.fingerprint (F)
+# you read the plan and approve fingerprint F: without approval nothing is executable
+axiom --micro approve --by <you> --summary "plan ok" --fingerprint F --expect-revision N
+axiom --micro status                  # resumes after a closed session
+```
+
+- **Approval.** It authorizes all microtasks. If you change the plan or the request after approval, every write is refused until a new `approve`.
+- **Execution.** The same commands as Macro are used, prefixed by `--micro`.
+- **Parallel agents.** Independent microtasks can proceed together, each agent in its own worktree:
+  ```sh
+  git worktree add -b micro/mt-001 ../wt-mt-001 main
+  axiom --micro claim MT-001 --owner agent-1 --worktree ../wt-mt-001 --root <main checkout> --expect-revision N
+  ```
+  Locks, CAS and exclusive claims guarantee a single winner per task and no lost writes.
+- **Submit and evidence.** `submit` without `--head` uses the tip of the claim's branch. Uncommitted evidence is allowed only under `.axiom/evidence/` of the main checkout and is verified by SHA-256.
+- **Closing.** The gate's `done` requires all integrated microtasks to be in the validated head.
+- **New request.** `axiom --micro new --expect-revision N`; if there is open work, add `--cancel "reason"`.
+
+## 6. Use with Claude Code and Codex
+
+Claude Code reads `CLAUDE.md`, which imports `AGENTS.md`; Codex reads `AGENTS.md`. Authorization is in the tracker, so the agent does not ask for it between tasks or after an interruption.
+
+Typical prompts:
+- **Macro.** "Read AGENTS.md and the protocol. Work the ready tasks of the authorized milestones as the Autonomy section says: implement, record the evidence, have the independent review done when required, integrate, close and continue until nothing ready remains."
+- **Micro.** "Micro mode for this request: <text or issue key>. Prepare the plan in .axiom/ and show me the fingerprint to approve." Then: "I approve the plan with fingerprint F. Proceed."
+
+**Independent review.**
+- *Claude Code* starts a fresh-context sub-agent on its own.
+- *Codex*: if it cannot start a separate reviewer, it blocks the task. Then open a new session (Codex or Claude Code) with the prompt "Independent review of <ID>: `axiom brief <ID>`, verify at `<head>`, record the outcome with `axiom review`". The reviewer must have a name different from the owner.
+
+**Multiple agents in Micro.** Open one session per worktree, each on a different microtask. Only one acts as coordinator and closes the gate.
+
+**Changing agent or session.** Restart from `axiom status`, `axiom brief` and `docs/HANDOFF.md`.
+
+## 7. Updating existing installations and projects
+
+There is no automatic update command (M5 not implemented). Updating is done by hand.
+
+1. **Binary.** Extract the new distribution and rerun `install.sh` or `install.ps1` with the same prefix. The installer safely replaces only a binary that identifies itself as Axiom. Check with `axiom version`. A binary so old that it lacks `version` is not recognized: remove it by hand.
+2. **Projects.** In each project run `axiom init --plan`:
+   - `update` updates the managed files you have not modified, with a backup;
+   - `keep-customized` leaves customized files and puts the new version in `.axiom/proposals/`;
+   - `tasks.json`, `TASKS.md` and the other project files are never rewritten.
+
+   Then run `axiom init --apply && axiom validate` and commit the changed files.
+3. **Lite projects.** See §3.
+4. **`verify` approvals.** If a profile's commands change, the approval lapses: rerun `axiom verify --approve`.
+
+## 8. Residual limitations
+
+They are known and documented, but will not be worked on.
+
+**Platforms**
+- **macOS** is not natively validated (no machine available) and is not included in the distribution.
+- **Windows** is natively validated at commit `bb7cec5` (`176378e` after the history rewrite, see `docs/evidence/HISTORY-REWRITE-20261210.tsv`); 0.2.1 differs from it only in the `axiom handoff` section titles, translated into English. The outcome is PARTIAL, accepted: the only SKIP is the POSIX test `TestDetectReadsNoContentAndRunsNoCode`.
+  - The binary is not signed: Smart App Control may block it.
+  - Tests with symlinks require Developer Mode.
+- **Robustness on Windows**
+  - If an antivirus keeps a newly created file open, `init` may report an error even though the file was written; the journal remains truthful.
+  - On the first creation of the lock file, a second concurrent process may receive exit 1 instead of 3.
+  - Every lock error is reported as "another writer holds the lock".
+
+**Features**
+- Not available: interactive interface (M4), automatic update and published releases (M5), plugins.
+- Axiom neither starts nor orchestrates agents: the instructions in the repository guide them.
+- It is not a security sandbox: an agent with filesystem access can ignore the rules.
+- **Macro authorization:** done by editing `authorized_milestones` by hand; there is no dedicated command.
+
+**Micro**
+- An agent in a worktree must use `--root <main checkout>`, otherwise it sees "no Micro work".
+- The claim's `--worktree` records the path exactly as it was written.
+- The message for a missing `--expect-revision` suggests `axiom status` instead of `axiom --micro status`.
+
+**`verify`**
+- The approval binds the commands, not the code they execute.
+- On Windows, `.cmd`/`.bat` files go through `cmd.exe`.
+- Orphan processes may escape termination.
+
+**Other**
+- **Gatling:** the cutover (AXI-017, M3) has not been executed and is outside this release.
+- **Axiom repository:** the Git history contains personal data and must be sanitized before any push (`docs/evidence/PRIVACY-HISTORY.md`).
+
+References: `docs/CLI-CONTRACTS.md` (full contracts and exit codes) and the `docs/DEVELOPMENT-PROTOCOL.md` generated in the project.

@@ -1,53 +1,53 @@
-# AXI-005 — Persistenza atomica e lock — evidenza
+# AXI-005 — Atomic persistence and lock — evidence
 
-Data: 2026-11-29 · Branch: axiom/m1-core · Base: 0bdf289 (AXI-004)
+Date: 2026-11-29 · Branch: axiom/m1-core · Base: 0bdf289 (AXI-004)
 
-## Comandi eseguiti e esito
+## Commands run and results
 
-| Comando | Esito |
+| Command | Result |
 |---|---|
 | `go build ./...` + `go vet ./...` (GOTOOLCHAIN=local GOFLAGS=-mod=readonly) | exit 0 |
-| `go test -race ./...` | PASS domain + store (race detector attivo, Linux x86_64) |
+| `go test -race ./...` | PASS domain + store (race detector active, Linux x86_64) |
 | `go test -count=2 ./...` | PASS |
-| `GOOS=windows go build ./...` / `GOOS=darwin go build ./...` | exit 0 (cross-compilation solo; nessun run nativo) |
+| `GOOS=windows go build ./...` / `GOOS=darwin go build ./...` | exit 0 (cross-compilation only; no native run) |
 
-## Test di concorrenza e recovery (internal/store/lock_test.go)
+## Concurrency and recovery tests (internal/store/lock_test.go)
 
-- Multiprocesso reale: 6 worker child process, lock non-bloccante — 1 successo + 5 lock-contention, file finale valid JSON, nessun .tmp residuo, backup valido. Mutua esclusione dimostrata; i writer serializzano.
-- CAS: stale expect-revision respinto ("revision is 2, expected 1").
-- Primary checkout: worktree rifiuta AcquireLock ("primary checkout" required).
-- Symlink alias: lock via path symlinkato funziona; secondo writer sullo stesso common dir rifiutato.
-- Backup/recovery: tasks.json.bak creato prima del replace; file principale corrotto → Load fallisce con errore chiaro, backup intatto; ripristino da backup → valida.
+- Real multi-process: 6 worker child processes, non-blocking lock — 1 success + 5 lock-contention, final file valid JSON, no leftover .tmp, valid backup. Mutual exclusion demonstrated; writers serialize.
+- CAS: stale expect-revision rejected ("revision is 2, expected 1").
+- Primary checkout: worktree refuses AcquireLock ("primary checkout" required).
+- Symlink alias: lock via a symlinked path works; second writer on the same common dir refused.
+- Backup/recovery: tasks.json.bak created before the replace; corrupted main file → Load fails with a clear error, backup intact; restore from backup → valid.
 
-## R13 (recovery documentata)
+## R13 (documented recovery)
 
-Prima di ogni replace atomico, il file corrente è copiato in `tasks.json.bak`. Se il processo muore tra temp-write e rename, tasks.json resta invariato (rename atomico); se il processo muore durante la scrittura del backup, lo save abortisce senza toccare tasks.json. Ripristino manuale: `cp tasks.json.bak tasks.json` (documentato in docs/evidence/AXI-005/persistence-evidence.md e da riportare in HANDOFF).
+Before each atomic replace, the current file is copied to `tasks.json.bak`. If the process dies between temp-write and rename, tasks.json stays unchanged (atomic rename); if the process dies while writing the backup, the save aborts without touching tasks.json. Manual restore: `cp tasks.json.bak tasks.json` (documented in docs/evidence/AXI-005/persistence-evidence.md and to be reported in HANDOFF).
 
-## R1/R15 (lock Windows) — NON VERIFICATO nativo
+## R1/R15 (Windows lock) — NOT VERIFIED natively
 
-Lock POSIX testato (flock, non-bloccante). Lock Windows: kernel32 `LockFileEx`/`UnlockFileEx` via stdlib `syscall.NewLazyDLL` (zero dipendenze esterne; handle Win32 raw da `os.File.Fd()`, flags FAIL_IMMEDIATELY|EXCLUSIVE_LOCK=3) ma **non eseguito su Windows nativo** — cross-compilation solo. Rimanere esplicitamente aperti; AXI-009 deve riportare la prova Windows reale o dichiarare il gap.
+POSIX lock tested (flock, non-blocking). Windows lock: kernel32 `LockFileEx`/`UnlockFileEx` via stdlib `syscall.NewLazyDLL` (zero external dependencies; raw Win32 handle from `os.File.Fd()`, flags FAIL_IMMEDIATELY|EXCLUSIVE_LOCK=3) but **not run on native Windows** — cross-compilation only. They remain explicitly open; AXI-009 must report the real Windows proof or declare the gap.
 
 ### Rev 32 (round 3, sartre/lorentz-subagent)
 
-Findings corretti: gitOut sanitizza l'ambiente del child (GIT_* rimossi) — worktree refusal non aggirabile via GIT_DIR leak (test dedicato); syncDir platform-split (unix fsync dir, windows no-op documentato — os.File.Sync su directory handle fallisce su Windows); backup scritto atomicamente (temp+fsync+rename); crash hook package-level var (TestCrashAfterTempWrite) invece di env var; doc R1/R15 aggiornato a kernel32.
+Findings fixed: gitOut sanitizes the child environment (GIT_* removed) — worktree refusal cannot be bypassed via a GIT_DIR leak (dedicated test); syncDir platform-split (unix fsync dir, windows documented no-op — os.File.Sync on a directory handle fails on Windows); backup written atomically (temp+fsync+rename); package-level crash hook var (TestCrashAfterTempWrite) instead of an env var; R1/R15 doc updated to kernel32.
 
-Test: `go test -race -count=2 ./...` PASS; GOOS=windows go build OK (cross-compilation solo — AC02 resta aperta).
+Tests: `go test -race -count=2 ./...` PASS; GOOS=windows go build OK (cross-compilation only — AC02 remains open).
 
-## Limitazioni e blocker
+## Limitations and blockers
 
-- Linux x86_64 solo per i test runtime; Windows/macOS nativi non verificati (R1/R15).
-- Nessun comando di scrittura Go ancora esposto in CLI: la store è coperta da test unitari/integrazione; l'uso operativo resta al bootstrap Python fino a cutover (AXI-009).
+- Linux x86_64 only for runtime tests; native Windows/macOS not verified (R1/R15).
+- No Go write command exposed in the CLI yet: the store is covered by unit/integration tests; operational use remains with the Python bootstrap until cutover (AXI-009).
 
-## Rework post CHANGES_REQUESTED (sartre-subagent — superseded by Rev 32; storico)
+## Rework after CHANGES_REQUESTED (sartre-subagent — superseded by Rev 32; historical)
 
-Findings corretti: Windows lock riscritto via kernel32 LockFileEx/UnlockFileEx (handle raw Win32, flags FAIL_IMMEDIATELY|EXCLUSIVE_LOCK=3; msvcrt.Locking rimosso — costanti errate e fd sbagliato); test crash mid-save reale (hook package-level TestCrashAfterTempWrite → exit 3, tasks.json invariato, backup intatto); fsync directory post-rename e post-backup; chmod verificato; backup con mode originale + fsync; Release error propagato in Write; gitOut cattura stderr; multi-process test asserisce revision finale == 1 + successi.
+Findings fixed: Windows lock rewritten via kernel32 LockFileEx/UnlockFileEx (raw Win32 handle, flags FAIL_IMMEDIATELY|EXCLUSIVE_LOCK=3; msvcrt.Locking removed — wrong constants and wrong fd); real mid-save crash test (package-level hook TestCrashAfterTempWrite → exit 3, tasks.json unchanged, backup intact); directory fsync post-rename and post-backup; chmod verified; backup with original mode + fsync; Release error propagated in Write; gitOut captures stderr; multi-process test asserts final revision == 1 + successes.
 
-Test: `go test -race -count=2 ./...` PASS; GOOS=windows go build OK (cross-compilation solo). AC02 resta NOT_RUN/FAIL: nessuna prova Windows nativa disponibile in questo ambiente — R1/R15 restano aperte, non trasformate in PASS.
+Tests: `go test -race -count=2 ./...` PASS; GOOS=windows go build OK (cross-compilation only). AC02 remains NOT_RUN/FAIL: no native Windows proof available in this environment — R1/R15 remain open, not turned into PASS.
 
-### Rev 26 (secondo round sartre-subagent — superseded by Rev 32; storico)
+### Rev 26 (second sartre-subagent round — superseded by Rev 32; historical)
 
-Findings corretti: unlockFileEx chiamata con 5 argomenti (HANDLE, dwReserved, nLow, nHigh, lpOverlapped); seed byte ripristinato per file lock vuoto; syncDir propaga errori di Sync/Close (fsync dir post-backup e post-rename verificati); backup mode enforced via chmod post-write; crash hook documentato come test-only (TestCrashAfterTempWrite, mai settarsi fuori dai test; lascia tmp orfane ignorate da Load). Test: `go test -race -count=2 ./...` PASS; GOOS=windows go build OK (cross-compilation solo — AC02 resta aperta).
+Findings fixed: unlockFileEx called with 5 arguments (HANDLE, dwReserved, nLow, nHigh, lpOverlapped); seed byte restored for an empty lock file; syncDir propagates Sync/Close errors (dir fsync post-backup and post-rename verified); backup mode enforced via chmod post-write; crash hook documented as test-only (TestCrashAfterTempWrite, never set outside tests; leaves orphan tmp files ignored by Load). Tests: `go test -race -count=2 ./...` PASS; GOOS=windows go build OK (cross-compilation only — AC02 remains open).
 
-### Note di revisione (raman-subagent, round 4)
+### Review notes (raman-subagent, round 4)
 
 sanitizedEnv strips all `GIT_*` variables (broader than repo-discovery overrides): security trade-off — an operator relying on GIT_CONFIG_GLOBAL/GIT_CONFIG_PARAMETERS would see lock acquisition fail with "cannot resolve git directories". Defensible and documented; keep as-is.

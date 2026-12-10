@@ -1,54 +1,54 @@
-# M3-IMPORT — finding e tentativi di AXI-014
+# M3-IMPORT — AXI-014 findings and attempts
 
 ## Round 1 (deep-reviewer-m3-import-1, 578b164): CHANGES_REQUESTED
 
-- P2 bloccanti F1 e F2.
-- P2 F3, F4, F5.
-- P3 vari.
+- Blocking P2s F1 and F2.
+- P2s F3, F4, F5.
+- Various P3s.
 
-Tutti corretti a 1bd08e2, tranne i P3 registrati come follow-up in docs/evidence/AXI-014/import-evidence.md.
+All fixed at 1bd08e2, except the P3s recorded as follow-ups in docs/evidence/AXI-014/import-evidence.md.
 
 ## Round 2 (deep-reviewer-m3-import-2, 1bd08e2): CHANGES_REQUESTED
 
-F1–F5 risultano risolti.
+F1–F5 are resolved.
 
-- **N1 — P2 bloccante, introdotto dalla correzione del round 1.**
-  - Problema: `cmd/axiom/main.go` (`cmdImport`) legge `--expect-revision` solo con `--apply`. In dry-run il flag è ignorato, anche se non numerico. docs/CLI-CONTRACTS.md e l'evidenza dichiarano invece che un `--expect-revision` non corrente è rifiutato anche in dry-run. La libreria (`ImportPlan`) lo fa, il comando no.
-  - Rischio sui dati: nessuno, perché `--apply` ricontrolla sotto CAS.
-  - Correzione pronta, non applicata: leggere `--expect-revision` ogni volta che è presente (exit 2 se non numerico), passarlo anche in dry-run, e aggiungere un controllo CLI nel trial.
-- N2 — P3: il controllo della revisione dell'envelope nel trial gira solo sul percorso con collisione, dove `revision == current_revision`, quindi non distingue i due casi. Va fatto su un dry-run senza collisioni.
-- N3 — P3: quattro mutanti sopravvivono ai test, anche se la logica, verificata a mano, regge:
-  - `notPreserved` dopo una decodifica strict riuscita;
-  - `checkText` nel percorso del piano;
-  - il ricontrollo di `planChecks` sotto lock;
-  - una tolleranza estesa a ogni errore prima della scrittura.
+- **N1 — P2 blocking, introduced by the round 1 fix.**
+  - Problem: `cmd/axiom/main.go` (`cmdImport`) reads `--expect-revision` only with `--apply`. In dry-run the flag is ignored, even if non-numeric. docs/CLI-CONTRACTS.md and the evidence instead state that a non-current `--expect-revision` is rejected in dry-run too. The library (`ImportPlan`) does it, the command does not.
+  - Data risk: none, because `--apply` rechecks under CAS.
+  - Fix ready, not applied: read `--expect-revision` whenever it is present (exit 2 if non-numeric), pass it in dry-run too, and add a CLI check in the trial.
+- N2 — P3: the envelope revision check in the trial runs only on the collision path, where `revision == current_revision`, so it does not distinguish the two cases. It should be done on a dry-run without collisions.
+- N3 — P3: four mutants survive the tests, even though the logic, verified by hand, holds:
+  - `notPreserved` after a successful strict decode;
+  - `checkText` in the plan path;
+  - the recheck of `planChecks` under the lock;
+  - a tolerance extended to every error before the write.
 - N4 — P3:
-  - `GAT-0001` è accettato (3 cifre più suffisso `1`), con `number()` e `TaskRefs` incoerenti;
-  - una milestone dichiarata senza task viene scritta con `task_count` 0;
-  - in un conflitto `memento-v2`, `current_revision` resta 0 anche se `tasks.json` esiste.
+  - `GAT-0001` is accepted (3 digits plus suffix `1`), with `number()` and `TaskRefs` inconsistent;
+  - a milestone declared without tasks is written with `task_count` 0;
+  - in a `memento-v2` conflict, `current_revision` stays 0 even if `tasks.json` exists.
 
-## Esito
+## Result
 
-Il task è BLOCCATO secondo la regola D007 (sezione Autonomy): la correzione ha introdotto un nuovo finding bloccante, quindi non c'è progresso concreto. I finding bloccanti sono scesi da 2 a 1, ma la regola vale comunque.
+The task is BLOCKED under rule D007 (Autonomy section): the fix introduced a new blocking finding, so there is no concrete progress. The blocking findings went down from 2 to 1, but the rule applies anyway.
 
-Per sbloccare serve la decisione del proprietario: continuare le riparazioni con un round 3 (applicare la correzione di N1 e i P3 economici N2 e N4, poi una nuova review DEEP), oppure un'altra indicazione. Il branch `axiom/m3-import` (1bd08e2 e successivi) non è integrato.
+Unblocking requires the owner's decision: continue the repairs with a round 3 (apply the N1 fix and the cheap P3s N2 and N4, then a new DEEP review), or some other direction. The branch `axiom/m3-import` (1bd08e2 and later) is not integrated.
 
-## Round 3 (autorizzato dal proprietario, 2026-12-09)
+## Round 3 (authorized by the owner, 2026-12-09)
 
-- N1 corretto.
-- Il rischio di concorrenza tra `init --apply` e `import --apply` è stato verificato reale e trattato come bloccante su richiesta del proprietario; è corretto con la creazione esclusiva. I dettagli sono in docs/evidence/AXI-014/import-evidence.md, sezione Round 3.
-- Restano follow-up P3: N3, N4, i P3 del round 1 e le finestre sui passi `update` di `init` (I4, senza perdita grazie al backup).
+- N1 fixed.
+- The concurrency risk between `init --apply` and `import --apply` was verified as real and treated as blocking at the owner's request; it is fixed with exclusive creation. Details are in docs/evidence/AXI-014/import-evidence.md, section Round 3.
+- Remaining P3 follow-ups: N3, N4, the round 1 P3s and the windows on `init`'s `update` steps (I4, without loss thanks to the backup).
 
 ## Round 3 (deep-reviewer-m3-import-3, 6cc9a94): APPROVED
 
-Nessun P0, P1 o P2 bloccante. Follow-up P3 (D007):
-- **R3-1:** l'esclusività lato store non ha un test deterministico. Il mutante `store.Create` con rename sopravvive, perché la finestra è di microsecondi. Serve un test che crei `tasks.json` tra il controllo e la pubblicazione.
-- **R3-2:** `PublishNew` restituisce errore se la rimozione del temporaneo fallisce dopo un link riuscito, cosa plausibile su Windows con antivirus. Nessuna perdita di dati, ma un esito riportato in modo errato (import "non applicato", journal di `init` "rolled-back"). Una rimozione fallita andrebbe trattata come successo.
-- **R3-3:** il rollback di `init` rimuove un file creato senza verificare che sia ancora il suo (scenario: un import di piano concorrente dopo il link). Problema preesistente e molto improbabile. Va confrontato l'hash prima di rimuovere.
-- **R3-4:** sui filesystem senza hard link (FAT, exFAT, alcuni SMB/FUSE) `init --apply` e la migrazione ora falliscono in modo esplicito. È una regressione di usabilità, non una perdita di dati; è documentata.
+No blocking P0, P1 or P2. P3 follow-ups (D007):
+- **R3-1:** store-side exclusivity has no deterministic test. The `store.Create` mutant with rename survives, because the window is microseconds. A test is needed that creates `tasks.json` between the check and the publication.
+- **R3-2:** `PublishNew` returns an error if removing the temporary file fails after a successful link, which is plausible on Windows with antivirus. No data loss, but a wrongly reported result (import "not applied", `init` journal "rolled-back"). A failed removal should be treated as success.
+- **R3-3:** `init`'s rollback removes a created file without checking that it is still its own (scenario: a concurrent plan import after the link). Preexisting and very unlikely problem. The hash should be compared before removing.
+- **R3-4:** on filesystems without hard links (FAT, exFAT, some SMB/FUSE) `init --apply` and the migration now fail explicitly. It is a usability regression, not data loss; it is documented.
 - **R3-5:**
-  - l'help di `--expect-revision` è da aggiornare;
-  - `--expect-revision ""` è trattato come assente;
-  - import-evidence.md cita come "già validati in AXI-024" gli store, ma il percorso `os.Link` non è stato validato in nativo.
-- **R3-6:** la regex `TaskRefs` estesa fa comparire `SHA-256`, `ISO-8601` e simili tra le menzioni del brief.
-- **I4:** "senza perdita" è un'affermazione leggermente eccessiva. Una scrittura tra la lettura per il backup e il rename di un passo `update` va persa; la finestra è di microsecondi e riguarda solo i documenti gestiti.
+  - the help of `--expect-revision` needs updating;
+  - `--expect-revision ""` is treated as absent;
+  - import-evidence.md cites the stores as "already validated in AXI-024", but the `os.Link` path was not validated natively.
+- **R3-6:** the extended `TaskRefs` regex makes `SHA-256`, `ISO-8601` and similar appear among the brief's mentions.
+- **I4:** "without loss" is a slightly excessive claim. A write between the read for the backup and the rename of an `update` step is lost; the window is microseconds and concerns only the managed documents.

@@ -1,21 +1,21 @@
-# Axiom — Architettura tecnica v0.1
+# Axiom — Technical architecture v0.1
 
-Go stabile da verificare e fissare in AXI-002. Cobra per CLI, Bubble Tea/Huh/Lip Gloss per TUI dopo MVP; dipendenze minime, versioni bloccate. Nessuna scelta di licenza senza proprietario. Un eseguibile con template incorporati; installer separati.
+Stable Go to be verified and pinned in AXI-002. Cobra for the CLI, Bubble Tea/Huh/Lip Gloss for the TUI after the MVP; minimal dependencies, locked versions. No license choice without the owner. One executable with embedded templates; separate installers.
 
-## Moduli proposti
-`cmd/axiom`, `internal/domain` (stati, DAG, policy), `internal/store` (JSON, lock, CAS, atomic replace), `internal/git` (argv, SHA, branch), `internal/cli` (output/exit codes), `internal/project` (detection, config, manifest, template), `internal/importer`, `internal/verify`, `internal/tui`, `templates`, `schemas`, `tests/fixtures`. Core privo di I/O implicito e UI; dipendenze verso interfacce. Nessun servizio residente.
+## Proposed modules
+`cmd/axiom`, `internal/domain` (states, DAG, policy), `internal/store` (JSON, lock, CAS, atomic replace), `internal/git` (argv, SHA, branch), `internal/cli` (output/exit codes), `internal/project` (detection, config, manifest, template), `internal/importer`, `internal/verify`, `internal/tui`, `templates`, `schemas`, `tests/fixtures`. Core free of implicit I/O and UI; dependencies point to interfaces. No resident service.
 
-## Contratti di persistenza
-Repository Git, `tasks.json` autorevole, singolo checkout di coordinamento. Worktree secondari non sono writer; lock in git-common-dir non basta a unificare copie del JSON. Lock kernel Windows/POSIX, CAS obbligatorio per mutazioni automatizzate, fencing del claim, lettura dopo lock, validazione prima e dopo, scrittura temp nello stesso filesystem, flush e sostituzione atomica, recovery documentata. Non promettere garanzie su filesystem di rete non testati. Baseline requisiti SHA-256; normalizzazione line endings dichiarata (bootstrap usa byte esatti e .gitattributes). Schema e migrazioni versionati; conservare storico. Nessun reset silenzioso.
+## Persistence contracts
+Git repository, authoritative `tasks.json`, single coordination checkout. Secondary worktrees are not writers; a lock in git-common-dir is not enough to unify copies of the JSON. Windows/POSIX kernel locks, CAS mandatory for automated mutations, claim fencing, read after lock, validation before and after, temp write on the same filesystem, flush and atomic replace, documented recovery. Do not promise guarantees on untested network filesystems. SHA-256 requirements baseline; declared line-ending normalization (bootstrap uses exact bytes and .gitattributes). Versioned schema and migrations; preserve history. No silent reset.
 
-## Git e review
-Validare branch reale, commit base/head, ancestry e branch di integrazione configurato. Evidenze PASS per SHA esatto, artifact relativo confinato, tracciato nel commit e verificabile; nuovi commit invalidano approvazioni e prove pertinenti. Rework transitivo nello stesso blocco; gate DEEP richiede tutte le attività della milestone DONE. Review cumulativa su range esatto; registrare sessione e reviewer distinto. Nessun merge implicito dalla CLI. Test con repo temporanei, niente credenziali reali. Non confondere verifica di metadati con verità della review.
+## Git and review
+Validate the real branch, base/head commits, ancestry and configured integration branch. PASS evidence for the exact SHA, confined relative artifact, tracked in the commit and verifiable; new commits invalidate the relevant approvals and proofs. Transitive rework within the same block; DEEP gate requires all activities of the milestone DONE. Cumulative review on the exact range; record the session and a distinct reviewer. No implicit merge from the CLI. Tests with temporary repos, no real credentials. Do not confuse metadata verification with the truth of the review.
 
-## Init e upgrade
-Plan/apply con manifest dei file generati, hash e versione template; distinguere file gestiti, personalizzati e estranei. Validazione path e symlink, backup, rollback o recovery espliciti. Nessun override di AGENTS.md senza consenso. Config locale e segreti fuori Git; niente segreti nei template. Verifiche con argv e timeout, ambiente minimo e autorizzazione dei profili; cancellazione process tree da testare.
+## Init and upgrade
+Plan/apply with a manifest of generated files, hash and template version; distinguish managed, customized and foreign files. Path and symlink validation, backup, explicit rollback or recovery. No override of AGENTS.md without consent. Local config and secrets outside Git; no secrets in templates. Checks with argv and timeout, minimal environment and profile authorization; process tree cancellation to be tested.
 
-## Interfacce
-JSON versionato, stdout per dati e stderr per diagnostica, exit code documentati; nessun parsing di testo umano richiesto. TUI usa lo stesso core; nessun prompt in headless. Integrazione orchestratori via processo locale, lock e CAS; non promettere scheduling distribuito.
+## Interfaces
+Versioned JSON, stdout for data and stderr for diagnostics, documented exit codes; no parsing of human-readable text required. The TUI uses the same core; no prompts in headless mode. Orchestrator integration via local process, lock and CAS; do not promise distributed scheduling.
 
-## Migrazione
-Il riferimento Python allegato è materiale di audit, non distribuzione del prodotto. Bootstrap adattato in scripts; note e test in docs/BOOTSTRAP.md. M0 congela matrice parità; M1 Go e migrazione di prova; M3 adozione Gatling su copia. Non modificare Memento live.
+## Migration
+The attached Python reference is audit material, not product distribution. Bootstrap adapted in scripts; notes and tests in docs/BOOTSTRAP.md. M0 freezes the parity matrix; M1 Go and trial migration; M3 Gatling adoption on a copy. Do not modify live Memento.

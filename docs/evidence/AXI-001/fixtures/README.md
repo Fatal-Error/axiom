@@ -1,21 +1,21 @@
-# AXI-001 — Fixture sintetiche (lock, evidenza obsoleta, review)
+# AXI-001 — Synthetic fixtures (lock, stale evidence, review)
 
-Ogni fixture è un caso sintetico riproducibile su repo temporaneo con `scripts/tasks.py` del bootstrap. Nessun dato reale, nessun segreto.
+Each fixture is a reproducible synthetic case on a temporary repo with the bootstrap's `scripts/tasks.py`. No real data, no secrets.
 
 ## 1. Lock contention (`lock-contention-case.sh`)
 
-Due processi concorrenti si contendono il flock sul file di lock del repo temporaneo; il secondo deve essere rifiutato (il fixture non scrive tasks.json, sonda direttamente il flock).
+Two concurrent processes contend for the flock on the temporary repo's lock file; the second must be refused (the fixture does not write tasks.json, it probes the flock directly).
 
-Repro: `sh fixtures/lock-contention-case.sh` (POSIX; Windows non testato — vedi R1/R15).
+Repro: `sh fixtures/lock-contention-case.sh` (POSIX; Windows untested — see R1/R15).
 
-## 2. Evidenza obsoleta (`stale-evidence-case.json`)
+## 2. Stale evidence (`stale-evidence-case.json`)
 
-Snippet di tasks.json con evidence `head_sha` diverso da `task.head_sha`: reference conta l'evidence in `covered()` (bug), bootstrap la ignora (scripts/tasks.py L122-123). Verifica: `python3 -c "..."` su un repo temporaneo con evidence stale → validate deve rifiutare DONE senza PASS sul head corrente.
+tasks.json snippet with evidence `head_sha` different from `task.head_sha`: reference counts the evidence in `covered()` (bug), bootstrap ignores it (scripts/tasks.py L122-123). Check: `python3 -c "..."` on a temporary repo with stale evidence → validate must reject DONE without PASS on the current head.
 
-## 3. Invalidazione review su rework (`review-invalidation-case.md`)
+## 3. Review invalidation on rework (`review-invalidation-case.md`)
 
-Sequenza: claim AXI-001 → submit → claim AXI-002 (provvisorio same-block) → submit AXI-002 → review APPROVED AXI-002 → review CHANGES_REQUESTED AXI-001 → AXI-002 review deve essere cleared (invalidate_dependents). Verifica: `python3 scripts/tasks.py brief AXI-002` dopo il rework mostra `review=null`.
+Sequence: claim AXI-001 → submit → claim AXI-002 (provisional same-block) → submit AXI-002 → review APPROVED AXI-002 → review CHANGES_REQUESTED AXI-001 → AXI-002 review must be cleared (invalidate_dependents). Check: `python3 scripts/tasks.py brief AXI-002` after the rework shows `review=null`.
 
-## Limitazioni
+## Limitations
 
-Fixture non eseguono test automatici nel bootstrap (verify.py non discovers evidence scripts); sono artefatti di audit riproducibili a mano. I test automatici esistenti: `scripts/test_tasks.py` (block lifecycle, rework/CAS, rejected-dependency invalidation).
+The fixtures are not run as automated tests in the bootstrap (verify.py does not discover evidence scripts); they are audit artifacts reproducible by hand. Existing automated tests: `scripts/test_tasks.py` (block lifecycle, rework/CAS, rejected-dependency invalidation).

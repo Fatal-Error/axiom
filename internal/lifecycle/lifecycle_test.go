@@ -24,13 +24,13 @@ func newLifecycleRepo(t *testing.T) string {
 	spec := `# fixture spec
 <a id="axi-001"></a>
 ### AXI-001 — task one
-**Modalità:** STANDARD · **Blocco:** M1-CORE
-**Dipendenze:** Nessuna
+**Mode:** STANDARD · **Block:** M1-CORE
+**Dependencies:** None
 
 <a id="axi-002"></a>
 ### AXI-002 — task two
-**Modalità:** STANDARD · **Blocco:** M1-CORE
-**Dipendenze:** AXI-001
+**Mode:** STANDARD · **Block:** M1-CORE
+**Dependencies:** AXI-001
 `
 	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o755); err != nil {
 		t.Fatal(err)

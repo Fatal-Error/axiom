@@ -1,132 +1,132 @@
-# AXI-014 — Import backlog e Memento — evidenza
+# AXI-014 — Backlog and Memento import — evidence
 
-Branch `axiom/m3-import`, base 8f5cfc7 (main con il gate M2 DONE, rev 113). Linux x86_64, Go 1.27.4 locale (`GOTOOLCHAIN=local`, `GOFLAGS=-mod=readonly`), Python 3. Contratto: docs/CLI-CONTRACTS.md, sezione "Import".
+Branch `axiom/m3-import`, base 8f5cfc7 (main with the M2 gate DONE, rev 113). Linux x86_64, local Go 1.27.4 (`GOTOOLCHAIN=local`, `GOFLAGS=-mod=readonly`), Python 3. Contract: docs/CLI-CONTRACTS.md, section "Import".
 
-## Modifiche
+## Changes
 
-- `internal/importer`, nuovo, con il comando `axiom import` in `cmd/axiom/main.go`. Due operazioni separate:
-  - `plan` aggiunge nuovi task come TODO;
-  - `memento-v2` migra lo stato completo in un progetto senza `tasks.json`.
+- `internal/importer`, new, with the `axiom import` command in `cmd/axiom/main.go`. Two separate operations:
+  - `plan` adds new tasks as TODO;
+  - `memento-v2` migrates the complete state into a project without `tasks.json`.
   
-  Entrambe sono dry-run di default e scrivono solo con `--apply`.
+  Both are dry-run by default and write only with `--apply`.
 - `internal/store`:
-  - `Create` scrive un tracker solo se manca, sotto lock e dopo la validazione;
-  - `Update` è `Write` con una tolleranza esplicita sugli errori dello stato precedente, usata solo per la baseline che il piano dichiara;
-  - `Write` resta invariato (delega a `Update` senza tolleranze).
+  - `Create` writes a tracker only if it is missing, under lock and after validation;
+  - `Update` is `Write` with an explicit tolerance for errors of the previous state, used only for the baseline that the plan declares;
+  - `Write` stays unchanged (delegates to `Update` without tolerances).
 - `internal/domain`:
-  - `Decode` è `Load` su byte già letti;
-  - gli ID diventano `PREFISSO-NNN[SUFFISSO]` come nel tracker Lite (prima solo `AXI-NNN`, che rendeva impossibile validare in Go i backlog Gatling e Memento);
-  - `number()` legge le cifre iniziali (`GAT-009W` → 9), con tie-break deterministico sull'ID nell'ordinamento di `ready`.
+  - `Decode` is `Load` on already-read bytes;
+  - IDs become `PREFIX-NNN[SUFFIX]` as in the Lite tracker (previously only `AXI-NNN`, which made it impossible to validate the Gatling and Memento backlogs in Go);
+  - `number()` reads the leading digits (`GAT-009W` → 9), with a deterministic tie-break on the ID in the `ready` ordering.
 
-## AC01 — ID, dipendenze, evidenze e history conservati o errore esplicito
+## AC01 — IDs, dependencies, evidence and history preserved or explicit error
 
-Test unitari in `internal/importer/importer_test.go`, con la fixture sintetica `testdata/memento-v2.json` e `SPEC.md` (prefisso SYN, revisione 42). La fixture contiene:
-- un DONE con evidenza, review e `previous_attempts` (review CHANGES_REQUESTED ed evidenza FAIL del tentativo precedente);
-- un BLOCKED con blocker e `continue_with`;
-- un IN_PROGRESS con claim;
-- un gate DEEP con ID suffissato (`SYN-003B`);
-- nessun `integration_branch`, come in Memento.
+Unit tests in `internal/importer/importer_test.go`, with the synthetic fixture `testdata/memento-v2.json` and `SPEC.md` (prefix SYN, revision 42). The fixture contains:
+- a DONE with evidence, review and `previous_attempts` (CHANGES_REQUESTED review and FAIL evidence from the previous attempt);
+- a BLOCKED with blocker and `continue_with`;
+- an IN_PROGRESS with claim;
+- a DEEP gate with a suffixed ID (`SYN-003B`);
+- no `integration_branch`, as in Memento.
 
-| Test | Prova |
+| Test | Proof |
 |---|---|
-| `TestImportStateDryRunThenApplyPreservesEverything` | Il dry-run non scrive e conta i valori preservati. Apply: il confronto completo sorgente ↔ scritto non trova differenze (equivalenze ammesse: assente = null = vuoto). Revisione 42 e storia conservate. Il risultato è valido. |
-| `TestImportStateNeverOverwrites` | `tasks.json` esistente: conflitto sia in dry-run sia in apply, file intatto byte per byte. |
-| `TestImportStateRefusesLossAndAmbiguity` | Ogni caso è un errore esplicito e nessun `tasks.json` viene scritto. Il campo sconosciuto annidato (il percorso `/tasks/0/evidence/0/integrated_sha` è nominato) e quello di primo livello sono gli unici casi di possibile perdita. Gli altri casi: branch d'integrazione mancante o contraddittorio, `schema_version` 1, record DONE legacy (`legacy.record_rejected`), dipendenza inesistente (`dependency.unknown`). |
-| `TestImportPlanAddsTodoTasksOnly` | Dry-run senza scritture. Revisione non corrente rifiutata. Apply: due nuovi TODO puliti, milestone M2 e gate aggiunti, task esistenti identici, `tasks.json.bak` uguale allo stato precedente. Lo stesso piano di nuovo dà collisioni (ID, milestone, gate) e nessuna scrittura. |
-| `TestImportPlanRefusals` | Ogni caso è un errore esplicito con `tasks.json` intatto: ID esistente (conflitto), campo di stato nel piano, baseline errata, dipendenza inesistente, ancora mancante, ID duplicato, formato o versione diversi. |
-| `TestIDPatternAnyPrefixAndNumber` (domain) | ID accettati e rifiutati; `number()` con suffisso. |
+| `TestImportStateDryRunThenApplyPreservesEverything` | The dry-run does not write and counts the preserved values. Apply: the full source ↔ written comparison finds no differences (allowed equivalences: absent = null = empty). Revision 42 and history preserved. The result is valid. |
+| `TestImportStateNeverOverwrites` | Existing `tasks.json`: conflict both in dry-run and in apply, file intact byte for byte. |
+| `TestImportStateRefusesLossAndAmbiguity` | Each case is an explicit error and no `tasks.json` is written. The nested unknown field (the path `/tasks/0/evidence/0/integrated_sha` is named) and the top-level one are the only possible-loss cases. The other cases: missing or contradictory integration branch, `schema_version` 1, legacy DONE record (`legacy.record_rejected`), nonexistent dependency (`dependency.unknown`). |
+| `TestImportPlanAddsTodoTasksOnly` | Dry-run without writes. Non-current revision refused. Apply: two new clean TODOs, milestone M2 and gate added, existing tasks identical, `tasks.json.bak` equal to the previous state. The same plan again gives collisions (ID, milestone, gate) and no write. |
+| `TestImportPlanRefusals` | Each case is an explicit error with `tasks.json` intact: existing ID (conflict), state field in the plan, wrong baseline, nonexistent dependency, missing anchor, duplicate ID, different format or version. |
+| `TestIDPatternAnyPrefixAndNumber` (domain) | Accepted and refused IDs; `number()` with suffix. |
 
-Mutazione di controllo: con `previous_attempts` azzerati prima della scrittura, `TestImportStateDryRunThenApplyPreservesEverything` fallisce indicando `/tasks/0/previous_attempts`. Il codice è stato poi ripristinato.
+Control mutation: with `previous_attempts` cleared before the write, `TestImportStateDryRunThenApplyPreservesEverything` fails pointing to `/tasks/0/previous_attempts`. The code was then restored.
 
-## AC02 — nessun overwrite automatico; prova con fixture sintetica v2 e backlog Gatling
+## AC02 — no automatic overwrite; proof with synthetic v2 fixture and Gatling backlog
 
-- Nessun overwrite: la migrazione rifiuta un `tasks.json` esistente (exit 3); il piano rifiuta ID, milestone e gate già presenti (exit 3) e scrive sotto CAS con backup.
-- Fixture sintetica v2: i test sopra.
-- `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json`: **18/18 PASS**. Le sorgenti sono state solo lette, con SHA-256 verificato invariato alla fine.
-  - Gatling (96c7632, `tasks.json` sha256 `753ce982…dea5d`, 49 task) clonato in una directory temporanea, con `tasks.json` spostato fuori.
-  - Il dry-run riporta 49 task e non scrive nulla.
-  - L'apply ha exit 0. Ogni valore e l'ordine dei task sono conservati, la revisione resta 1 e GAT-001 resta BLOCKED con il suo blocker.
-  - Il tracker Lite e `axiom validate`, `status` e `ready` accettano il risultato.
-  - Una seconda apply dà exit 3 con il file invariato. Un piano che riaggiunge GAT-001 dà exit 3 senza scritture.
-  - Unica normalizzazione: `blocker.continue_with: null` viene scritto come campo assente.
-- Memento live (`tasks.json` sha256 `7c9eb4d8…412c`, copiato) è **rifiutato esplicitamente** (exit 2) e non scrive nulla.
-  - I task MEM-001..004 sono record legacy: DONE senza `execution_mode`, review ed evidenze incomplete e un campo `integrated_sha` dentro le evidenze, che lo schema Axiom non ha.
-  - L'errore elenca i percorsi, 48 in totale.
-  - Migrare Memento richiede una conversione esplicita di quei record, non prevista dal criterio ("o errore esplicito").
+- No overwrite: the migration refuses an existing `tasks.json` (exit 3); the plan refuses IDs, milestones and gates already present (exit 3) and writes under CAS with backup.
+- Synthetic v2 fixture: the tests above.
+- `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json`: **18/18 PASS**. The sources were only read, with SHA-256 verified unchanged at the end.
+  - Gatling (96c7632, `tasks.json` sha256 `753ce982…dea5d`, 49 tasks) cloned into a temporary directory, with `tasks.json` moved out.
+  - The dry-run reports 49 tasks and writes nothing.
+  - The apply has exit 0. Every value and the task order are preserved, the revision stays 1 and GAT-001 stays BLOCKED with its blocker.
+  - The Lite tracker and `axiom validate`, `status` and `ready` accept the result.
+  - A second apply gives exit 3 with the file unchanged. A plan that re-adds GAT-001 gives exit 3 without writes.
+  - Only normalization: `blocker.continue_with: null` is written as an absent field.
+- Live Memento (`tasks.json` sha256 `7c9eb4d8…412c`, copied) is **explicitly refused** (exit 2) and writes nothing.
+  - Tasks MEM-001..004 are legacy records: DONE without `execution_mode`, incomplete reviews and evidence, and an `integrated_sha` field inside the evidence, which the Axiom schema does not have.
+  - The error lists the paths, 48 in total.
+  - Migrating Memento requires an explicit conversion of those records, not provided for by the criterion ("or explicit error").
 
-## Suite eseguita
+## Suite run
 
-| Comando | Esito |
+| Command | Result |
 |---|---|
-| `gofmt -l cmd internal templates` | nessun file |
+| `gofmt -l cmd internal templates` | no files |
 | `go vet ./...` | exit 0 |
 | `go test -race -count=1 ./...` | exit 0 (domain, importer, lifecycle, project, store, templates) |
 | `python3 scripts/verify.py` | 2/2 PASS |
 | `python3 tests/test_dist.py` / `tests/test_init_gate.py` | OK / OK |
 | `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json` | 18/18 PASS |
-| `python3 tests/parity.py --ref <HEAD>` | exit 0, nessuna deviazione inattesa |
+| `python3 tests/parity.py --ref <HEAD>` | exit 0, no unexpected deviation |
 
-## Limitazioni e follow-up
+## Limitations and follow-ups
 
-- Normalizzazione della migrazione: assente, `null` e lista o oggetto vuoti sono equivalenti. Un `null` della sorgente può quindi essere scritto come campo assente (`continue_with`, `previous_attempts`).
-- Il tracker Lite di Gatling (`scripts/tasks.py`, `number()`) va in errore su `GAT-009W` (`int("009W")`) quando ordina i task pronti. Il problema è nel repository Gatling, che non va modificato: è da segnalare al proprietario per AXI-017. Il Go lo gestisce.
-- Il Lite di Axiom (`scripts/tasks.py`) non ha l'import: il comando è solo nella CLI Go.
-- Nessuna prova nativa Windows/macOS dell'import (codice senza dipendenze di piattaforma oltre a lock e store, già validati in AXI-024).
+- Migration normalization: absent, `null` and empty list or object are equivalent. A source `null` can therefore be written as an absent field (`continue_with`, `previous_attempts`).
+- Gatling's Lite tracker (`scripts/tasks.py`, `number()`) errors on `GAT-009W` (`int("009W")`) when sorting ready tasks. The problem is in the Gatling repository, which must not be modified: to be reported to the owner for AXI-017. The Go engine handles it.
+- Axiom's Lite (`scripts/tasks.py`) has no import: the command is only in the Go CLI.
+- No native Windows/macOS proof of the import (code without platform dependencies beyond lock and store, already validated in AXI-024).
 
-## Round 2 — correzioni della review DEEP round 1 (deep-reviewer-m3-import-1, CHANGES_REQUESTED su 578b164)
+## Round 2 — fixes from DEEP review round 1 (deep-reviewer-m3-import-1, CHANGES_REQUESTED on 578b164)
 
-| Finding | Correzione | Test |
+| Finding | Fix | Test |
 |---|---|---|
-| F1 P2 bloccante: UTF-8 non valido e surrogati spaiati diventavano U+FFFD in silenzio | `checkText`: entrambe le operazioni rifiutano le sorgenti che il decoder altererebbe | `TestImportStateRefusesTextTheDecoderWouldAlter`: rifiutati UTF-8 non valido, surrogato alto o basso isolato e alto seguito da un altro escape; accettati coppia valida, backslash con escape e U+FFFD letterale |
-| F2 P2 bloccante: task del piano in una milestone non dichiarata o vuota | `planChecks` rifiuta la milestone se non è nel tracker né nel piano, e le milestone senza ID | `TestImportPlanMilestoneRules` |
-| F3 P2: task aggiunti a milestone chiuse o autorizzate senza segnalazione | Una milestone con gate DONE è rifiutata; il report elenca `in_authorized_milestones` | `TestImportPlanMilestoneRules` (`planChecks` con gate DONE; report) |
-| F4 P2: `revision` dell'envelope = revisione futura | L'envelope usa `current_revision`, la base CAS; `revision` resta nel report | `TestImportPlanMilestoneRules`; trial: envelope = revisione corrente |
-| F5 P2: `tests/parity.py` vacuo a questo head | Vedi sotto | — |
+| F1 P2 blocking: invalid UTF-8 and unpaired surrogates silently became U+FFFD | `checkText`: both operations refuse sources that the decoder would alter | `TestImportStateRefusesTextTheDecoderWouldAlter`: refused invalid UTF-8, isolated high or low surrogate and high followed by another escape; accepted valid pair, escaped backslash and literal U+FFFD |
+| F2 P2 blocking: plan task in an undeclared or empty milestone | `planChecks` refuses the milestone if it is neither in the tracker nor in the plan, and milestones without IDs | `TestImportPlanMilestoneRules` |
+| F3 P2: tasks added to closed or authorized milestones without notice | A milestone with a DONE gate is refused; the report lists `in_authorized_milestones` | `TestImportPlanMilestoneRules` (`planChecks` with DONE gate; report) |
+| F4 P2: envelope `revision` = future revision | The envelope uses `current_revision`, the CAS base; `revision` stays in the report | `TestImportPlanMilestoneRules`; trial: envelope = current revision |
+| F5 P2: `tests/parity.py` vacuous at this head | See below | — |
 
-P3 corretti:
-- **Trailing data:** `}` e `]` sono ora rifiutati da `domain.Decode` e dall'importer (`dec.Token() == io.EOF`). Test: `TestDecodeRejectsTrailingData` e il trailing nella migrazione.
-- **`store.Create`:** test diretto `TestCreateNeverReplacesAndWritesOnlyValidState`, che copre un file esistente, un symlink pendente, uno stato non valido e la creazione.
-- **`--expect-revision` in dry-run:** ora è verificato.
-- **Cambio di baseline:** è riportato (`baseline_resync`).
-- **Report sui rifiuti:** la documentazione è corretta.
+P3 fixed:
+- **Trailing data:** `}` and `]` are now refused by `domain.Decode` and by the importer (`dec.Token() == io.EOF`). Tests: `TestDecodeRejectsTrailingData` and the trailing case in the migration.
+- **`store.Create`:** direct test `TestCreateNeverReplacesAndWritesOnlyValidState`, which covers an existing file, a dangling symlink, an invalid state and the creation.
+- **`--expect-revision` in dry-run:** now verified.
+- **Baseline change:** it is reported (`baseline_resync`).
+- **Report on refusals:** the documentation is correct.
 
-Mutazioni di controllo, con codice ripristinato dopo ciascuna: senza `checkText`, senza il controllo della milestone dichiarata, senza il controllo della milestone chiusa e senza il controllo del trailing data, i test di `internal/importer` falliscono in tutti e 4 i casi.
+Control mutations, with code restored after each one: without `checkText`, without the declared-milestone check, without the closed-milestone check and without the trailing-data check, the `internal/importer` tests fail in all 4 cases.
 
-**F5 — parità.** Lo scenario di `tests/parity.py` usa AXI-024 e AXI-009, entrambi DONE a questo head: ogni passo fallisce in entrambi i motori. "exit 0, nessuna deviazione" non prova quindi la parità delle transizioni per questo task.
-- Il reviewer ha confrontato a parte i binari c63233a e 578b164 sul tracker reale: `validate`, `status`, `ready` e `brief` per tutti i 25 task danno output identico.
-- Il dominio cambia solo nel pattern degli ID, in `number()` e nel tie-break, e i test di dominio passano.
-- Aggiornare lo scenario di `parity.py` (task non DONE di una fixture) è un follow-up.
+**F5 — parity.** The `tests/parity.py` scenario uses AXI-024 and AXI-009, both DONE at this head: every step fails in both engines. "exit 0, no deviation" therefore does not prove transition parity for this task.
+- The reviewer separately compared the binaries c63233a and 578b164 on the real tracker: `validate`, `status`, `ready` and `brief` for all 25 tasks give identical output.
+- The domain changes only in the ID pattern, in `number()` and in the tie-break, and the domain tests pass.
+- Updating the `parity.py` scenario (non-DONE tasks from a fixture) is a follow-up.
 
-Follow-up P3 aperti:
-- `taskRefRe` è senza prefisso, come nel Lite generico (Gatling): `GAT-014` o `SHA-256` contano come menzioni del numero in `brief`. Il Lite di Axiom (`scripts/tasks.py`) usa solo AXI.
-- `number()` del Lite di Axiom e di Gatling va in errore su un ID con suffisso tra i task pronti.
-- Una chiave duplicata nella sorgente vale per l'ultima occorrenza, come in Python.
-- `store.Create` controlla e poi rinomina, senza creazione esclusiva, e `axiom init` scrive `tasks.json` senza il lock del tracker. Un `init --apply` concorrente con `import --apply` può sostituire il file (l'altro resta in `.bak` solo se presente).
+Open P3 follow-ups:
+- `taskRefRe` has no prefix, as in the generic Lite (Gatling): `GAT-014` or `SHA-256` count as mentions of the number in `brief`. Axiom's Lite (`scripts/tasks.py`) uses only AXI.
+- `number()` in Axiom's and Gatling's Lite errors on a suffixed ID among the ready tasks.
+- A duplicate key in the source takes the last occurrence, as in Python.
+- `store.Create` checks and then renames, without exclusive creation, and `axiom init` writes `tasks.json` without the tracker lock. A concurrent `init --apply` with `import --apply` can replace the file (the other one remains in `.bak` only if present).
 
-Suite del round 2: gofmt pulito, `go vet` exit 0, `go test -race -count=1 ./...` exit 0 (domain, importer, lifecycle, project, store, templates), `verify.py` 2/2 PASS, `test_dist.py` OK, `test_init_gate.py` OK, `import_trial.py --gatling ../gatling --memento ../memento/tasks.json` **19/19 PASS** (aggiunto il controllo sulla revisione dell'envelope).
+Round 2 suite: gofmt clean, `go vet` exit 0, `go test -race -count=1 ./...` exit 0 (domain, importer, lifecycle, project, store, templates), `verify.py` 2/2 PASS, `test_dist.py` OK, `test_init_gate.py` OK, `import_trial.py --gatling ../gatling --memento ../memento/tasks.json` **19/19 PASS** (added the check on the envelope revision).
 
-## Round 3 — autorizzato dal proprietario (2026-12-09) dopo il blocco D007
+## Round 3 — authorized by the owner (2026-12-09) after the D007 block
 
-Correzioni:
-- **N1 (P2 bloccante del round 2).** `cmdImport` legge `--expect-revision` ogni volta che è presente: non numerico → exit 2; non corrente → exit 3, anche in dry-run. `plan --apply` lo richiede; `memento-v2` lo rifiuta. Implementazione, contratto (docs/CLI-CONTRACTS.md) ed evidenza ora coincidono.
-  - Test di regressione: `cmd/axiom/import_test.go`, `TestImportExpectRevisionCheckedInDryRun`. Esegue il CLI in-process e controlla, per ogni caso, exit code e `tasks.json` invariato: revisione non corrente in dry-run e in apply, valore non numerico in dry-run e in apply, apply senza CAS, `memento-v2` con `--expect-revision`.
-  - Sul dry-run riuscito verifica che l'envelope porti la revisione corrente (42) e il report quella futura (43); questo copre anche il P3 N2.
-  - Sul CLI del round 2 il test fallisce (`[--expect-revision 41]: exit 0, want 3`), con la correzione passa.
-- **Concorrenza tra `init --apply` e `import --apply`: finding bloccante (richiesta del proprietario), corretto.**
-  - Causa: il passo `create` di `init` scriveva con un rename, che sostituisce qualsiasi file comparso dopo il piano. `store.Create` controllava l'esistenza e poi rinominava.
-  - Riprodotto prima della correzione:
-    - `TestApplyNeverReplacesAFileCreatedAfterThePlan` (internal/project): `init` sostituiva un `tasks.json`, un `AGENTS.md` e un `docs/PROGRESS.md` comparsi dopo il piano.
-    - `TestInitAndImportRaceNeverLoseTheTracker` (internal/importer, 40 round di `ApplyInit` e `ImportState` concorrenti): "both init and import report writing tasks.json" già al round 0, in 3 esecuzioni su 3. L'import riportava `applied` mentre il tracker migrato poteva essere sostituito da un template vuoto.
-  - Correzione: `store.PublishNew` pubblica un file temporaneo con un hard link, che è atomico ed esclusivo e fallisce con `fs.ErrExist` senza sostituire. La usano `store.Create` (con `saveAtomic(..., exclusive)`) e ogni passo `create` di `init` (`createFile`). Un file comparso dopo il piano fa fallire l'apply, che annulla solo le proprie scritture.
-  - Dopo la correzione entrambi i test passano, anche con `-race` e con `-count=10` (400 corse concorrenti).
-  - Limite: servono hard link (POSIX, NTFS); su altri filesystem la creazione è rifiutata con errore, senza sostituire nulla. Su Windows nativo non è verificato.
-  - Restano aperte le finestre sui passi `update` di `init` (file gestito modificato tra piano e apply): l'originale letto subito prima viene comunque salvato nel backup, quindi senza perdita (I4).
+Fixes:
+- **N1 (blocking P2 from round 2).** `cmdImport` reads `--expect-revision` whenever it is present: non-numeric → exit 2; non-current → exit 3, even in dry-run. `plan --apply` requires it; `memento-v2` refuses it. Implementation, contract (docs/CLI-CONTRACTS.md) and evidence now match.
+  - Regression test: `cmd/axiom/import_test.go`, `TestImportExpectRevisionCheckedInDryRun`. It runs the CLI in-process and checks, for each case, exit code and `tasks.json` unchanged: non-current revision in dry-run and in apply, non-numeric value in dry-run and in apply, apply without CAS, `memento-v2` with `--expect-revision`.
+  - On the successful dry-run it verifies that the envelope carries the current revision (42) and the report the future one (43); this also covers P3 N2.
+  - On the round 2 CLI the test fails (`[--expect-revision 41]: exit 0, want 3`), with the fix it passes.
+- **Concurrency between `init --apply` and `import --apply`: blocking finding (owner's request), fixed.**
+  - Cause: the `create` step of `init` wrote with a rename, which replaces any file that appeared after the plan. `store.Create` checked existence and then renamed.
+  - Reproduced before the fix:
+    - `TestApplyNeverReplacesAFileCreatedAfterThePlan` (internal/project): `init` replaced a `tasks.json`, an `AGENTS.md` and a `docs/PROGRESS.md` that appeared after the plan.
+    - `TestInitAndImportRaceNeverLoseTheTracker` (internal/importer, 40 rounds of concurrent `ApplyInit` and `ImportState`): "both init and import report writing tasks.json" already at round 0, in 3 runs out of 3. The import reported `applied` while the migrated tracker could be replaced by an empty template.
+  - Fix: `store.PublishNew` publishes a temporary file with a hard link, which is atomic and exclusive and fails with `fs.ErrExist` without replacing. It is used by `store.Create` (with `saveAtomic(..., exclusive)`) and by every `create` step of `init` (`createFile`). A file that appeared after the plan makes the apply fail, which undoes only its own writes.
+  - After the fix both tests pass, also with `-race` and with `-count=10` (400 concurrent runs).
+  - Limit: hard links are required (POSIX, NTFS); on other filesystems creation is refused with an error, without replacing anything. Not verified on native Windows.
+  - The windows on the `update` steps of `init` remain open (managed file modified between plan and apply): the original read right before is still saved in the backup, so no loss (I4).
 
-P3 lasciati come follow-up (D007), elencati in docs/evidence/M3-IMPORT/followups.md:
-- N3: mutanti sopravvissuti;
-- N4: `GAT-0001`, milestone dichiarata vuota, `current_revision` in un conflitto `memento-v2`;
-- i P3 del round 1.
+P3 left as follow-ups (D007), listed in docs/evidence/M3-IMPORT/followups.md:
+- N3: surviving mutants;
+- N4: `GAT-0001`, declared empty milestone, `current_revision` in a `memento-v2` conflict;
+- the round 1 P3s.
 
-Dati personali nella storia Git: inventario in docs/evidence/PRIVACY-HISTORY.md (nessuna riscrittura, per decisione del proprietario).
+Personal data in the Git history: inventory in docs/evidence/PRIVACY-HISTORY.md (no rewriting, by owner decision).
 
-Validazioni native: Windows e macOS dell'import **non eseguite**. Restano non verificate e non sono dichiarate superate.
+Native validations: Windows and macOS of the import **not run**. They remain unverified and are not declared passed.

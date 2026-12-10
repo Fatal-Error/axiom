@@ -1,14 +1,14 @@
-# M6-GATE — follow-up non bloccanti (review DEEP AXI-028, round 1)
+# M6-GATE — non-blocking follow-ups (DEEP review AXI-028, round 1)
 
-P3 non corretti (decisione del proprietario: niente P3 opzionali).
+P3s not fixed (owner decision: no optional P3s).
 
-1. `e2e/e2e_test.go`: il ritentativo su exit 3 riconosce anche testi che contengono "lock" diversi dal lock occupato (limitato a 300 tentativi: fallisce, non passa); `revision()` non usata; due rifiuti attesi verificano l'exit diverso da 0 senza il motivo; errore di `OpenFile` ignorato.
-2. `docs/AXI-028-linux-evidence.md` nel pacchetto è la bozza precedente agli ultimi due paragrafi di `linux-e2e.md` (prova del runner e rimando ad AC02).
-3. `linux-e2e.md` §4: in `go test -race ./...` il pacchetto `e2e` è compilato ma saltato (variabili non impostate); l'esecuzione reale è al §3.
-4. Ereditati dal pacchetto AXI-017: i binari di test contengono il percorso locale del GOROOT; i manifest nativi riportano `"task": "AXI-024"`.
+1. `e2e/e2e_test.go`: the retry on exit 3 also recognizes texts containing "lock" other than the busy lock (limited to 300 attempts: it fails, it does not pass); `revision()` unused; two expected refusals check an exit other than 0 without the reason; `OpenFile` error ignored.
+2. `docs/AXI-028-linux-evidence.md` in the package is the draft preceding the last two paragraphs of `linux-e2e.md` (runner dry run and reference to AC02).
+3. `linux-e2e.md` §4: in `go test -race ./...` the `e2e` package is compiled but skipped (variables not set); the real run is in §3.
+4. Inherited from the AXI-017 package: the test binaries contain the local GOROOT path; the native manifests report `"task": "AXI-024"`.
 
-## Review DEEP round 2 (APPROVED, head `61c4b26`, evidenza Windows)
+## DEEP review round 2 (APPROVED, head `61c4b26`, Windows evidence)
 
-5. `docs/evidence/AXI-012/windows-20261209/` (commit 73a5de1, precedente ad AXI-028) contiene ancora il nome utente Windows non oscurato: già inventariato in `docs/evidence/PRIVACY-HISTORY.md`, da trattare con la bonifica della storia prima del push.
-6. `tests/native_package.py`: `"task": "AXI-024"` è fisso, quindi `report.json` e i manifest del pacchetto AXI-028 riportano quell'etichetta (solo estetico; l'output originale del runner è preservato).
-7. Lo zip di evidenza originale (non oscurato) resta non tracciato nella radice del repository e non è ignorato: lo staging esplicito lo protegge; conviene spostarlo fuori dal repository.
+5. `docs/evidence/AXI-012/windows-20261209/` (commit 73a5de1, preceding AXI-028) still contains the unredacted Windows user name: already inventoried in `docs/evidence/PRIVACY-HISTORY.md`, to be handled with the history cleanup before the push.
+6. `tests/native_package.py`: `"task": "AXI-024"` is hard-coded, so `report.json` and the manifests of the AXI-028 package report that label (cosmetic only; the original runner output is preserved).
+7. The original (unredacted) evidence zip stays untracked in the repository root and is not ignored: explicit staging protects it; it is better to move it out of the repository.

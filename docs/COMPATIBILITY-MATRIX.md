@@ -1,73 +1,73 @@
-# Axiom — Matrice di parità del tracker (AXI-001)
+# Axiom — Tracker parity matrix (AXI-001)
 
-Reference: `reference/memento/tasks.py` (snapshot originale, non modificato) vs `scripts/tasks.py` (bootstrap Axiom).
-Linee riferite a `scripts/tasks.py`; equivalente reference in parentesi.
-Nota: il bootstrap è transitorio (vedi `docs/BOOTSTRAP.md`); la parità con il motore Go è verificata da `tests/parity.py` (AXI-009, deviazioni esplicite in docs/evidence/AXI-009/gate-evidence.md).
+Reference: `reference/memento/tasks.py` (original snapshot, unmodified) vs `scripts/tasks.py` (Axiom bootstrap).
+Lines refer to `scripts/tasks.py`; reference equivalent in parentheses.
+Note: the bootstrap is transitional (see `docs/BOOTSTRAP.md`); parity with the Go engine is verified by `tests/parity.py` (AXI-009, explicit deviations in docs/evidence/AXI-009/gate-evidence.md).
 
-## Comandi
+## Commands
 
-| Comando | Memento (reference) | Bootstrap Axiom | Note / differenza |
+| Command | Memento (reference) | Axiom bootstrap | Notes / difference |
 |---|---|---|---|
-| `validate` | `cmd_validate` (reference L251): errori di schema, sha256 requisiti, milestone counts, anchor, dipendenze, gate, blocchi, cicli | identico (scripts L273) + invariants aggiuntivi via pre-write check | Stesso contratto; bootstrap aggiunge validazione prima di ogni scrittura (`locked`/`write`, scripts L351-353) |
-| `status` | `cmd_status` (reference L260): rev, conteggi per stato, milestone, ACTIVE/BLOCKED, top-5 ready | identico | Nessuna differenza funzionale |
-| `ready` | `ready()` (reference L209): TODO + milestone autorizzata; provvisorio solo same-block REVIEW deps; max_open_blocks | identico (scripts L231) | FAST mai provvisorio? Nota: reference non proibisce FAST provvisorio esplicitamente nel codice; il protocollo lo vieta — da verificare in Go |
-| `brief` | `cmd_brief` (reference L282): task o review block; spec section, decision/compat mentions | identico + AXI-NNN refs | Reference usa MEM-NNN; bootstrap AXI-NNN (scripts L257) |
-| `claim` | `do_claim` (reference L351): ready check, claim_id uuid4, attempt+1, base=HEAD, branch/worktree | identico | Nessuna differenza funzionale |
-| `submit` | `do_submit` (reference L363): IN_PROGRESS→REVIEW; head discende da base; artefatti esistono | identico + artefatto confinato nel root, file reale, commitato a head, evidence reset prima di aggiungere | Bootstrap aggiunge: path confinement (scripts L400-405) e `t["evidence"] = []` reset (scripts L396) — reference non resetta evidenze su resubmit |
-| `review` | `do_review` (reference L382): REVIEW→(APPROVED stays / CHANGES_REQUESTED→IN_PROGRESS); reviewer≠owner; type per mode; head match | identico | Nessuna differenza funzionale |
-| `done` | `do_done` (reference L407): deps DONE, PASS evidence, head⊆integrated, review APPROVED per head, gate busy check | identico + done richiede branch di integrazione corrente (scripts L438-439); gate busy = status != DONE (scripts L456) invece di ACTIVE | Bootstrap: `done` solo su main; gate blocca se qualsiasi task della milestone non è DONE |
-| `block` | `do_block` (reference L438): IN_PROGRESS/REVIEW→BLOCKED + blocker record | identico | Nessuna differenza funzionale |
-| `unblock` | `make_reset("BLOCKED")` (reference L448): reset a TODO, previous_attempts archived | identico | Nessuna differenza funzionale |
-| `release` | `make_reset("IN_PROGRESS")` | identico | Nessuna differenza funzionale |
-| `reopen` | `make_reset("DONE")` | identico | Nessuna differenza funzionale |
+| `validate` | `cmd_validate` (reference L251): schema errors, requirements sha256, milestone counts, anchor, dependencies, gates, blocks, cycles | identical (scripts L273) + additional invariants via pre-write check | Same contract; bootstrap adds validation before every write (`locked`/`write`, scripts L351-353) |
+| `status` | `cmd_status` (reference L260): rev, counts per status, milestones, ACTIVE/BLOCKED, top-5 ready | identical | No functional difference |
+| `ready` | `ready()` (reference L209): TODO + authorized milestone; provisional only same-block REVIEW deps; max_open_blocks | identical (scripts L231) | FAST never provisional? Note: the reference does not explicitly forbid provisional FAST in the code; the protocol forbids it — to be verified in Go |
+| `brief` | `cmd_brief` (reference L282): task or review block; spec section, decision/compat mentions | identical + AXI-NNN refs | Reference uses MEM-NNN; bootstrap AXI-NNN (scripts L257) |
+| `claim` | `do_claim` (reference L351): ready check, claim_id uuid4, attempt+1, base=HEAD, branch/worktree | identical | No functional difference |
+| `submit` | `do_submit` (reference L363): IN_PROGRESS→REVIEW; head descends from base; artifacts exist | identical + artifact confined to the root, real file, committed at head, evidence reset before adding | Bootstrap adds: path confinement (scripts L400-405) and `t["evidence"] = []` reset (scripts L396) — the reference does not reset evidence on resubmit |
+| `review` | `do_review` (reference L382): REVIEW→(APPROVED stays / CHANGES_REQUESTED→IN_PROGRESS); reviewer≠owner; type per mode; head match | identical | No functional difference |
+| `done` | `do_done` (reference L407): deps DONE, PASS evidence, head⊆integrated, review APPROVED per head, gate busy check | identical + done requires the current integration branch (scripts L438-439); gate busy = status != DONE (scripts L456) instead of ACTIVE | Bootstrap: `done` only on main; the gate blocks if any task of the milestone is not DONE |
+| `block` | `do_block` (reference L438): IN_PROGRESS/REVIEW→BLOCKED + blocker record | identical | No functional difference |
+| `unblock` | `make_reset("BLOCKED")` (reference L448): reset to TODO, previous_attempts archived | identical | No functional difference |
+| `release` | `make_reset("IN_PROGRESS")` | identical | No functional difference |
+| `reopen` | `make_reset("DONE")` | identical | No functional difference |
 
-## Transizioni di stato
+## State transitions
 
-| Da → A | Comando | Guard |
+| From → To | Command | Guard |
 |---|---|---|
-| TODO → IN_PROGRESS | `claim` | task ready (DONE deps o same-block REVIEW), milestone autorizzata |
-| IN_PROGRESS → REVIEW | `submit` | head discende da base; artefatti validi e commitati a head |
+| TODO → IN_PROGRESS | `claim` | task ready (DONE deps or same-block REVIEW), authorized milestone |
+| IN_PROGRESS → REVIEW | `submit` | head descends from base; artifacts valid and committed at head |
 | REVIEW → REVIEW (review) | `review APPROVED` | reviewer ≠ owner; type per mode; head = submitted head |
-| REVIEW → IN_PROGRESS | `review CHANGES_REQUESTED` | invalida review dei dependent same-block |
-| REVIEW → DONE | `done` | deps DONE; PASS evidence per criterio; review approvata sul head esatto; gate solo se milestone completa |
-| IN_PROGRESS/REVIEW → BLOCKED | `block` | blocker record con owner e condizione di sblocco |
-| BLOCKED → TODO | `unblock` | dependents TODO/BLOCKED prima |
-| IN_PROGRESS → TODO | `release` | dependents TODO/BLOCKED prima; previous_attempts archived |
-| DONE → TODO | `reopen` | dependents TODO/BLOCKED prima; previous_attempts archived |
+| REVIEW → IN_PROGRESS | `review CHANGES_REQUESTED` | invalidates reviews of same-block dependents |
+| REVIEW → DONE | `done` | deps DONE; PASS evidence per criterion; review approved on the exact head; gate only if milestone complete |
+| IN_PROGRESS/REVIEW → BLOCKED | `block` | blocker record with owner and unblock condition |
+| BLOCKED → TODO | `unblock` | dependents TODO/BLOCKED first |
+| IN_PROGRESS → TODO | `release` | dependents TODO/BLOCKED first; previous_attempts archived |
+| DONE → TODO | `reopen` | dependents TODO/BLOCKED first; previous_attempts archived |
 
-## Invarianti di dominio (validate, scripts L127-229)
+## Domain invariants (validate, scripts L127-229)
 
-- Schema: duplicate ID respinti; milestone counts match; anchor spec per ogni task (`<a id="axi-NNN"></a>`).
-- Baseline requisiti SHA-256 invariata (coordinator deve resync esplicitamente).
-- Milestone non autorizzate: solo TODO consentito.
-- FAST ⇒ no review_block; STANDARD/DEEP ⇒ review_block obbligatorio.
-- TODO ⇒ claim_id null; ACTIVE/DONE ⇒ owner, claim_id, base_sha, claimed_at (+ head_sha se non IN_PROGRESS).
+- Schema: duplicate IDs rejected; milestone counts match; spec anchor for every task (`<a id="axi-NNN"></a>`).
+- SHA-256 requirements baseline unchanged (coordinator must resync explicitly).
+- Unauthorized milestones: only TODO allowed.
+- FAST ⇒ no review_block; STANDARD/DEEP ⇒ review_block mandatory.
+- TODO ⇒ claim_id null; ACTIVE/DONE ⇒ owner, claim_id, base_sha, claimed_at (+ head_sha if not IN_PROGRESS).
 - BLOCKED ⇔ blocker set exactly.
-- ACTIVE: deps DONE o same-block ACTIVE (provisional start).
-- Review APPROVED + REVIEW + dep IN_PROGRESS ⇒ rework invalida approvazione.
-- REVIEW ⇒ evidence per ogni criterio (PASS/FAIL/NOT_RUN).
-- DONE ⇒ integrated_sha; PASS evidence per criterio; deps DONE; review head = head_sha; reviewer ≠ owner; type per mode.
+- ACTIVE: deps DONE or same-block ACTIVE (provisional start).
+- Review APPROVED + REVIEW + dep IN_PROGRESS ⇒ rework invalidates approval.
+- REVIEW ⇒ evidence for every criterion (PASS/FAIL/NOT_RUN).
+- DONE ⇒ integrated_sha; PASS evidence per criterion; deps DONE; review head = head_sha; reviewer ≠ owner; type per mode.
 - Gate: DEEP, alone in review block, milestone match.
-- Review block non attraversa milestone.
-- max_open_blocks (1) su blocchi ACTIVE.
-- Grafo dipendenze acyclic.
+- Review block does not cross milestones.
+- max_open_blocks (1) on ACTIVE blocks.
+- Dependency graph acyclic.
 
-## Differenze chiave reference → bootstrap
+## Key differences reference → bootstrap
 
-| Aspetto | Memento reference | Bootstrap Axiom |
+| Aspect | Memento reference | Axiom bootstrap |
 |---|---|---|
-| Lock | `fcntl.flock` POSIX-only, file `memento-tasks.lock` in git-common-dir | `msvcrt`/`fcntl` per piattaforma, `axiom-tasks.lock`, primary checkout only (git-dir == common-dir) |
-| Evidence | esistenza file solo | confinato nel root, file reale, commitato a head (`git cat-file -e`) |
-| Resubmit evidence | append senza reset | `evidence=[]` prima di aggiungere nuove evidenze |
-| Pre-write validation | validate in save() | validate anche prima di ogni write (`write` → action → save) |
-| done branch | qualunque branch | solo integration_branch (main) |
-| Gate busy check | ACTIVE deps | qualsiasi status != DONE |
+| Lock | `fcntl.flock` POSIX-only, file `memento-tasks.lock` in git-common-dir | `msvcrt`/`fcntl` per platform, `axiom-tasks.lock`, primary checkout only (git-dir == common-dir) |
+| Evidence | file existence only | confined to the root, real file, committed at head (`git cat-file -e`) |
+| Resubmit evidence | append without reset | `evidence=[]` before adding new evidence |
+| Pre-write validation | validate in save() | validate also before every write (`write` → action → save) |
+| done branch | any branch | only integration_branch (main) |
+| Gate busy check | ACTIVE deps | any status != DONE |
 | ID regex | MEM-NNN | AXI-NNN |
 
-## legacy_done() — bypass protocollo v1
+## legacy_done() — protocol v1 bypass
 
-`legacy_done(task)` (scripts/tasks.py L117-119): DONE senza `execution_mode` è trattato come record v1 e bypassa i controlli review/mode in validate (L155, L195-209). Nessun impatto corrente (tutti i task portano execution_mode); M1 deve rifiutare o migrare i record legacy esplicitamente (R17).
+`legacy_done(task)` (scripts/tasks.py L117-119): DONE without `execution_mode` is treated as a v1 record and bypasses the review/mode checks in validate (L155, L195-209). No current impact (all tasks carry execution_mode); M1 must reject or migrate legacy records explicitly (R17).
 
-## Limiti noti del bootstrap (da M1, vedi BOOTSTRAP.md)
+## Known limits of the bootstrap (from M1, see BOOTSTRAP.md)
 
-Lock Windows non testato; no multi-process tests nativi; no crash durability; claim fencing e CAS obbligatori dal 2026-12-08 (D010, solo Python Lite; CLI Go in sola lettura); no strict schema; no cumulative review range esatto; no evidence provenance forte; no migration.
+Windows lock untested; no native multi-process tests; no crash durability; claim fencing and CAS mandatory since 2026-12-08 (D010, Python Lite only; Go CLI read-only); no strict schema; no exact cumulative review range; no strong evidence provenance; no migration.

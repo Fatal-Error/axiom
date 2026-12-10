@@ -1,52 +1,52 @@
-# AXI-008 — Submit, review e done — evidenza
+# AXI-008 — Submit, review and done — evidence
 
-Branch `axiom/m1-lifecycle`, claim provvisorio (AXI-007 in REVIEW, stesso blocco M1-LIFECYCLE). Codice: `internal/lifecycle/review.go`, CLI `cmd/axiom/main.go` (`submit`, `review`, `done`), test `internal/lifecycle/review_test.go`. Parità con `scripts/tasks.py` (do_submit, do_review, do_done, invalidate_dependents), Macro soltanto (Micro escluso, D009).
+Branch `axiom/m1-lifecycle`, provisional claim (AXI-007 in REVIEW, same M1-LIFECYCLE block). Code: `internal/lifecycle/review.go`, CLI `cmd/axiom/main.go` (`submit`, `review`, `done`), tests `internal/lifecycle/review_test.go`. Parity with `scripts/tasks.py` (do_submit, do_review, do_done, invalidate_dependents), Macro only (Micro excluded, D009).
 
-## Comandi eseguiti (Linux x86_64, Go 1.27.4 locale, GOTOOLCHAIN=local GOFLAGS=-mod=readonly)
+## Commands run (Linux x86_64, local Go 1.27.4, GOTOOLCHAIN=local GOFLAGS=-mod=readonly)
 
-| Comando | Esito |
+| Command | Result |
 |---|---|
-| `gofmt -l cmd internal` | nessun file |
+| `gofmt -l cmd internal` | no files |
 | `go vet ./...` | exit 0 |
 | `go test -race -count=2 ./...` | exit 0 (domain, lifecycle, store) |
 | `python3 scripts/verify.py` | 2/2 PASS |
-| Smoke CLI su clone temporaneo di main (binario da d4f7ae0) | vedi tabella |
+| CLI smoke on a temporary clone of main (binary from d4f7ae0) | see table |
 
-| Caso smoke | Exit |
+| Smoke case | Exit |
 |---|---|
-| submit senza evidenza per AC02 | 5 |
-| submit con `--evidence` malformata | 2 |
-| submit valido (envelope `head_sha`, `reviews_cleared`) | 0 |
-| review dell'owner | 5 |
-| review su head diverso da quello inviato | 5 |
-| review valida | 0 |
-| done dal branch di feature | 4 |
-| done con SHA integrato che non contiene l'head | 4 |
-| done valido su main dopo fast-forward | 0 |
-| done ripetuto | 3 |
+| submit without evidence for AC02 | 5 |
+| submit with malformed `--evidence` | 2 |
+| valid submit (envelope `head_sha`, `reviews_cleared`) | 0 |
+| review by the owner | 5 |
+| review on a head different from the submitted one | 5 |
+| valid review | 0 |
+| done from the feature branch | 4 |
+| done with an integrated SHA that does not contain the head | 4 |
+| valid done on main after fast-forward | 0 |
+| repeated done | 3 |
 
-Dopo lo smoke `python3 scripts/tasks.py validate` sul clone: OK rev 71 (lo stato scritto dal motore Go è valido per il bootstrap).
+After the smoke, `python3 scripts/tasks.py validate` on the clone: OK rev 71 (the state written by the Go engine is valid for the bootstrap).
 
-## AC01 — PASS obsoleto o artefatto non valido non chiude; review su SHA errato respinta
+## AC01 — stale PASS or invalid artifact does not close; review on wrong SHA rejected
 
-- `TestSubmitRejectsInvalidEvidenceAndHeads`: artefatto non committato all'head (5), assoluto, `../`, symlink fuori dal repository, criterio sconosciuto, risultato non ammesso (2), criterio senza evidenza (5), head sconosciuto o non discendente dal base del claim (4), claim obsoleto (3); stato invariato a ogni rifiuto.
-- `TestReviewRejectsOwnerWrongHeadAndType`: owner come reviewer, head revisionato diverso, tipo `self` per STANDARD (5); risultato non ammesso (2); task non in REVIEW; nessuna review registrata.
-- `TestDoneRejectsStaleOrInvalidClosure`: review assente; approvazione superata dal rework e nuovo submit; evidenza FAIL anche se approvata; SHA integrato senza l'head; branch diverso da quello di integrazione; SHA integrato fuori dal branch; (round 2) evidenza su percorso assente all'head. Ogni rifiuto lascia REVIEW; poi la chiusura valida riesce.
+- `TestSubmitRejectsInvalidEvidenceAndHeads`: artifact not committed at the head (5), absolute, `../`, symlink outside the repository, unknown criterion, disallowed result (2), criterion without evidence (5), head unknown or not descending from the claim's base (4), stale claim (3); state unchanged on every refusal.
+- `TestReviewRejectsOwnerWrongHeadAndType`: owner as reviewer, different reviewed head, `self` type for STANDARD (5); disallowed result (2); task not in REVIEW; no review recorded.
+- `TestDoneRejectsStaleOrInvalidClosure`: missing review; approval superseded by rework and new submit; FAIL evidence even if approved; integrated SHA without the head; branch different from the integration branch; integrated SHA outside the branch; (round 2) evidence on a path absent at the head. Every refusal leaves REVIEW; then the valid closure succeeds.
 
-## AC02 — rework transitivo, gate completo, dipendenze e integrazione con repo temporanei
+## AC02 — transitive rework, complete gate, dependencies and integration with temporary repos
 
-- `TestTransitiveReworkAndDependencies`: catena AXI-001→002→003 nello stesso blocco; done del dipendente prima della dipendenza respinto; CHANGES_REQUESTED su AXI-001 azzera le review di AXI-002 e AXI-003 (transitivo) e riporta AXI-001 a IN_PROGRESS; approvazione di un dipendente durante il rework respinta (`review.stale_approval`); chiusura del blocco in una sola chiamata in ordine di dipendenza.
-- `TestGateRequiresCompleteMilestone`: il gate DEEP rifiuta review `block`; con AXI-003 non finito il done del gate è respinto e nomina il task.
-- `TestSubmitReviewDoneFullCycle`: claim→submit→review→done, `integrated_sha` registrato, HEAD invariato (nessuna mutazione Git).
-- Tutti i test usano repository Git temporanei (`t.TempDir`), nessuna credenziale.
+- `TestTransitiveReworkAndDependencies`: chain AXI-001→002→003 in the same block; done of the dependent before the dependency rejected; CHANGES_REQUESTED on AXI-001 clears the reviews of AXI-002 and AXI-003 (transitive) and returns AXI-001 to IN_PROGRESS; approval of a dependent during the rework rejected (`review.stale_approval`); block closure in a single call in dependency order.
+- `TestGateRequiresCompleteMilestone`: the DEEP gate refuses `block` reviews; with AXI-003 not finished the gate done is rejected and names the task.
+- `TestSubmitReviewDoneFullCycle`: claim→submit→review→done, `integrated_sha` recorded, HEAD unchanged (no Git mutation).
+- All tests use temporary Git repositories (`t.TempDir`), no credentials.
 
-## Round 2 (dopo review DEEP CHANGES_REQUESTED, F1 e F2)
+## Round 2 (after DEEP review CHANGES_REQUESTED, F1 and F2)
 
-- F1: l'artefatto è verificato nell'albero committato all'head (`git ls-tree -z`, solo blob 100644/100755), a submit e a done; il working tree non conta. Nuovi casi in `TestSubmitRejectsInvalidEvidenceAndHeads`: symlink committato con file regolare nel working tree (2), artefatto assente all'head dichiarato (5), directory (2), `docs/../../outside.md` (2). `TestDoneRejectsStaleOrInvalidClosure`: evidenza che nomina un percorso assente all'head non chiude (5).
-- F2: evidenza duplicata per lo stesso criterio respinta (2), caso FAIL+PASS.
-- Comandi: `gofmt -l cmd internal` nessun file; `go vet ./...` exit 0; `go test -race -count=2 ./...` exit 0; `python3 scripts/verify.py` 2/2 PASS.
+- F1: the artifact is verified in the tree committed at the head (`git ls-tree -z`, only blobs 100644/100755), at submit and at done; the working tree does not count. New cases in `TestSubmitRejectsInvalidEvidenceAndHeads`: committed symlink with a regular file in the working tree (2), artifact absent at the declared head (5), directory (2), `docs/../../outside.md` (2). `TestDoneRejectsStaleOrInvalidClosure`: evidence naming a path absent at the head does not close (5).
+- F2: duplicate evidence for the same criterion rejected (2), FAIL+PASS case.
+- Commands: `gofmt -l cmd internal` no files; `go vet ./...` exit 0; `go test -race -count=2 ./...` exit 0; `python3 scripts/verify.py` 2/2 PASS.
 
-## Limitazioni
+## Limitations
 
-- L'azzeramento delle review dei dipendenti in `submit` è difensivo: con la validazione del dominio un dipendente non può avere review APPROVED mentre il predecessore è in rework, quindi il ramo non ha un caso end-to-end che azzeri qualcosa (coperto dal percorso CHANGES_REQUESTED, stessa funzione).
-- Il bootstrap Python resta il tracker operativo fino al cutover (AXI-009). Windows/macOS non verificati (AXI-024).
+- Clearing the dependents' reviews in `submit` is defensive: with domain validation a dependent cannot have an APPROVED review while its predecessor is in rework, so the branch has no end-to-end case that clears anything (covered by the CHANGES_REQUESTED path, same function).
+- The Python bootstrap remains the operational tracker until the cutover (AXI-009). Windows/macOS not verified (AXI-024).

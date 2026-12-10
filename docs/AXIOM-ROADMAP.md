@@ -1,10 +1,10 @@
 # Axiom — Roadmap
 
-- **M0 — Audit e fondazioni:** 3 task; gate AXI-003. 
-- **M1 — Tracker Go headless:** 6 task; gate AXI-009. 
-- **M2 — Installer e configurazione:** 4 task; gate AXI-013. 
-- **M3 — Import, verifiche e prima adozione Gatling:** 4 task; gate AXI-017. 
-- **M4 — UX terminale:** 3 task; gate AXI-020. 
-- **M5 — Aggiornamenti e release:** 3 task; gate AXI-023. 
+- **M0 — Audit and foundations:** 3 tasks; gate AXI-003. 
+- **M1 — Headless Go tracker:** 6 tasks; gate AXI-009. 
+- **M2 — Installer and configuration:** 4 tasks; gate AXI-013. 
+- **M3 — Import, checks and first Gatling adoption:** 4 tasks; gate AXI-017. 
+- **M4 — Terminal UX:** 3 tasks; gate AXI-020. 
+- **M5 — Updates and release:** 3 tasks; gate AXI-023. 
 
-Il perimetro autorizzato è solo `authorized_milestones` in `tasks.json`: lo amplia il proprietario (decisione in DECISIONS.md); autorizzare una milestone non autorizza release o modifiche di sistema. MVP al gate AXI-017: riprendere Gatling dopo prova e approvazione. Nessuna stima temporale senza audit M0. Lavorare per blocchi; fermarsi ai gate solo per decisioni esplicitamente richieste; un blocker ferma il task, non le attività indipendenti (DEVELOPMENT-PROTOCOL, Autonomy).
+The authorized scope is only `authorized_milestones` in `tasks.json`: the owner widens it (decision in DECISIONS.md); authorizing a milestone does not authorize releases or system changes. MVP at gate AXI-017: resume Gatling after testing and approval. No time estimate without the M0 audit. Work in blocks; stop at gates only for explicitly required decisions; a blocker stops the task, not the independent activities (DEVELOPMENT-PROTOCOL, Autonomy).

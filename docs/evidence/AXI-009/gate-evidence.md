@@ -1,33 +1,33 @@
-# AXI-009 — Gate M1 tracker e migrazione interna — evidenza
+# AXI-009 — M1 tracker gate and internal migration — evidence
 
-Branch `axiom/m1-gate`, base 1edb67c (main con M1-LIFECYCLE DONE, tracker rev 77). Linux x86_64, Go 1.27.4 locale (GOTOOLCHAIN=local, GOFLAGS=-mod=readonly), Python 3. Windows/macOS differiti ad AXI-024 (D008).
+Branch `axiom/m1-gate`, base 1edb67c (main with M1-LIFECYCLE DONE, tracker rev 77). Linux x86_64, local Go 1.27.4 (GOTOOLCHAIN=local, GOFLAGS=-mod=readonly), Python 3. Windows/macOS deferred to AXI-024 (D008).
 
-## Audit della milestone M1 (tutti i task, gate escluso)
+## M1 milestone audit (all tasks, gate excluded)
 
-| Task | Modo | Stato | Integrato | Review |
+| Task | Mode | Status | Integrated | Review |
 |---|---|---|---|---|
-| AXI-004 Modello dati e validazione | STANDARD | DONE | b071689 | block, ohm-subagent, head d0329b0 |
-| AXI-005 Persistenza atomica e lock | DEEP | DONE | b071689 | deep, bohr-subagent, head d0329b0 (AC02 Windows → AXI-024, D008) |
-| AXI-006 Readiness e brief | STANDARD | DONE | b071689 | block, ohm-subagent, head d0329b0 |
-| AXI-007 Claim e transizioni operative | DEEP | DONE | 75e5405 | deep, deep-reviewer-m1-lifecycle-2, head bfccd06 (round 1 CHANGES_REQUESTED) |
-| AXI-008 Submit, review e done | DEEP | DONE | 75e5405 | deep, deep-reviewer-m1-lifecycle-2, head 10fe9b9 (round 1 CHANGES_REQUESTED) |
+| AXI-004 Data model and validation | STANDARD | DONE | b071689 | block, ohm-subagent, head d0329b0 |
+| AXI-005 Atomic persistence and lock | DEEP | DONE | b071689 | deep, bohr-subagent, head d0329b0 (AC02 Windows → AXI-024, D008) |
+| AXI-006 Readiness and brief | STANDARD | DONE | b071689 | block, ohm-subagent, head d0329b0 |
+| AXI-007 Claim and operational transitions | DEEP | DONE | 75e5405 | deep, deep-reviewer-m1-lifecycle-2, head bfccd06 (round 1 CHANGES_REQUESTED) |
+| AXI-008 Submit, review and done | DEEP | DONE | 75e5405 | deep, deep-reviewer-m1-lifecycle-2, head 10fe9b9 (round 1 CHANGES_REQUESTED) |
 
-Follow-up aperti: docs/evidence/M1-CORE/followups.md (F1–F8), docs/evidence/M1-LIFECYCLE/followups.md (L1–L17, F4, P2-A).
+Open follow-ups: docs/evidence/M1-CORE/followups.md (F1–F8), docs/evidence/M1-LIFECYCLE/followups.md (L1–L17, F4, P2-A).
 
-## Suite Linux eseguita (AC01)
+## Linux suite run (AC01)
 
-| Comando | Esito |
+| Command | Result |
 |---|---|
-| `gofmt -l cmd internal` | nessun file |
+| `gofmt -l cmd internal` | no files |
 | `go vet ./...` | exit 0 |
-| `go test -race -count=1 ./...` | exit 0 (domain, lifecycle, store; cmd/axiom senza test) |
+| `go test -race -count=1 ./...` | exit 0 (domain, lifecycle, store; cmd/axiom without tests) |
 | `python3 scripts/verify.py` | 2/2 PASS (validate + test_tasks.py) |
-| `python3 tests/parity.py --ref 1edb67cb282c` | exit 0, nessuna deviazione inattesa |
-| `python3 tests/migration_trial.py --ref 1edb67cb282c` | exit 0, nessun controllo fallito |
+| `python3 tests/parity.py --ref 1edb67cb282c` | exit 0, no unexpected deviation |
+| `python3 tests/migration_trial.py --ref 1edb67cb282c` | exit 0, no failed check |
 
-## Parità Go/Python (AC01)
+## Go/Python parity (AC01)
 
-`tests/parity.py` clona due volte il repository reale a 1edb67c, esegue lo stesso scenario con `scripts/tasks.py` e con `cmd/axiom` (commit con identità e date fisse, quindi SHA identici) e dopo ogni passo confronta esito (successo/rifiuto) e `tasks.json` normalizzato (claim_id e timestamp esclusi). I passi "probe" girano su copie usa e getta. Gli exit code differiscono per contratto: il bootstrap usa 1 per i rifiuti e 3 per i conflitti, Go usa 2/3/4/5 (docs/CLI-CONTRACTS.md); il confronto è sull'esito.
+`tests/parity.py` clones the real repository twice at 1edb67c, runs the same scenario with `scripts/tasks.py` and with `cmd/axiom` (commits with fixed identity and dates, hence identical SHAs) and after each step compares the outcome (success/refusal) and the normalized `tasks.json` (claim_id and timestamps excluded). The "probe" steps run on throwaway copies. Exit codes differ by contract: the bootstrap uses 1 for refusals and 3 for conflicts, Go uses 2/3/4/5 (docs/CLI-CONTRACTS.md); the comparison is on the outcome.
 
 | # | Step | Python exit | Go exit | Result |
 |---|---|---|---|---|
@@ -74,17 +74,17 @@ Follow-up aperti: docs/evidence/M1-CORE/followups.md (F1–F8), docs/evidence/M1
 - AXI-024 previous_attempts after reopen/unblock: {'python': 2, 'go': 2}
 - unexpected deviations: none
 
-Deviazioni esplicite (tutte volute o di solo formato):
-- `claim --worktree`: Go lo respinge (AXI-007 F3), il bootstrap lo registra.
-- Evidenza duplicata per un criterio: Go la respinge (AXI-008 F2), il bootstrap la accetta (difetto aperto nel bootstrap).
-- Owner predefinito del blocker: "coordinator" in Go, owner del task nel bootstrap (L6).
-- `continue_with` assente: il bootstrap scrive null, Go omette la chiave (L11); nessuna perdita di dati (la validazione dei due motori accetta entrambe le forme).
-- Exit code dei rifiuti (contratto distinto, vedi sopra).
-- Altre differenze note non coperte dallo scenario: artefatto verificato sul blob committato in Go e sul working tree nel bootstrap (AXI-008 F1); serializzazione `review.block` "" vs null per self-review FAST (L11); `--claim` opzionale su claim/unblock/reopen solo nel bootstrap (L3); Micro mode solo nel bootstrap (D009).
+Explicit deviations (all intended or format-only):
+- `claim --worktree`: Go rejects it (AXI-007 F3), the bootstrap records it.
+- Duplicate evidence for one criterion: Go rejects it (AXI-008 F2), the bootstrap accepts it (open defect in the bootstrap).
+- Default blocker owner: "coordinator" in Go, the task owner in the bootstrap (L6).
+- `continue_with` absent: the bootstrap writes null, Go omits the key (L11); no data loss (the validation of both engines accepts both forms).
+- Exit codes of refusals (distinct contract, see above).
+- Other known differences not covered by the scenario: artifact verified on the committed blob in Go and on the working tree in the bootstrap (AXI-008 F1); `review.block` serialization "" vs null for FAST self-review (L11); `--claim` optional on claim/unblock/reopen only in the bootstrap (L3); Micro mode only in the bootstrap (D009).
 
-## Migrazione di prova (AC02)
+## Trial migration (AC02)
 
-`tests/migration_trial.py` lavora su un clone usa e getta dello stato reale (mai sul checkout vivo):
+`tests/migration_trial.py` works on a throwaway clone of the real state (never on the live checkout):
 
 ref 1edb67cb282c: revision 77, 25 tasks
 
@@ -106,21 +106,21 @@ ref 1edb67cb282c: revision 77, 25 tasks
 
 failed checks: none
 
-Reversibilità: il backup `tasks.json.bak` di Go contiene esattamente lo stato precedente all'ultima scrittura, e lo stato originale si ripristina da Git byte per byte e resta valido per entrambi i motori. Il ripristino abbassa la revisione: va fatto solo senza altri writer attivi (un agente con revisione superiore riceverebbe CONFLICT solo se il CAS è rispettato).
+Reversibility: Go's `tasks.json.bak` backup contains exactly the state before the last write, and the original state is restored from Git byte for byte and stays valid for both engines. The restore lowers the revision: it must be done only with no other active writers (an agent with a higher revision would receive CONFLICT only if the CAS is respected).
 
-Bootstrap disponibile: nessun cutover eseguito. `scripts/tasks.py` e `scripts/verify.py` sono invariati in questo task; AGENTS.md, il protocollo e il template continuano a indicare il bootstrap come tracker operativo. Il cutover a Go richiede l'approvazione del proprietario.
+Bootstrap available: no cutover performed. `scripts/tasks.py` and `scripts/verify.py` are unchanged in this task; AGENTS.md, the protocol and the template still point to the bootstrap as the operational tracker. The cutover to Go requires the owner's approval.
 
-## Precondizioni del cutover (non parte di questo gate)
+## Cutover preconditions (not part of this gate)
 
-1. Approvazione del proprietario.
-2. P2-A: `done` Go su evidenze duplicate scritte da altri writer → regola di validazione (followups M1-LIFECYCLE).
-3. F4: `review --head` obbligatorio o uno per task.
-4. Parità di formato (L11) e test CLI automatici (L17).
-5. Correzione nel bootstrap di F1/F2 o migrazione che respinga stati con evidenze duplicate.
-6. Prova nativa Windows/macOS (AXI-024) prima della release.
+1. Owner's approval.
+2. P2-A: Go `done` on duplicate evidence written by other writers → validation rule (M1-LIFECYCLE followups).
+3. F4: `review --head` mandatory or one per task.
+4. Format parity (L11) and automated CLI tests (L17).
+5. Fix of F1/F2 in the bootstrap or a migration that rejects states with duplicate evidence.
+6. Native Windows/macOS proof (AXI-024) before release.
 
-## Limitazioni
+## Limitations
 
-- Solo Linux x86_64; Windows/macOS differiti ad AXI-024 (D008).
-- Lo scenario di parità copre un percorso Macro con una catena DEEP singola e il gate; dipendenze provvisorie nello stesso blocco e invalidazione transitiva sono coperte dai test Go (`TestTransitiveReworkAndDependencies`), non dal confronto incrociato.
-- `verify.py` non include i controlli Go né gli script in `tests/`: vanno eseguiti a parte (comandi sopra).
+- Linux x86_64 only; Windows/macOS deferred to AXI-024 (D008).
+- The parity scenario covers a Macro path with a single DEEP chain and the gate; provisional dependencies in the same block and transitive invalidation are covered by the Go tests (`TestTransitiveReworkAndDependencies`), not by the cross comparison.
+- `verify.py` includes neither the Go checks nor the scripts in `tests/`: they must be run separately (commands above).

@@ -119,27 +119,27 @@ func (h *Handoff) Markdown() string {
 	for _, c := range h.Claims {
 		items = append(items, fmt.Sprintf("%s %s owner=%s branch=%s claim=%s", c.ID, c.Status, c.Owner, c.Branch, c.ClaimID))
 	}
-	section("In corso", items)
+	section("In progress", items)
 	items = []string{}
 	for _, x := range h.Blocked {
-		s := fmt.Sprintf("%s: %s — sblocco: %s", x.ID, x.Reason, x.Unblock)
+		s := fmt.Sprintf("%s: %s — unblock: %s", x.ID, x.Reason, x.Unblock)
 		if x.ContinueWith != "" {
-			s += " (continuare con " + x.ContinueWith + ")"
+			s += " (continue with " + x.ContinueWith + ")"
 		}
 		items = append(items, s)
 	}
-	section("Bloccati", items)
+	section("Blocked", items)
 	items = []string{}
 	for _, r := range h.Status.Ready {
 		items = append(items, fmt.Sprintf("%s %s %s %s", r.ID, r.Kind, r.ExecutionMode, r.Title))
 	}
-	section("Pronti", items)
-	section("Branch non integrati", h.Unmerged)
+	section("Ready", items)
+	section("Unmerged branches", h.Unmerged)
 	items = []string{}
 	for _, p := range h.Problems {
 		items = append(items, fmt.Sprintf("[%s] %s: %s", p.Level, p.ID, p.Message))
 	}
 	section("Doctor", items)
-	section("Modifiche non committate", h.Dirty)
+	section("Uncommitted changes", h.Dirty)
 	return b.String()
 }

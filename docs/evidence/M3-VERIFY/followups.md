@@ -1,58 +1,58 @@
-# M3-VERIFY — follow-up
+# M3-VERIFY — follow-ups
 
-- **AXI-015 F4 (P3):** `--approve` approva quello che c'è su disco in quel momento. Serve `--approve --fingerprint <fp>`, come per l'approvazione dei piani micro.
-- **AXI-015 F2 (P2 non bloccante, debito):** approvazioni legate a un segreto per utente, oppure salvate fuori dal repository. Oggi il confine è documentato: una git dir non creata localmente non è fidata.
-- **AXI-015 F8 (P3):** su Windows un Job Object al posto di `taskkill /T`. Su POSIX resta il caso dei discendenti che chiamano `setsid`.
+- **AXI-015 F4 (P3):** `--approve` approves whatever is on disk at that moment. `--approve --fingerprint <fp>` is needed, as for the approval of micro plans.
+- **AXI-015 F2 (P2 non-blocking, debt):** approvals bound to a per-user secret, or stored outside the repository. Today the boundary is documented: a git dir not created locally is not trusted.
+- **AXI-015 F8 (P3):** on Windows a Job Object instead of `taskkill /T`. On POSIX the case of descendants calling `setsid` remains.
 - **AXI-016 (P3):**
-  - il controllo delle evidenze accetta come `blob` anche i symlink e rifiuta per errore i percorsi registrati non normalizzati (`d/../x.md`): andrebbe riusata la logica `ls-tree -z` del gate;
-  - il controllo del manifest segue i symlink;
-  - l'envelope di doctor ha `revision` 0;
-  - in un partial clone `cat-file --batch-check` può scaricare oggetti mancanti.
+  - the evidence check also accepts symlinks as `blob` and wrongly rejects non-normalized recorded paths (`d/../x.md`): the gate's `ls-tree -z` logic should be reused;
+  - the manifest check follows symlinks;
+  - the doctor envelope has `revision` 0;
+  - in a partial clone `cat-file --batch-check` can download missing objects.
 
 ## AXI-015 — round 2 (standard-reviewer-m3-verify-3, 6750756): CHANGES_REQUESTED → BLOCKED per D007
 
-F1 risolto in tutti gli scenari: SIGTERM, SIGINT al gruppo, 34 segnali con ritardi casuali; nessun processo orfano.
+F1 resolved in all scenarios: SIGTERM, SIGINT to the group, 34 signals with random delays; no orphan processes.
 
-**N1 — P2 bloccante, introdotto dalla correzione di F1.**
-- In `internal/verify/verify.go` (`Run`), `pr.Status = StatusPass` è impostato prima del ciclo dei comandi.
-- Un'interruzione che arriva dopo il controllo di `execute` e prima del controllo successivo del ciclo fa uscire dal ciclo con `break`. I comandi mai avviati vengono scartati senza essere contati da nessuna parte.
-- Risultato: profilo `PASS` ed exit 0, anche con 0 risultati se l'interruzione cade tra lo `switch` e il ciclo.
-- Riprodotto 2 volte su 400 con SIGTERM reali (17 e 21 comandi eseguiti su 40) e in modo deterministico con un contesto che si annulla alla chiamata N.
-- Viola AC01 ("NOT_RUN distinto da PASS") e il contratto.
-- **Correzione (round 3, applicata a ebb9719):** dopo il ciclo, se `len(pr.Results) < len(p.Commands)`:
-  - profilo non `PASS`, con il motivo "interrupted: N commands not started";
-  - comandi non avviati contati in modo che `ExitCode` non sia 0;
-  - test di regressione con un contesto che si annulla alla chiamata N, per entrambe le finestre.
+**N1 — P2 blocking, introduced by the F1 fix.**
+- In `internal/verify/verify.go` (`Run`), `pr.Status = StatusPass` is set before the command loop.
+- An interruption arriving after the `execute` check and before the loop's next check exits the loop with `break`. The commands never started are discarded without being counted anywhere.
+- Result: profile `PASS` and exit 0, even with 0 results if the interruption falls between the `switch` and the loop.
+- Reproduced 2 times out of 400 with real SIGTERMs (17 and 21 commands run out of 40) and deterministically with a context that cancels at call N.
+- Violates AC01 ("NOT_RUN distinct from PASS") and the contract.
+- **Fix (round 3, applied at ebb9719):** after the loop, if `len(pr.Results) < len(p.Commands)`:
+  - profile not `PASS`, with the reason "interrupted: N commands not started";
+  - commands not started counted so that `ExitCode` is not 0;
+  - regression test with a context that cancels at call N, for both windows.
 
-**N2 — P3:** `TestInterruptKillsTheTreeAndStopsTheRun` annulla il contesto appena esiste il file del pid. Se il file è ancora vuoto, `Atoi` restituisce 0 e `alive(0)` è vero, quindi il test può fallire in modo intermittente. Va atteso un contenuto non vuoto, come fa già il test CLI.
+**N2 — P3:** `TestInterruptKillsTheTreeAndStopsTheRun` cancels the context as soon as the pid file exists. If the file is still empty, `Atoi` returns 0 and `alive(0)` is true, so the test can fail intermittently. It should wait for non-empty content, as the CLI test already does.
 
-**Esito:** AXI-015 BLOCKED per la regola D007 ("the fix introduces a new blocking finding"). Il dipendente provvisorio AXI-016 viene bloccato prima, come prevede il protocollo. Il suo round 2 di review era in corso al momento del blocco.
+**Result:** AXI-015 BLOCKED under rule D007 ("the fix introduces a new blocking finding"). The provisional dependent AXI-016 is blocked first, as the protocol requires. Its review round 2 was in progress at the time of the block.
 
-Per sbloccare serve la decisione del proprietario sul round 3 di AXI-015: correzione di N1 e N2, poi nuova review. Dopo si rivaluta AXI-016. Il branch `axiom/m3-verify` non è integrato.
+Unblocking requires the owner's decision on round 3 of AXI-015: fix of N1 and N2, then a new review. AXI-016 is reassessed afterwards. The branch `axiom/m3-verify` is not integrated.
 
 ## AXI-016 — round 2 (standard-reviewer-m3-verify-4, 037b776): CHANGES_REQUESTED
 
-L'esito è arrivato dopo il blocco, quindi non è registrato nel tracker: va registrato alla ripresa.
+The result arrived after the block, so it is not recorded in the tracker: it must be recorded on resumption.
 
-- F1 e F2 sono corretti. Le mutazioni (vecchio `git branch --no-merged`; exit 1 di handoff su un tracker non valido) vengono rilevate dai test.
-- Il cumulativo resta in sola lettura e non contiene nuovi difetti nel codice.
+- F1 and F2 are fixed. The mutations (old `git branch --no-merged`; handoff exit 1 on an invalid tracker) are detected by the tests.
+- The cumulative change stays read-only and contains no new defects in the code.
 
-**E1 — P2 bloccante, sulla veridicità dell'evidenza.**
-- `docs/evidence/AXI-016/doctor-evidence.md` dice che gli esiti dei comandi "sono nel commit di submit". È falso: i commit di submit (3ba9fea, 5ec93b3) contengono solo `tasks.json` e un titolo.
-- La stessa frase compare in `docs/evidence/AXI-015/verify-evidence.md`.
-- Gli esiti reali delle suite (tutte verdi a ogni head, eseguite dal coordinatore e dai reviewer) non sono registrati nei file di evidenza.
-- Correzione da fare alla ripresa, per entrambi i task: sostituire la frase con una tabella di comandi ed exit code all'head inviato, come nell'evidenza di AXI-014.
+**E1 — P2 blocking, on the truthfulness of the evidence.**
+- `docs/evidence/AXI-016/doctor-evidence.md` says the command results "are in the submit commit". This is false: the submit commits (3ba9fea, 5ec93b3) contain only `tasks.json` and a title.
+- The same sentence appears in `docs/evidence/AXI-015/verify-evidence.md`.
+- The real results of the suites (all green at every head, run by the coordinator and the reviewers) are not recorded in the evidence files.
+- Fix to be made on resumption, for both tasks: replace the sentence with a table of commands and exit codes at the submitted head, as in the AXI-014 evidence.
 
 **P3:**
-- nel contratto, "non leggibile (JSON o schema)" va scritto come "struttura/`schema_version`", per non confonderlo con i codici di validazione `schema.*` (che danno exit 0);
-- `head_sha` delle evidenze non ha un controllo di formato: `HEAD` scritto a mano viene risolto sull'HEAD corrente.
+- in the contract, "unreadable (JSON or schema)" should be written as "structure/`schema_version`", so as not to confuse it with the `schema.*` validation codes (which give exit 0);
+- the `head_sha` of evidence has no format check: a hand-written `HEAD` is resolved to the current HEAD.
 
-## Round 3 (block-reviewer-m3-verify-5, 57475b1): APPROVED per AXI-015 e AXI-016
+## Round 3 (block-reviewer-m3-verify-5, 57475b1): APPROVED for AXI-015 and AXI-016
 
-N1 ed E1 sono risolti. N1 è coperto in tutte le finestre e le mutazioni vengono rilevate. La prova con segnali reali (1100 esecuzioni) non ha dato nessuna exit 0 né nessun PASS per esecuzioni incomplete.
+N1 and E1 are resolved. N1 is covered in all windows and the mutations are detected. The test with real signals (1100 runs) gave no exit 0 and no PASS for incomplete runs.
 
-Follow-up P3:
-- docs/CLI-CONTRACTS.md, sezione Report di verify: `summary` va descritto includendo `not_started`.
-- "Un'esecuzione interrotta non dà mai exit 0" è troppo forte. Un segnale che arriva dopo l'ultimo controllo dà exit 0 con un report completo e veritiero. Formulazione corretta: "un'esecuzione con comandi non eseguiti non dà mai exit 0".
-- Un'interruzione prima di un profilo dà exit 3, come un profilo non approvato. Per distinguerli va letto il motivo "interrupted before start".
-- N2: possibile test intermittente, ancora aperto (non è fallito in 30 ripetizioni).
+P3 follow-ups:
+- docs/CLI-CONTRACTS.md, verify Report section: `summary` should be described including `not_started`.
+- "An interrupted run never gives exit 0" is too strong. A signal arriving after the last check gives exit 0 with a complete and truthful report. Correct wording: "a run with commands not executed never gives exit 0".
+- An interruption before a profile gives exit 3, like an unapproved profile. To distinguish them, read the reason "interrupted before start".
+- N2: possible intermittent test, still open (it did not fail in 30 repetitions).

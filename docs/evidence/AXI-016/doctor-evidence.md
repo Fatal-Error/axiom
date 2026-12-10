@@ -1,114 +1,114 @@
-# AXI-016 — Doctor e handoff: evidenza
+# AXI-016 — Doctor and handoff: evidence
 
-Contratto: docs/CLI-CONTRACTS.md, sezione "Doctor e handoff (AXI-016)". Codice in `internal/doctor` (`doctor.go`, `handoff.go`), comandi `cmdDoctor` e `cmdHandoff` in `cmd/axiom/main.go`, `store.GitCmd` (git con `GIT_*` rimossi) e `verify.Approvals`.
+Contract: docs/CLI-CONTRACTS.md, section "Doctor and handoff (AXI-016)". Code in `internal/doctor` (`doctor.go`, `handoff.go`), commands `cmdDoctor` and `cmdHandoff` in `cmd/axiom/main.go`, `store.GitCmd` (git with `GIT_*` removed) and `verify.Approvals`.
 
-## AXI-016-AC01 — Doctor segnala deriva e prerequisiti; JSON leggibile da agenti
+## AXI-016-AC01 — Doctor reports drift and prerequisites; JSON readable by agents
 
 `internal/doctor/doctor_test.go`, `TestDoctorReportsDriftAndPrerequisites`:
-- Subito dopo `init` (applicato e committato) doctor non dà né `warn` né `fail`.
-- Poi vengono introdotte quattro derive:
-  - `AGENTS.md` personalizzato → `warn manifest.file` "customized";
-  - un file gestito rimosso → "generated file missing";
-  - requisiti modificati → `fail tracker.baseline` "requirements drift";
-  - un profilo `generic` con un programma inesistente → `warn verify.profile` "not approved" e `warn env.program` "not found".
-- Dopo l'approvazione il profilo è `ok`.
-- Artefatti di evidenza: un artefatto assente e un commit inesistente danno `fail evidence.artifact`; un artefatto presente non dà alcun errore.
+- Right after `init` (applied and committed) doctor reports neither `warn` nor `fail`.
+- Then four drifts are introduced:
+  - customized `AGENTS.md` → `warn manifest.file` "customized";
+  - a removed managed file → "generated file missing";
+  - modified requirements → `fail tracker.baseline` "requirements drift";
+  - a `generic` profile with a nonexistent program → `warn verify.profile` "not approved" and `warn env.program` "not found".
+- After approval the profile is `ok`.
+- Evidence artifacts: a missing artifact and a nonexistent commit give `fail evidence.artifact`; a present artifact gives no error.
 
-`cmd/axiom/doctor_test.go` (`TestDoctorAndHandoffExitCodes`) verifica gli exit code:
-- 0 se ci sono solo avvisi;
-- 1 con un tracker non valido;
-- 4 fuori da Git.
+`cmd/axiom/doctor_test.go` (`TestDoctorAndHandoffExitCodes`) checks the exit codes:
+- 0 if there are only warnings;
+- 1 with an invalid tracker;
+- 4 outside Git.
 
-Il JSON è l'envelope comune (`data.doctor.checks[{id, level, message}]`, `counts`).
+The JSON is the common envelope (`data.doctor.checks[{id, level, message}]`, `counts`).
 
-Esecuzioni in sola lettura:
-- sul repository Axiom (rev 127): 0 `fail`, 1 `warn` (`.axiom/config.toml` assente: Axiom usa ancora il tracker Lite), "36 evidence artifacts present at their recorded commits";
-- su un clone temporaneo di Gatling: 0 `fail`, `tasks.json` valido alla revisione 1 con la baseline corrispondente.
+Read-only runs:
+- on the Axiom repository (rev 127): 0 `fail`, 1 `warn` (`.axiom/config.toml` missing: Axiom still uses the Lite tracker), "36 evidence artifacts present at their recorded commits";
+- on a temporary Gatling clone: 0 `fail`, `tasks.json` valid at revision 1 with the matching baseline.
 
-## AXI-016-AC02 — Handoff breve, ripresa dallo stato reale, nessuna modifica a decisioni umane
+## AXI-016-AC02 — Short handoff, resumed from the real state, no changes to human decisions
 
-`TestHandoffFromRealStateWritesNothing` lavora su un repository con lo stato migrato dalla fixture Memento v2, un branch `feature` non integrato, un file modificato e uno non tracciato. Verifica:
-- revisione 42, branch `feature`, `unmerged_branches` = `feature`;
-- `dirty` con ` M notes.txt` (spazio iniziale conservato) e `?? new.txt`;
-- claim di SYN-003 sul branch `mem/b3`;
-- SYN-002 bloccato con condizione di sblocco e `continue_with`;
-- problemi riportati da doctor (`claim.branch`, `evidence.artifact` per lo SHA della fixture);
-- il Markdown con queste stesse righe.
+`TestHandoffFromRealStateWritesNothing` works on a repository with the state migrated from the Memento v2 fixture, an unintegrated `feature` branch, a modified file and an untracked one. It checks:
+- revision 42, branch `feature`, `unmerged_branches` = `feature`;
+- `dirty` with ` M notes.txt` (leading space preserved) and `?? new.txt`;
+- claim of SYN-003 on branch `mem/b3`;
+- SYN-002 blocked with unblock condition and `continue_with`;
+- problems reported by doctor (`claim.branch`, `evidence.artifact` for the fixture SHA);
+- the Markdown with these same lines.
 
-Ogni file dell'albero e l'mtime dell'indice Git restano identici prima e dopo `BuildHandoff`.
+Every file in the tree and the Git index mtime stay identical before and after `BuildHandoff`.
 
-L'handoff non è salvato e non scrive HANDOFF.md, DECISIONS.md o PROGRESS.md, che restano dei loro autori. Esecuzione in sola lettura su un clone di Gatling: GAT-001 è riportato BLOCKED con motivo e condizione di sblocco originali.
+The handoff is not saved and does not write HANDOFF.md, DECISIONS.md or PROGRESS.md, which remain their authors'. Read-only run on a Gatling clone: GAT-001 is reported BLOCKED with the original reason and unblock condition.
 
-## Comandi eseguiti (Linux, Go 1.27.4)
+## Commands run (Linux, Go 1.27.4)
 
-`gofmt -l`, `go vet ./...` (anche con `GOOS=windows` e `GOOS=darwin`), `go test -race -count=1 ./...`, `scripts/verify.py`, `tests/test_dist.py`, `tests/test_init_gate.py`, `tests/import_trial.py`.
+`gofmt -l`, `go vet ./...` (also with `GOOS=windows` and `GOOS=darwin`), `go test -race -count=1 ./...`, `scripts/verify.py`, `tests/test_dist.py`, `tests/test_init_gate.py`, `tests/import_trial.py`.
 
-**Esiti originali.** Le suite sono state eseguite dal coordinatore a ogni head inviato (d0443ed, 037b776), ma i loro esiti **non sono stati registrati** in questo file: la frase precedente, "Gli esiti sono nel commit di submit", era falsa, perché i commit di submit contengono solo `tasks.json` (finding E1). Quegli esiti non vengono ricostruiti a posteriori.
+**Original results.** The suites were run by the coordinator at every submitted head (d0443ed, 037b776), but their results **were not recorded** in this file: the previous sentence, "The results are in the submit commit", was false, because the submit commits contain only `tasks.json` (finding E1). Those results are not reconstructed after the fact.
 
-**Riesecuzioni del 2026-12-09 (round 3).** Sono nuove esecuzioni, distinte da quelle originali. Ciascuna gira in un worktree Git pulito e staccato all'head indicato, con Linux e Go 1.27.4 locale; lo script è descritto qui sotto.
+**Reruns of 2026-12-09 (round 3).** These are new runs, distinct from the original ones. Each runs in a clean Git worktree detached at the indicated head, with Linux and local Go 1.27.4; the script is described below.
 
-Head `037b776`, 2026-12-09T16:50:22Z (head del codice inviato nel round 1, revisionato nel round 2):
+Head `037b776`, 2026-12-09T16:50:22Z (head of the code submitted in round 1, reviewed in round 2):
 
-| Comando | Exit | Ultima riga |
+| Command | Exit | Last line |
 |---|---|---|
-| `gofmt -l cmd internal templates` | 0 | (nessun output) |
-| `go vet ./...` | 0 | (nessun output) |
-| `GOOS=windows go vet ./...` | 0 | (nessun output) |
-| `GOOS=darwin go vet ./...` | 0 | (nessun output) |
-| `go test -race -count=1 ./...` | 0 | 9 pacchetti ok |
+| `gofmt -l cmd internal templates` | 0 | (no output) |
+| `go vet ./...` | 0 | (no output) |
+| `GOOS=windows go vet ./...` | 0 | (no output) |
+| `GOOS=darwin go vet ./...` | 0 | (no output) |
+| `go test -race -count=1 ./...` | 0 | 9 packages ok |
 | `python3 scripts/verify.py` | 0 | 2/2 PASS; Go/native Windows checks not included |
 | `python3 tests/test_dist.py` | 0 | OK |
 | `python3 tests/test_init_gate.py` | 0 | OK |
 | `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json` | 0 | PASS: 0 failed checks |
 
-Head `ebb9719`, 2026-12-09T16:51:05Z (head del codice del round 3: il codice di AXI-016 è invariato, cambia solo `internal/verify`):
+Head `ebb9719`, 2026-12-09T16:51:05Z (head of the round 3 code: the AXI-016 code is unchanged, only `internal/verify` changes):
 
-| Comando | Exit | Ultima riga |
+| Command | Exit | Last line |
 |---|---|---|
-| `gofmt -l cmd internal templates` | 0 | (nessun output) |
-| `go vet ./...` | 0 | (nessun output) |
-| `GOOS=windows go vet ./...` | 0 | (nessun output) |
-| `GOOS=darwin go vet ./...` | 0 | (nessun output) |
-| `go test -race -count=1 ./...` | 0 | 9 pacchetti ok |
+| `gofmt -l cmd internal templates` | 0 | (no output) |
+| `go vet ./...` | 0 | (no output) |
+| `GOOS=windows go vet ./...` | 0 | (no output) |
+| `GOOS=darwin go vet ./...` | 0 | (no output) |
+| `go test -race -count=1 ./...` | 0 | 9 packages ok |
 | `python3 scripts/verify.py` | 0 | 2/2 PASS; Go/native Windows checks not included |
 | `python3 tests/test_dist.py` | 0 | OK |
 | `python3 tests/test_init_gate.py` | 0 | OK |
 | `python3 tests/import_trial.py --gatling ../gatling --memento ../memento/tasks.json` | 0 | PASS: 0 failed checks |
 
-Lo script esegue ogni comando nell'ordine indicato e riporta exit code e ultima riga non vuota dell'output. Native Windows e macOS: non eseguiti.
+The script runs each command in the order shown and reports the exit code and the last non-empty line of output. Native Windows and macOS: not run.
 
 
-## Limiti
+## Limitations
 
-- Windows e macOS nativi: non eseguiti.
-- Doctor non verifica la toolchain di ogni stack oltre al primo argomento di ciascun comando di verifica (`exec.LookPath`), né le versioni.
-- `claim.branch` controlla solo i branch locali.
+- Native Windows and macOS: not run.
+- Doctor does not check the toolchain of each stack beyond the first argument of each verification command (`exec.LookPath`), nor the versions.
+- `claim.branch` checks only local branches.
 
-## Round 1 di review (standard-reviewer-m3-verify-2, d0443ed): CHANGES_REQUESTED
+## Review round 1 (standard-reviewer-m3-verify-2, d0443ed): CHANGES_REQUESTED
 
-**F1 — P2 bloccante: corretto.**
-- Problema: con HEAD staccato, `unmerged_branches` conteneva la voce testuale di `git branch` ("(HEAD scollegato su …)"), che non è un branch e dipende dalla lingua.
-- Correzione: ora la lista viene da `git for-each-ref --no-merged=<integrazione> refs/heads/`.
-- Test: `TestHandoffFromRealStateWritesNothing` passa a HEAD staccato e verifica `branch` vuoto e `unmerged_branches` uguale a `["feature"]`. Con il vecchio comando il test fallisce ("detached HEAD: …").
+**F1 — P2 blocking: fixed.**
+- Problem: with a detached HEAD, `unmerged_branches` contained the textual entry from `git branch` ("(HEAD scollegato su …)"), which is not a branch and depends on the locale.
+- Fix: the list now comes from `git for-each-ref --no-merged=<integration> refs/heads/`.
+- Test: `TestHandoffFromRealStateWritesNothing` switches to a detached HEAD and checks empty `branch` and `unmerged_branches` equal to `["feature"]`. With the old command the test fails ("detached HEAD: …").
 
-**F2 — P2 bloccante: corretto nel contratto, con test.**
-- Problema: `handoff` usciva con 0 per un `tasks.json` leggibile ma non valido, mentre il contratto diceva exit 1.
-- Scelta: l'handoff resta disponibile, perché uno stato non valido, come la deriva dei requisiti, è proprio quello da cui si riprende. Il contratto ora dice exit 1 solo se `tasks.json` manca o non è leggibile; gli errori di validazione compaiono in `problems` con livello `fail`.
+**F2 — P2 blocking: fixed in the contract, with a test.**
+- Problem: `handoff` exited with 0 for a readable but invalid `tasks.json`, while the contract said exit 1.
+- Choice: the handoff stays available, because an invalid state, like requirements drift, is exactly what one resumes from. The contract now says exit 1 only if `tasks.json` is missing or unreadable; validation errors appear in `problems` with level `fail`.
 - Test: `TestDoctorAndHandoffExitCodes`:
-  - tracker `{"schema_version":2}`: doctor exit 1, handoff exit 0 con `"level": "fail"`;
-  - tracker illeggibile: handoff exit 1.
+  - tracker `{"schema_version":2}`: doctor exit 1, handoff exit 0 with `"level": "fail"`;
+  - unreadable tracker: handoff exit 1.
 
-**P3 corretti:**
-- controllo delle evidenze: un percorso con a capo è rifiutato come `fail`, e se il numero di righe di `git cat-file` non corrisponde agli artefatti il controllo dà `fail` invece di poter riportare `ok`;
-- `argv[0]` assoluto è cercato com'è;
-- il commento di `store.GitCmd` è ricollocato.
+**P3 fixed:**
+- evidence check: a path containing a newline is rejected as `fail`, and if the number of `git cat-file` lines does not match the artifacts the check gives `fail` instead of possibly reporting `ok`;
+- an absolute `argv[0]` is looked up as is;
+- the `store.GitCmd` comment is relocated.
 
-**Follow-up** in docs/evidence/M3-VERIFY/followups.md: evidenze symlink e percorsi non normalizzati, manifest che segue i symlink, `revision` nell'envelope di doctor, partial clone.
+**Follow-ups** in docs/evidence/M3-VERIFY/followups.md: symlink evidence and non-normalized paths, manifest following symlinks, `revision` in the doctor envelope, partial clone.
 
-## Round 2 (standard-reviewer-m3-verify-4, 037b776): CHANGES_REQUESTED, esito arrivato dopo il blocco; round 3 autorizzato dal proprietario
+## Round 2 (standard-reviewer-m3-verify-4, 037b776): CHANGES_REQUESTED, result arrived after the block; round 3 authorized by the owner
 
-F1 e F2 confermati corretti, con le mutazioni rilevate.
+F1 and F2 confirmed fixed, with the mutations detected.
 
-**E1 — P2 bloccante: corretto.** La frase falsa "Gli esiti sono nel commit di submit" è stata sostituita con la dichiarazione che gli esiti originali non erano registrati e con le tabelle delle riesecuzioni a 037b776 ed ebb9719 (sezione "Comandi eseguiti").
+**E1 — P2 blocking: fixed.** The false sentence "The results are in the submit commit" was replaced with the statement that the original results were not recorded and with the tables of the reruns at 037b776 and ebb9719 (section "Commands run").
 
-Nessuna modifica al codice di AXI-016 nel round 3. Il P3 sulla formulazione "JSON o schema" e il P3 sul `head_sha` restano follow-up (scope congelato).
+No changes to the AXI-016 code in round 3. The P3 on the wording "JSON or schema" and the P3 on `head_sha` remain follow-ups (scope frozen).

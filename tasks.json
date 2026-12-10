@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 167,
+  "revision": 168,
   "requirements_source": "docs/AXIOM-TASKS.md",
-  "requirements_sha256": "681a229456dc560b57908808447c4458e8f100b3fe2adb797712357758940cd3",
+  "requirements_sha256": "977c4daa9130616a6d6de3d288158caa7279836e90e07238e439a36b64818a0d",
   "state_owner": "coordinator",
   "allowed_statuses": [
     "TODO",
@@ -85,23 +85,23 @@
     {
       "id": "AXI-001",
       "milestone": "M0",
-      "title": "Audit del tracker di riferimento",
+      "title": "Audit of the reference tracker",
       "priority": "P0",
       "dependencies": [],
       "specification": "docs/AXIOM-TASKS.md#axi-001",
-      "deliverable": "Inventariare comandi, schema, transizioni e invarianti del tracker Memento; identificare lacune e portabilità. Non modificare Memento.",
+      "deliverable": "Inventory the commands, schema, transitions and invariants of the Memento tracker; identify gaps and portability. Do not modify Memento.",
       "acceptance_criteria": [
         {
           "id": "AXI-001-AC01",
-          "description": "Matrice di parità per tutti i comandi e transizioni con riferimenti al codice."
+          "description": "Parity matrix for all commands and transitions with references to the code."
         },
         {
           "id": "AXI-001-AC02",
-          "description": "Fixture sintetiche e lista di regressioni prioritizzata, inclusi lock, evidenza obsoleta e review."
+          "description": "Synthetic fixtures and a prioritized regression list, including locks, stale evidence and review."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M0-AUDIT",
       "status": "DONE",
       "attempt": 1,
@@ -134,7 +134,7 @@
         "reviewer": "nietzsche-subagent",
         "result": "APPROVED",
         "head_sha": "3b944a73aa79d0b1b4d9f1a29569b4b37b5226aa",
-        "summary": "Re-review cumulativa del blocco M0-AUDIT: tutti i finding precedenti corretti; matrice parità completa e verificata; AXI-002 invariato e build/vet passano",
+        "summary": "Cumulative re-review of block M0-AUDIT: all previous findings fixed; parity matrix complete and verified; AXI-002 unchanged and build/vet pass",
         "reviewed_at": "2026-11-29T14:49:39Z"
       },
       "blocker": null
@@ -142,25 +142,25 @@
     {
       "id": "AXI-002",
       "milestone": "M0",
-      "title": "Contratti e toolchain Go",
+      "title": "Go contracts and toolchain",
       "priority": "P0",
       "dependencies": [
         "AXI-001"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-002",
-      "deliverable": "Definire schema versionato, exit code, JSON output e toolchain stabile verificata; bootstrap modulo Go senza installazioni globali non autorizzate.",
+      "deliverable": "Define a versioned schema, exit codes, JSON output and a verified stable toolchain; bootstrap the Go module without unauthorized global installations.",
       "acceptance_criteria": [
         {
           "id": "AXI-002-AC01",
-          "description": "Versioni e dipendenze motivate, go.mod e build riproducibile."
+          "description": "Justified versions and dependencies, go.mod and a reproducible build."
         },
         {
           "id": "AXI-002-AC02",
-          "description": "Contratti CLI e schema documentati; scelta licenza lasciata al proprietario se non approvata."
+          "description": "CLI contracts and schema documented; license choice left to the owner if not approved."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M0-AUDIT",
       "status": "DONE",
       "attempt": 1,
@@ -193,7 +193,7 @@
         "reviewer": "nietzsche-subagent",
         "result": "APPROVED",
         "head_sha": "9287e6a8a9adf36f2d86100774f93c6f8ed8c100",
-        "summary": "Re-review cumulativa del blocco M0-AUDIT: tutti i finding precedenti corretti; matrice parità completa e verificata; AXI-002 invariato e build/vet passano",
+        "summary": "Cumulative re-review of block M0-AUDIT: all previous findings fixed; parity matrix complete and verified; AXI-002 unchanged and build/vet pass",
         "reviewed_at": "2026-11-29T14:49:39Z"
       },
       "blocker": null
@@ -201,26 +201,26 @@
     {
       "id": "AXI-003",
       "milestone": "M0",
-      "title": "Gate fondazioni",
+      "title": "Foundations gate",
       "priority": "P0",
       "dependencies": [
         "AXI-001",
         "AXI-002"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-003",
-      "deliverable": "Audit indipendente di M0 e prova bootstrap.",
+      "deliverable": "Independent audit of M0 and bootstrap proof.",
       "acceptance_criteria": [
         {
           "id": "AXI-003-AC01",
-          "description": "Contratti e matrice verificati; test bootstrap eseguiti."
+          "description": "Contracts and matrix verified; bootstrap tests executed."
         },
         {
           "id": "AXI-003-AC02",
-          "description": "Nessun blocker critico; evidenze e limitazioni registrate."
+          "description": "No critical blockers; evidence and limitations recorded."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M0-GATE",
       "status": "DONE",
       "attempt": 1,
@@ -253,7 +253,7 @@
         "reviewer": "erdos-subagent",
         "result": "APPROVED",
         "head_sha": "a21ae57ce6ebbc5682503d7be0aa68377bb6c3da",
-        "summary": "Re-review DEEP del gate M0: tutti i finding corretti e verificati; verify.py, validate, go build/vet passano a 30340b3; nessun blocker critico",
+        "summary": "DEEP re-review of gate M0: all findings fixed and verified; verify.py, validate, go build/vet pass at 30340b3; no critical blockers",
         "reviewed_at": "2026-11-29T15:04:11Z"
       },
       "blocker": null
@@ -261,25 +261,25 @@
     {
       "id": "AXI-004",
       "milestone": "M1",
-      "title": "Modello dati e validazione",
+      "title": "Data model and validation",
       "priority": "P0",
       "dependencies": [
         "AXI-003"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-004",
-      "deliverable": "Implementare schema, lettura rigorosa, validazione DAG, criteri, milestone, baseline e stati.",
+      "deliverable": "Implement schema, strict reading, DAG validation, criteria, milestones, baseline and statuses.",
       "acceptance_criteria": [
         {
           "id": "AXI-004-AC01",
-          "description": "Fixture valide e invalide; cicli, ID duplicati e baseline alterata respinti."
+          "description": "Valid and invalid fixtures; cycles, duplicate IDs and altered baseline rejected."
         },
         {
           "id": "AXI-004-AC02",
-          "description": "Errori strutturati e nessuna modifica in lettura."
+          "description": "Structured errors and no modification on read."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M1-CORE",
       "status": "DONE",
       "attempt": 1,
@@ -312,7 +312,7 @@
         "reviewer": "ohm-subagent",
         "result": "APPROVED",
         "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4",
-        "summary": "Block review M1-CORE (Ohm): codice approvato; nil mode, priority check, symlink confinement, JSON shapes, evidence sync — tutti verificati; P3 nits registrati come follow-up",
+        "summary": "Block review M1-CORE (Ohm): code approved; nil mode, priority check, symlink confinement, JSON shapes, evidence sync — all verified; P3 nits recorded as follow-ups",
         "reviewed_at": "2026-11-29T18:17:47Z"
       },
       "blocker": null
@@ -320,25 +320,25 @@
     {
       "id": "AXI-005",
       "milestone": "M1",
-      "title": "Persistenza atomica e lock",
+      "title": "Atomic persistence and locking",
       "priority": "P0",
       "dependencies": [
         "AXI-004"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-005",
-      "deliverable": "Implementare lock interprocesso nativo Windows/POSIX, CAS, salvataggio atomico, recovery e singolo checkout autorevole.",
+      "deliverable": "Implement native Windows/POSIX interprocess locking, CAS, atomic save, recovery and a single authoritative checkout.",
       "acceptance_criteria": [
         {
           "id": "AXI-005-AC01",
-          "description": "Test concorrenti multiprocesso e CAS obsoleto; crash non corrompe stato."
+          "description": "Concurrent multiprocess tests and stale CAS; a crash does not corrupt state."
         },
         {
           "id": "AXI-005-AC02",
-          "description": "Lock non aggirabile tramite alias di percorso/worktree; prova Linux (prova Windows nativa differita al task AXI-024, obbligatorio prima della release)."
+          "description": "Lock cannot be bypassed via path/worktree aliases; Linux proof (native Windows proof deferred to task AXI-024, mandatory before release)."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M1-CORE",
       "status": "DONE",
       "attempt": 1,
@@ -377,7 +377,7 @@
         "reviewer": "bohr-subagent",
         "result": "APPROVED",
         "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4",
-        "summary": "DEEP review (Bohr): AC01 APPROVATO (multiprocesso, CAS, crash, env leak — verificati); AC02 OPEN — Windows native proof mancante in questo ambiente (R1/R15), non approvato; P3 nits registrati come follow-up",
+        "summary": "DEEP review (Bohr): AC01 APPROVED (multiprocess, CAS, crash, env leak — verified); AC02 OPEN — Windows native proof missing in this environment (R1/R15), not approved; P3 nits recorded as follow-ups",
         "reviewed_at": "2026-11-29T18:17:47Z"
       },
       "blocker": null
@@ -385,25 +385,25 @@
     {
       "id": "AXI-006",
       "milestone": "M1",
-      "title": "Readiness e brief",
+      "title": "Readiness and brief",
       "priority": "P0",
       "dependencies": [
         "AXI-005"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-006",
-      "deliverable": "Implementare status, ready, brief e ranking con review blocks e dipendenze.",
+      "deliverable": "Implement status, ready, brief and ranking with review blocks and dependencies.",
       "acceptance_criteria": [
         {
           "id": "AXI-006-AC01",
-          "description": "Parità su fixture FAST/STANDARD/DEEP e dipendenze provvisorie."
+          "description": "Parity on FAST/STANDARD/DEEP fixtures and provisional dependencies."
         },
         {
           "id": "AXI-006-AC02",
-          "description": "Output JSON stabile e brief limitato al task."
+          "description": "Stable JSON output and brief limited to the task."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M1-CORE",
       "status": "DONE",
       "attempt": 1,
@@ -436,7 +436,7 @@
         "reviewer": "ohm-subagent",
         "result": "APPROVED",
         "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4",
-        "summary": "Block review M1-CORE (Ohm): codice approvato; parità FAST/STANDARD/DEEP + provisional deps verificata; P3 nits registrati come follow-up",
+        "summary": "Block review M1-CORE (Ohm): code approved; FAST/STANDARD/DEEP parity + provisional deps verified; P3 nits recorded as follow-ups",
         "reviewed_at": "2026-11-29T18:17:47Z"
       },
       "blocker": null
@@ -444,25 +444,25 @@
     {
       "id": "AXI-007",
       "milestone": "M1",
-      "title": "Claim e transizioni operative",
+      "title": "Claims and operational transitions",
       "priority": "P0",
       "dependencies": [
         "AXI-006"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-007",
-      "deliverable": "Implementare claim, block, unblock, release e reopen con history, claim fencing e controlli Git.",
+      "deliverable": "Implement claim, block, unblock, release and reopen with history, claim fencing and Git checks.",
       "acceptance_criteria": [
         {
           "id": "AXI-007-AC01",
-          "description": "Transizioni illegali e claim obsoleti respinti; history preservata."
+          "description": "Illegal transitions and stale claims rejected; history preserved."
         },
         {
           "id": "AXI-007-AC02",
-          "description": "Nessuna mutazione Git implicita; worktree e branch verificati."
+          "description": "No implicit Git mutation; worktree and branch verified."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M1-LIFECYCLE",
       "status": "DONE",
       "attempt": 1,
@@ -495,7 +495,7 @@
         "reviewer": "deep-reviewer-m1-lifecycle-2 (fresh-context subagent)",
         "result": "APPROVED",
         "head_sha": "0a953ec82560e744657bf487f1915ba45ef597fc",
-        "summary": "Round 2: F1-F3 risolti; AC01/AC02 verificati su codice e test; nessun finding bloccante. P2-A non bloccante (done Go su evidenze duplicate scritte da altri writer) e P3 in followups.",
+        "summary": "Round 2: F1-F3 resolved; AC01/AC02 verified against code and tests; no blocking findings. P2-A non-blocking (Go done on duplicate evidence written by other writers) and P3 in followups.",
         "reviewed_at": "2026-12-08T18:56:04Z"
       },
       "blocker": null
@@ -503,25 +503,25 @@
     {
       "id": "AXI-008",
       "milestone": "M1",
-      "title": "Submit, review e done",
+      "title": "Submit, review and done",
       "priority": "P0",
       "dependencies": [
         "AXI-007"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-008",
-      "deliverable": "Implementare evidenze vincolate a SHA, review indipendente, invalidazione e chiusura integrata.",
+      "deliverable": "Implement SHA-bound evidence, independent review, invalidation and integrated closure.",
       "acceptance_criteria": [
         {
           "id": "AXI-008-AC01",
-          "description": "PASS obsoleto o artefatto non valido non chiude task; review su SHA errato respinta."
+          "description": "A stale PASS or an invalid artifact does not close a task; review on the wrong SHA rejected."
         },
         {
           "id": "AXI-008-AC02",
-          "description": "Rework transitivo, gate completo, dipendenze e integrazione verificati con repo temporanei."
+          "description": "Transitive rework, full gate, dependencies and integration verified with temporary repos."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M1-LIFECYCLE",
       "status": "DONE",
       "attempt": 1,
@@ -554,7 +554,7 @@
         "reviewer": "deep-reviewer-m1-lifecycle-2 (fresh-context subagent)",
         "result": "APPROVED",
         "head_sha": "12db1ba715a9cf9ee18506326ad93a77021f0261",
-        "summary": "Round 2: F1-F3 risolti; AC01/AC02 verificati su codice e test; nessun finding bloccante. P2-A non bloccante (done Go su evidenze duplicate scritte da altri writer) e P3 in followups.",
+        "summary": "Round 2: F1-F3 resolved; AC01/AC02 verified against code and tests; no blocking findings. P2-A non-blocking (Go done on duplicate evidence written by other writers) and P3 in followups.",
         "reviewed_at": "2026-12-08T18:56:04Z"
       },
       "blocker": null
@@ -562,7 +562,7 @@
     {
       "id": "AXI-009",
       "milestone": "M1",
-      "title": "Gate tracker e migrazione interna",
+      "title": "Tracker gate and internal migration",
       "priority": "P0",
       "dependencies": [
         "AXI-004",
@@ -572,19 +572,19 @@
         "AXI-008"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-009",
-      "deliverable": "Confrontare il motore Go con fixture del riferimento; provare import dello stato Axiom senza perdere history.",
+      "deliverable": "Compare the Go engine against the reference fixtures; test importing the Axiom state without losing history.",
       "acceptance_criteria": [
         {
           "id": "AXI-009-AC01",
-          "description": "Parità o deviazioni esplicite; suite Linux realmente eseguita (suite Windows differita al task AXI-024)."
+          "description": "Parity or explicit deviations; Linux suite actually executed (Windows suite deferred to task AXI-024)."
         },
         {
           "id": "AXI-009-AC02",
-          "description": "Migrazione di prova reversibile, bootstrap resta disponibile fino a cutover approvato."
+          "description": "Reversible trial migration; bootstrap remains available until an approved cutover."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M1-GATE",
       "status": "DONE",
       "attempt": 1,
@@ -617,7 +617,7 @@
         "reviewer": "deep-gate-reviewer-m1-1 (fresh-context subagent)",
         "result": "APPROVED",
         "head_sha": "f1423e5ccc3d9484b1b3a7ead78373ee1f6b1951",
-        "summary": "Gate M1: parità e migrazione verificate anche con replay e validazione differenziale (39 mutazioni); audit AXI-004..008 coerente (review=head, codice integrato = approvato). P2 non bloccante: AXI-005-AC02 FAIL+PASS allo stesso head (D008) da gestire nella migrazione; P3 in followups M1-GATE.",
+        "summary": "Gate M1: parity and migration also verified with replay and differential validation (39 mutations); AXI-004..008 audit consistent (review=head, integrated code = approved). Non-blocking P2: AXI-005-AC02 FAIL+PASS at the same head (D008) to be handled in the migration; P3 in followups M1-GATE.",
         "reviewed_at": "2026-12-08T19:08:33Z"
       },
       "blocker": null
@@ -625,25 +625,25 @@
     {
       "id": "AXI-010",
       "milestone": "M2",
-      "title": "Discovery repository e configurazione",
+      "title": "Repository discovery and configuration",
       "priority": "P0",
       "dependencies": [
         "AXI-009"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-010",
-      "deliverable": "Rilevare root Git, branch, stack, documenti e agenti; definire config e manifest versionati.",
+      "deliverable": "Detect Git root, branch, stack, documents and agents; define versioned config and manifest.",
       "acceptance_criteria": [
         {
           "id": "AXI-010-AC01",
-          "description": "Rilevazione Go/Rust/Node/PHP/Python e monorepo misto; ambiguità esplicite."
+          "description": "Detection of Go/Rust/Node/PHP/Python and mixed monorepos; explicit ambiguities."
         },
         {
           "id": "AXI-010-AC02",
-          "description": "Nessuna lettura di segreti o esecuzione di codice del progetto per detection."
+          "description": "No reading of secrets or execution of project code for detection."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M2-INIT",
       "status": "DONE",
       "attempt": 1,
@@ -676,7 +676,7 @@
         "reviewer": "deep-reviewer-m2-init-1 (fresh-context subagent)",
         "result": "APPROVED",
         "head_sha": "eb16b6a6c1c2b45d478c9ea2b19c8681798d24b8",
-        "summary": "AC01/AC02 verificati (detection per soli nomi, trap fsmonitor con controllo positivo); P3 in followups M2-INIT.",
+        "summary": "AC01/AC02 verified (name-only detection, fsmonitor trap with positive control); P3 in followups M2-INIT.",
         "reviewed_at": "2026-12-08T19:25:44Z"
       },
       "blocker": null
@@ -684,25 +684,25 @@
     {
       "id": "AXI-011",
       "milestone": "M2",
-      "title": "Init sicuro e template",
+      "title": "Safe init and templates",
       "priority": "P0",
       "dependencies": [
         "AXI-010"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-011",
-      "deliverable": "Implementare init --plan e --apply, template agenti e documenti, gestione file preesistenti.",
+      "deliverable": "Implement init --plan and --apply, agent and document templates, handling of pre-existing files.",
       "acceptance_criteria": [
         {
           "id": "AXI-011-AC01",
-          "description": "Seconda esecuzione idempotente; personalizzazioni e task intatti."
+          "description": "Second run idempotent; customizations and tasks intact."
         },
         {
           "id": "AXI-011-AC02",
-          "description": "Collisioni, symlink, path traversal e failure parziale testati; backup e recovery documentati."
+          "description": "Collisions, symlinks, path traversal and partial failure tested; backup and recovery documented."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M2-INIT",
       "status": "DONE",
       "attempt": 1,
@@ -735,7 +735,7 @@
         "reviewer": "deep-reviewer-m2-init-2 (fresh-context subagent)",
         "result": "APPROVED",
         "head_sha": "8d598b3de3bd70cf04ba88ad265ecc7d0f0cffd8",
-        "summary": "Round 2: P2-1 e P2-2 corretti e testati; rollback reale verificato; nessun bloccante. P3: residui in .axiom/backup se fallisce il primo journal; ordinamento chiavi Render opzionale.",
+        "summary": "Round 2: P2-1 and P2-2 fixed and tested; real rollback verified; no blockers. P3: leftovers in .axiom/backup if the first journal fails; optional Render key ordering.",
         "reviewed_at": "2026-12-08T19:30:13Z"
       },
       "blocker": null
@@ -743,25 +743,25 @@
     {
       "id": "AXI-012",
       "milestone": "M2",
-      "title": "Distribuzione CLI e installer",
+      "title": "CLI distribution and installer",
       "priority": "P0",
       "dependencies": [
         "AXI-011"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-012",
-      "deliverable": "Produrre binari Windows/Linux/macOS e installer PowerShell/shell espliciti, con checksum e percorso utente.",
+      "deliverable": "Produce Windows/Linux/macOS binaries and explicit PowerShell/shell installers, with checksums and a user path.",
       "acceptance_criteria": [
         {
           "id": "AXI-012-AC01",
-          "description": "Installazione e disinstallazione non toccano repository; nessun admin di default."
+          "description": "Installation and uninstallation do not touch repositories; no admin by default."
         },
         {
           "id": "AXI-012-AC02",
-          "description": "Smoke Windows/Linux; macOS build verificata e smoke nativa registrata o bloccata."
+          "description": "Windows/Linux smoke; macOS build verified and native smoke recorded or blocked."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M2-DIST",
       "status": "DONE",
       "attempt": 3,
@@ -794,7 +794,7 @@
         "reviewer": "standard-reviewer-axi012-2",
         "result": "APPROVED",
         "head_sha": "1b22aaeae38179c60fde8c18cd8ab0b1b3ea6bb0",
-        "summary": "STANDARD cumulativa 0d04853..e85970b: nessun P0/P1; evidenza Windows 18/18 ricontrollata sui file grezzi, binari ricostruiti da 73a5de1 identici, copia oscurata fedele (51/51 hash originali); AC02 con macOS BLOCKED coerente. P2 non bloccante: nome utente nella copia della prima esecuzione (windows-20261209). P3 in followups.",
+        "summary": "Cumulative STANDARD 0d04853..e85970b: no P0/P1; Windows evidence 18/18 rechecked against the raw files, binaries rebuilt from 73a5de1 identical, redacted copy faithful (51/51 original hashes); AC02 with macOS BLOCKED consistent. Non-blocking P2: username in the copy of the first run (windows-20261209). P3 in followups.",
         "reviewed_at": "2026-12-09T15:19:19Z"
       },
       "blocker": null,
@@ -806,7 +806,7 @@
           "head_sha": null,
           "review": null,
           "evidence": [],
-          "reason": "Evidenza nativa Windows 2026-12-09 (axiom-windows-evidence-20261209T141652Z.zip, SHA-256 7663a65a…): FAIL a 73882c7 per difetto dell'installer su Windows PowerShell 5.1 ($PSScriptRoot vuoto nel default di param() con [CmdletBinding()]: -Dist di default = directory corrente). Correzione richiesta dal proprietario; macOS resta BLOCKED.",
+          "reason": "Native Windows evidence 2026-12-09 (axiom-windows-evidence-20261209T141652Z.zip, SHA-256 7663a65a…): FAIL at 73882c7 due to an installer defect on Windows PowerShell 5.1 ($PSScriptRoot empty in the param() default with [CmdletBinding()]: default -Dist = current directory). Fix requested by the owner; macOS remains BLOCKED.",
           "at": "2026-12-09T14:50:20Z"
         },
         {
@@ -816,7 +816,7 @@
           "head_sha": null,
           "review": null,
           "evidence": [],
-          "reason": "Evidenza nativa Windows axiom-windows-evidence-20261209T150703Z.zip (SHA-256 5db662c8…, verificata): 18/18 controlli obbligatori PASS a 73a5de1; macOS resta BLOCKED",
+          "reason": "Native Windows evidence axiom-windows-evidence-20261209T150703Z.zip (SHA-256 5db662c8…, verified): 18/18 mandatory checks PASS at 73a5de1; macOS remains BLOCKED",
           "at": "2026-12-09T15:12:38Z"
         }
       ]
@@ -824,7 +824,7 @@
     {
       "id": "AXI-013",
       "milestone": "M2",
-      "title": "Gate inizializzazione",
+      "title": "Initialization gate",
       "priority": "P0",
       "dependencies": [
         "AXI-010",
@@ -832,19 +832,19 @@
         "AXI-012"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-013",
-      "deliverable": "Verificare init su repository nuovi e già popolati.",
+      "deliverable": "Verify init on new and already populated repositories.",
       "acceptance_criteria": [
         {
           "id": "AXI-013-AC01",
-          "description": "Diff prima/dopo e test idempotenza/ripristino."
+          "description": "Before/after diff and idempotence/restore tests."
         },
         {
           "id": "AXI-013-AC02",
-          "description": "CLI installabile e headless; niente perdita di dati."
+          "description": "Installable and headless CLI; no data loss."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M2-GATE",
       "status": "DONE",
       "attempt": 1,
@@ -877,7 +877,7 @@
         "reviewer": "deep-gate-reviewer-m2-1",
         "result": "APPROVED",
         "head_sha": "d0309dac3149c19b4b3f780f8b3b4e9db6597088",
-        "summary": "Gate M2 DEEP 3fcf4c9..c6a0f2a: nessun P0/P1/P2 bloccante; rollback reale e diff con .git/indice/lavoro non committato verificati; 7 mutazioni (M1/M2 catturate, M3-M7 P3); scenari avversari (symlink, .axiom, repo sporco, CRLF, annidati, worktree) senza perdita di dati; audit M2 coerente. P3 in docs/evidence/M2-GATE/followups.md.",
+        "summary": "Gate M2 DEEP 3fcf4c9..c6a0f2a: no blocking P0/P1/P2; real rollback and diff with .git/index/uncommitted work verified; 7 mutations (M1/M2 caught, M3-M7 P3); adversarial scenarios (symlinks, .axiom, dirty repo, CRLF, nested, worktree) without data loss; M2 audit consistent. P3 in docs/evidence/M2-GATE/followups.md.",
         "reviewed_at": "2026-12-09T15:27:25Z"
       },
       "blocker": null
@@ -885,25 +885,25 @@
     {
       "id": "AXI-014",
       "milestone": "M3",
-      "title": "Import backlog e Memento",
+      "title": "Backlog and Memento import",
       "priority": "P0",
       "dependencies": [
         "AXI-013"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-014",
-      "deliverable": "Importare JSON versionato e formato Memento v2; separare piano nuovo e migrazione stato; dry-run.",
+      "deliverable": "Import versioned JSON and the Memento v2 format; separate a new plan from state migration; dry-run.",
       "acceptance_criteria": [
         {
           "id": "AXI-014-AC01",
-          "description": "ID, dipendenze, evidenze e history conservati o errore esplicito."
+          "description": "IDs, dependencies, evidence and history preserved or an explicit error."
         },
         {
           "id": "AXI-014-AC02",
-          "description": "Nessun overwrite automatico; prova con fixture sintetica v2 e backlog Gatling."
+          "description": "No automatic overwrite; proof with a synthetic v2 fixture and the Gatling backlog."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M3-IMPORT",
       "status": "DONE",
       "attempt": 2,
@@ -936,7 +936,7 @@
         "reviewer": "deep-reviewer-m3-import-3",
         "result": "APPROVED",
         "head_sha": "4068141b40680f5db0f06d71c82399998c4b0c9b",
-        "summary": "Round 3: N1 corretto (test CLI fallisce sul round 2); corsa init/import chiusa con creazione esclusiva (mutazione init rilevata); evidenza veritiera, nativi non dichiarati. Solo P3 R3-1..R3-6 come follow-up.",
+        "summary": "Round 3: N1 fixed (CLI test fails on round 2); init/import race closed with exclusive creation (init mutation detected); truthful evidence, native runs not claimed. Only P3 R3-1..R3-6 as follow-ups.",
         "reviewed_at": "2026-12-09T16:19:41Z"
       },
       "blocker": null,
@@ -952,7 +952,7 @@
             "reviewer": "deep-reviewer-m3-import-2",
             "result": "CHANGES_REQUESTED",
             "head_sha": "4bcae7a175bab06fe6d6e37abf021f96e843bb14",
-            "summary": "Round 2: F1-F5 risolti; nuovo P2 bloccante N1 introdotto dalla correzione: il CLI ignora --expect-revision in dry-run (non numerico incluso) mentre contratto ed evidenza dichiarano il controllo. P3: N2 controllo envelope del trial non discriminante, N3 quattro mutanti sopravvissuti, N4 GAT-0001/milestone vuota/current_revision in conflitto.",
+            "summary": "Round 2: F1-F5 resolved; new blocking P2 N1 introduced by the fix: the CLI ignores --expect-revision in dry-run (non-numeric included) while the contract and evidence declare the check. P3: N2 trial envelope check not discriminating, N3 four surviving mutants, N4 GAT-0001/empty milestone/current_revision in conflict.",
             "reviewed_at": "2026-12-09T15:56:28Z"
           },
           "evidence": [
@@ -969,7 +969,7 @@
               "head_sha": "4bcae7a175bab06fe6d6e37abf021f96e843bb14"
             }
           ],
-          "reason": "Proprietario 2026-12-09: autorizzato il round 3 (correzione N1 --expect-revision in dry-run con test di regressione, verifica concorrenza init/import, P3 come follow-up)",
+          "reason": "Owner 2026-12-09: round 3 authorized (fix N1 --expect-revision in dry-run with a regression test, verify init/import concurrency, P3 as follow-ups)",
           "at": "2026-12-09T16:08:50Z"
         }
       ]
@@ -977,25 +977,25 @@
     {
       "id": "AXI-015",
       "milestone": "M3",
-      "title": "Profili di verifica",
+      "title": "Verification profiles",
       "priority": "P0",
       "dependencies": [
         "AXI-014"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-015",
-      "deliverable": "Implementare verify configurabile con profili Go, Rust, Node, PHP, Python, generic e Compose; argv senza shell di default.",
+      "deliverable": "Implement configurable verify with Go, Rust, Node, PHP, Python, generic and Compose profiles; argv without a shell by default.",
       "acceptance_criteria": [
         {
           "id": "AXI-015-AC01",
-          "description": "Exit code, timeout, output sintetico e log; NOT_RUN distinto da PASS."
+          "description": "Exit codes, timeouts, concise output and logs; NOT_RUN distinct from PASS."
         },
         {
           "id": "AXI-015-AC02",
-          "description": "Test non eseguono comandi importati senza approvazione esplicita del profilo."
+          "description": "Tests do not run imported commands without explicit approval of the profile."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M3-VERIFY",
       "status": "DONE",
       "attempt": 2,
@@ -1028,7 +1028,7 @@
         "reviewer": "block-reviewer-m3-verify-5",
         "result": "APPROVED",
         "head_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9",
-        "summary": "Round 3: N1 corretto in tutte le finestre (mutazioni rilevate; 1100 esecuzioni con segnali reali, nessuna exit 0 o PASS per esecuzioni incomplete); E1 corretto, evidenze veritiere e riesecuzioni verificate. Solo P3. (head 57475b1)",
+        "summary": "Round 3: N1 fixed in all windows (mutations detected; 1100 runs with real signals, no exit 0 or PASS for incomplete runs); E1 fixed, truthful evidence and reruns verified. Only P3. (head 57475b1)",
         "reviewed_at": "2026-12-09T16:59:43Z"
       },
       "blocker": null,
@@ -1044,7 +1044,7 @@
             "reviewer": "standard-reviewer-m3-verify-3",
             "result": "CHANGES_REQUESTED",
             "head_sha": "e6f85e17dc2c7582ae606d5c041329f4c66cb93c",
-            "summary": "Round 2: F1 risolto in tutti gli scenari; nuovo P2 bloccante N1 introdotto dalla correzione: un'interruzione tra due comandi dello stesso profilo lascia il profilo PASS con exit 0 e comandi mai avviati (riprodotto 2/400 con SIGTERM reali). P3 N2: possibile flake del test di interruzione (pidfile vuoto).",
+            "summary": "Round 2: F1 resolved in all scenarios; new blocking P2 N1 introduced by the fix: an interruption between two commands of the same profile leaves the profile PASS with exit 0 and commands never started (reproduced 2/400 with real SIGTERMs). P3 N2: possible flake of the interruption test (empty pidfile).",
             "reviewed_at": "2026-12-09T16:41:55Z"
           },
           "evidence": [
@@ -1061,7 +1061,7 @@
               "head_sha": "e6f85e17dc2c7582ae606d5c041329f4c66cb93c"
             }
           ],
-          "reason": "Proprietario 2026-12-09: autorizzato il round 3 (solo finding bloccanti N1 ed E1, evidenze completate con riesecuzioni distinte)",
+          "reason": "Owner 2026-12-09: round 3 authorized (blocking findings N1 and E1 only, evidence completed with distinct reruns)",
           "at": "2026-12-09T16:49:25Z"
         }
       ]
@@ -1069,25 +1069,25 @@
     {
       "id": "AXI-016",
       "milestone": "M3",
-      "title": "Doctor e handoff",
+      "title": "Doctor and handoff",
       "priority": "P0",
       "dependencies": [
         "AXI-015"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-016",
-      "deliverable": "Verificare configurazione, baseline, ambiente, artefatti e generare status/progress senza duplicare stato.",
+      "deliverable": "Verify configuration, baseline, environment, artifacts and generate status/progress without duplicating state.",
       "acceptance_criteria": [
         {
           "id": "AXI-016-AC01",
-          "description": "Doctor segnala drift e prerequisiti; JSON leggibile da agenti."
+          "description": "Doctor reports drift and prerequisites; JSON readable by agents."
         },
         {
           "id": "AXI-016-AC02",
-          "description": "Handoff breve, ripresa da stato reale, nessuna modifica a decisioni umane."
+          "description": "Short handoff, resumption from real state, no modification of human decisions."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M3-VERIFY",
       "status": "DONE",
       "attempt": 2,
@@ -1120,7 +1120,7 @@
         "reviewer": "block-reviewer-m3-verify-5",
         "result": "APPROVED",
         "head_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9",
-        "summary": "Round 3: N1 corretto in tutte le finestre (mutazioni rilevate; 1100 esecuzioni con segnali reali, nessuna exit 0 o PASS per esecuzioni incomplete); E1 corretto, evidenze veritiere e riesecuzioni verificate. Solo P3. (head 57475b1)",
+        "summary": "Round 3: N1 fixed in all windows (mutations detected; 1100 runs with real signals, no exit 0 or PASS for incomplete runs); E1 fixed, truthful evidence and reruns verified. Only P3. (head 57475b1)",
         "reviewed_at": "2026-12-09T16:59:43Z"
       },
       "blocker": null,
@@ -1145,7 +1145,7 @@
               "head_sha": "9998f99b56a202a339e6c5469e819c6642178cdf"
             }
           ],
-          "reason": "Proprietario 2026-12-09: autorizzato il round 3 (solo E1, evidenze completate con riesecuzioni distinte)",
+          "reason": "Owner 2026-12-09: round 3 authorized (E1 only, evidence completed with distinct reruns)",
           "at": "2026-12-09T16:49:25Z"
         }
       ]
@@ -1153,7 +1153,7 @@
     {
       "id": "AXI-017",
       "milestone": "M3",
-      "title": "Gate MVP su Gatling",
+      "title": "MVP gate on Gatling",
       "priority": "P0",
       "dependencies": [
         "AXI-014",
@@ -1161,19 +1161,19 @@
         "AXI-016"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-017",
-      "deliverable": "Installare in copia di Gatling, importare 49 task, preservare eventuale GAT-001 già avviato tramite riconciliazione esplicita.",
+      "deliverable": "Install into a copy of Gatling, import 49 tasks, preserve any already started GAT-001 through explicit reconciliation.",
       "acceptance_criteria": [
         {
           "id": "AXI-017-AC01",
-          "description": "Dry-run e integrazione provati su Windows/Linux; nessun reset di stato."
+          "description": "Dry-run and integration proven on Windows/Linux; no state reset."
         },
         {
           "id": "AXI-017-AC02",
-          "description": "Un task reale o fixture end-to-end con review e merge verificato; approvazione proprietario prima del cutover reale."
+          "description": "A real task or end-to-end fixture with verified review and merge; owner approval before the real cutover."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M3-GATE",
       "status": "BLOCKED",
       "attempt": 1,
@@ -1189,9 +1189,9 @@
       "updated_at": "2026-12-09T17:24:55Z",
       "review": null,
       "blocker": {
-        "reason": "Gate Linux eseguito (01b5d82: suite exit 0, TestGate* PASS su copia di Gatling 96c7632, runner nativo 125/0/0). Mancano i gate umani obbligatori: esecuzione nativa Windows del pacchetto unico axiom-windows-validation-20261209-axi017.zip (SHA-256 fec5619e72f205e9850d93fb5ad096065f817fb90f4005980544434ac586ecd2, review indipendente APPROVED) e approvazione del proprietario prima del cutover reale. Rischio cutover: Gatling senza .gitattributes, con core.autocrlf=true la baseline non coincide (docs/evidence/AXI-017/gate-evidence.md). macOS BLOCKED.",
+        "reason": "Linux gate executed (01b5d82: suite exit 0, TestGate* PASS on Gatling copy 96c7632, native runner 125/0/0). The mandatory human gates are missing: native Windows run of the single package axiom-windows-validation-20261209-axi017.zip (SHA-256 fec5619e72f205e9850d93fb5ad096065f817fb90f4005980544434ac586ecd2, independent review APPROVED) and owner approval before the real cutover. Cutover risk: Gatling has no .gitattributes; with core.autocrlf=true the baseline does not match (docs/evidence/AXI-017/gate-evidence.md). macOS BLOCKED.",
         "owner": "coordinator",
-        "unblock_condition": "Zip di evidenza Windows restituito con aggregati AXI-014..017 PASS o PARTIAL con soli skip ammessi, verificato dal coordinatore; poi review DEEP indipendente di AXI-017 e approvazione del proprietario per il cutover reale (decisione su .gitattributes di Gatling).",
+        "unblock_condition": "Windows evidence zip returned with AXI-014..017 aggregates PASS or PARTIAL with only allowed skips, verified by the coordinator; then an independent DEEP review of AXI-017 and owner approval for the real cutover (decision on Gatling's .gitattributes).",
         "continue_with": null,
         "since": "2026-12-09T17:24:55Z"
       }
@@ -1199,25 +1199,25 @@
     {
       "id": "AXI-018",
       "milestone": "M4",
-      "title": "CLI interattiva e dashboard",
+      "title": "Interactive CLI and dashboard",
       "priority": "P1",
       "dependencies": [
         "AXI-017"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-018",
-      "deliverable": "Implementare Bubble Tea/Huh/Lip Gloss con status, navigazione e wizard init.",
+      "deliverable": "Implement Bubble Tea/Huh/Lip Gloss with status, navigation and init wizard.",
       "acceptance_criteria": [
         {
           "id": "AXI-018-AC01",
-          "description": "Tastiera, resize, cancel e terminal restoration; no-color e output headless."
+          "description": "Keyboard, resize, cancel and terminal restoration; no-color and headless output."
         },
         {
           "id": "AXI-018-AC02",
-          "description": "Nessuna logica di stato duplicata nella TUI."
+          "description": "No duplicated state logic in the TUI."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M4-UX",
       "status": "TODO",
       "attempt": 0,
@@ -1237,25 +1237,25 @@
     {
       "id": "AXI-019",
       "milestone": "M4",
-      "title": "Workflow interattivi",
+      "title": "Interactive workflows",
       "priority": "P1",
       "dependencies": [
         "AXI-018"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-019",
-      "deliverable": "Aggiungere brief, filtri, configurazione e conferme per azioni mutative.",
+      "deliverable": "Add brief, filters, configuration and confirmations for mutating actions.",
       "acceptance_criteria": [
         {
           "id": "AXI-019-AC01",
-          "description": "Operazioni identiche alla CLI headless; conferme chiare."
+          "description": "Operations identical to the headless CLI; clear confirmations."
         },
         {
           "id": "AXI-019-AC02",
-          "description": "Snapshot e smoke terminale, accessibilità base."
+          "description": "Terminal snapshots and smoke, basic accessibility."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M4-UX",
       "status": "TODO",
       "attempt": 0,
@@ -1275,26 +1275,26 @@
     {
       "id": "AXI-020",
       "milestone": "M4",
-      "title": "Gate UX",
+      "title": "UX gate",
       "priority": "P1",
       "dependencies": [
         "AXI-018",
         "AXI-019"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-020",
-      "deliverable": "Audit visivo e funzionale su terminali target.",
+      "deliverable": "Visual and functional audit on target terminals.",
       "acceptance_criteria": [
         {
           "id": "AXI-020-AC01",
-          "description": "Smoke nativi e snapshot riproducibili."
+          "description": "Native smoke and reproducible snapshots."
         },
         {
           "id": "AXI-020-AC02",
-          "description": "Approvazione estetica esplicita prima di dichiarare gate DONE."
+          "description": "Explicit aesthetic approval before declaring the gate DONE."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M4-GATE",
       "status": "TODO",
       "attempt": 0,
@@ -1314,25 +1314,25 @@
     {
       "id": "AXI-021",
       "milestone": "M5",
-      "title": "Upgrade e uninstall",
+      "title": "Upgrade and uninstall",
       "priority": "P1",
       "dependencies": [
         "AXI-020"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-021",
-      "deliverable": "Manifest con hash, migrazioni versionate, backup e gestione conflitti; uninstall non distruttivo.",
+      "deliverable": "Manifest with hashes, versioned migrations, backup and conflict handling; non-destructive uninstall.",
       "acceptance_criteria": [
         {
           "id": "AXI-021-AC01",
-          "description": "Upgrade preserva stato e customizzazioni; rollback/recovery provati."
+          "description": "Upgrade preserves state and customizations; rollback/recovery proven."
         },
         {
           "id": "AXI-021-AC02",
-          "description": "Nessuna esecuzione remota implicita; checksum verificati."
+          "description": "No implicit remote execution; checksums verified."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M5-UPDATE",
       "status": "TODO",
       "attempt": 0,
@@ -1352,25 +1352,25 @@
     {
       "id": "AXI-022",
       "milestone": "M5",
-      "title": "Contratto orchestratori",
+      "title": "Orchestrator contract",
       "priority": "P1",
       "dependencies": [
         "AXI-021"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-022",
-      "deliverable": "Stabilizzare output JSON, fencing e protocolli per Gatling/Beacon, senza introdurre server.",
+      "deliverable": "Stabilize JSON output, fencing and protocols for Gatling/Beacon, without introducing servers.",
       "acceptance_criteria": [
         {
           "id": "AXI-022-AC01",
-          "description": "Contract tests e documentazione per integrazione."
+          "description": "Contract tests and documentation for integration."
         },
         {
           "id": "AXI-022-AC02",
-          "description": "Nessuna dipendenza da provider IA o rete."
+          "description": "No dependency on AI providers or the network."
         }
       ],
       "execution_mode": "STANDARD",
-      "mode_rationale": "Implementazione o analisi ordinaria con review cumulativa",
+      "mode_rationale": "Ordinary implementation or analysis with cumulative review",
       "review_block": "M5-API",
       "status": "TODO",
       "attempt": 0,
@@ -1390,26 +1390,26 @@
     {
       "id": "AXI-023",
       "milestone": "M5",
-      "title": "Packaging e gate release",
+      "title": "Packaging and release gate",
       "priority": "P1",
       "dependencies": [
         "AXI-021",
         "AXI-022"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-023",
-      "deliverable": "Audit sicurezza, dipendenze, licenza approvata, packaging multipiattaforma e release locale.",
+      "deliverable": "Security audit, dependencies, approved license, multiplatform packaging and local release.",
       "acceptance_criteria": [
         {
           "id": "AXI-023-AC01",
-          "description": "Matrice Windows/Linux/macOS verificata; nessun requisito obbligatorio non eseguito."
+          "description": "Windows/Linux/macOS matrix verified; no mandatory requirement left unexecuted."
         },
         {
           "id": "AXI-023-AC02",
-          "description": "Release/push solo con autorizzazione esplicita; backup e istruzioni riproducibili."
+          "description": "Release/push only with explicit authorization; backup and reproducible instructions."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M5-GATE",
       "status": "TODO",
       "attempt": 0,
@@ -1429,25 +1429,25 @@
     {
       "id": "AXI-024",
       "milestone": "M3",
-      "title": "Compatibilità multipiattaforma nativa (Windows/macOS)",
+      "title": "Native multiplatform compatibility (Windows/macOS)",
       "priority": "P0",
       "dependencies": [
         "AXI-005"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-024",
-      "deliverable": "Correggere e validare nativamente la compatibilità multipiattaforma del tracker Go: locking Windows (LockFileEx/UnlockFileEx), prova nativa Windows e macOS, evidenze registrate per SHA esatto. Obbligatorio prima della release.",
+      "deliverable": "Fix and natively validate the multiplatform compatibility of the Go tracker: Windows locking (LockFileEx/UnlockFileEx), native Windows and macOS proof, evidence recorded for the exact SHA. Mandatory before release.",
       "acceptance_criteria": [
         {
           "id": "AXI-024-AC01",
-          "description": "Lock Windows corretto e testato nativamente (TestMultiProcessLockContention, TestCASRejectsStaleRevision e suite store completa); nessun crash nativo."
+          "description": "Windows lock fixed and natively tested (TestMultiProcessLockContention, TestCASRejectsStaleRevision and the full store suite); no native crash."
         },
         {
           "id": "AXI-024-AC02",
-          "description": "Suite nativa macOS eseguita o esplicitamente dichiarata bloccata; evidenze registrate per SHA esatto."
+          "description": "Native macOS suite executed or explicitly declared blocked; evidence recorded for the exact SHA."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Audit di sicurezza/integrità o gate",
+      "mode_rationale": "Security/integrity audit or gate",
       "review_block": "M3-COMPAT",
       "status": "DONE",
       "attempt": 2,
@@ -1480,7 +1480,7 @@
         "reviewer": "deep-reviewer-axi024-2",
         "result": "APPROVED",
         "head_sha": "8ebcf748f7e69cf707ce97d3f5f1be395f3147ad",
-        "summary": "Round 2: P1 risolto (56 file verbatim, log inclusi, esclusioni accurate). Lock Windows corretto; evidenza nativa a 18243be conferma AC01 (store 8/8 senza skip, contesa 1/5/0, stress 20/20, nessun crash; runner PARTIAL preservato, unico skip POSIX); codice invariato 18243be..head; AC02 macOS BLOCKED esplicito. P2 non bloccante: registrazione evidenze AXI-012 sul branch di AXI-012 ancora da fare. P3: testo 'Modalità sviluppatore tutto PASS' superato; winval.ps1/manifest non nello zip; label errori lock, corsa creazione lock, variante Windows del test detect.",
+        "summary": "Round 2: P1 resolved (56 files verbatim, logs included, accurate exclusions). Windows lock fixed; native evidence at 18243be confirms AC01 (store 8/8 with no skips, contention 1/5/0, stress 20/20, no crash; runner PARTIAL preserved, only skip POSIX); code unchanged 18243be..head; AC02 macOS explicitly BLOCKED. Non-blocking P2: recording of AXI-012 evidence on the AXI-012 branch still to be done. P3: text 'with Developer Mode everything PASS' outdated; winval.ps1/manifest not in the zip; lock error labels, lock creation race, Windows variant of the detect test.",
         "reviewed_at": "2026-12-09T14:49:25Z"
       },
       "blocker": null,
@@ -1492,7 +1492,7 @@
           "head_sha": null,
           "review": null,
           "evidence": [],
-          "reason": "Decisione del proprietario (2026-12-09): risultato Windows PARTIAL accettato (unico skip POSIX non applicabile); macOS resta BLOCKED, ammesso da AC02. Evidenza nativa Windows axiom-windows-evidence-20261209T141652Z.zip (SHA-256 7663a65a…) al commit 18243be.",
+          "reason": "Owner decision (2026-12-09): Windows result PARTIAL accepted (only skip is POSIX, not applicable); macOS remains BLOCKED, allowed by AC02. Native Windows evidence axiom-windows-evidence-20261209T141652Z.zip (SHA-256 7663a65a…) at commit 18243be.",
           "at": "2026-12-09T14:39:59Z"
         }
       ]
@@ -1500,27 +1500,27 @@
     {
       "id": "AXI-025",
       "milestone": "M3",
-      "title": "Modalità Micro in Axiom Lite",
+      "title": "Micro mode in Axiom Lite",
       "priority": "P1",
       "dependencies": [],
       "specification": "docs/AXIOM-TASKS.md#axi-025",
-      "deliverable": "Modalità Micro nel tracker Lite: una sola lavorazione attiva in .axiom/ (request.md, tasks.json, events.jsonl, evidence/), esclusa da Git, senza storico; --micro, new [--cancel], approve; motore esistente riusato; Macro invariata; nessuna modifica al core Go.",
+      "deliverable": "Micro mode in the Lite tracker: a single active work item in .axiom/ (request.md, tasks.json, events.jsonl, evidence/), excluded from Git, with no history; --micro, new [--cancel], approve; existing engine reused; Macro unchanged; no changes to the Go core.",
       "acceptance_criteria": [
         {
           "id": "AXI-025-AC01",
-          "description": "Ciclo di vita Micro: bozza (anche vuota) attiva e non eseguibile; `approve` lega l'impronta di request e piano e richiede un gate; modifica del piano dopo l'approvazione blocca le scritture fino a nuova approvazione; `new` sotto lock, rifiutato su lavorazione attiva senza `--cancel` e con claim vivi, idempotente se interrotto; revision monotona tra lavorazioni, CAS obbligatorio e fencing `--claim` respingono agenti di lavorazioni precedenti. Test specifici e regressione Macro invariata."
+          "description": "Micro lifecycle: a draft (even an empty one) is active and not executable; `approve` binds the fingerprint of request and plan and requires a gate; changing the plan after approval blocks writes until a new approval; `new` runs under lock, is rejected on an active work item without `--cancel` and with live claims, and is idempotent if interrupted; revision is monotonic across work items, mandatory CAS and `--claim` fencing reject agents from previous work items. Specific tests and Macro regression unchanged."
         },
         {
           "id": "AXI-025-AC02",
-          "description": "Evidenze non committate ammesse solo sotto `.axiom/evidence/`, SHA-256 registrato al submit e verificato a review e done; path traversal e symlink verso l'esterno respinti; comportamento Macro delle evidenze invariato."
+          "description": "Uncommitted evidence allowed only under `.axiom/evidence/`, SHA-256 recorded at submit and verified at review and done; path traversal and symlinks pointing outside rejected; Macro evidence behavior unchanged."
         },
         {
           "id": "AXI-025-AC03",
-          "description": "Dogfooding: ciclo Micro completo eseguito con il tracker integrato su un clone temporaneo del repository Axiom senza alterare il backlog Macro; istruzioni agenti (AGENTS.md, protocollo, template `axiom.py`) e procedura di aggiornamento dei progetti già inizializzati documentate."
+          "description": "Dogfooding: full Micro cycle executed with the integrated tracker on a temporary clone of the Axiom repository without altering the Macro backlog; agent instructions (AGENTS.md, protocol, `axiom.py` template) and the update procedure for already initialized projects documented."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Integrità dello stato del tracker, concorrenza e sicurezza dei percorsi delle evidenze",
+      "mode_rationale": "Tracker state integrity, concurrency and evidence path security",
       "review_block": "M3-MICRO",
       "status": "DONE",
       "attempt": 1,
@@ -1559,7 +1559,7 @@
         "reviewer": "deepcheck-subagent",
         "result": "APPROVED",
         "head_sha": "6d6984580eb3df4c0ddb2d56fdcd8176ad4bee04",
-        "summary": "APPROVED a 9aacb57 (range 9a1ff1f..9aacb57). F1 risolto: approve richiede che il gate DEEP dipenda transitivamente da ogni microtask; done del gate rifiuta head privo degli integrated_sha. F2/F3/F6 risolti, F4/F5/F7 risolti o documentati; Macro senza regressioni; test_tasks 13/13, verify 2/2 in repo e clone pulito. P3 follow-up: revision ripetibile se lo stato precedente è illeggibile o cancellato; except ampio in micro_new include OSError.",
+        "summary": "APPROVED at 9aacb57 (range 9a1ff1f..9aacb57). F1 resolved: approve requires the DEEP gate to depend transitively on every microtask; done of the gate rejects a head lacking the integrated_sha values. F2/F3/F6 resolved, F4/F5/F7 resolved or documented; Macro without regressions; test_tasks 13/13, verify 2/2 in repo and clean clone. P3 follow-up: revision repeatable if the previous state is unreadable or deleted; broad except in micro_new includes OSError.",
         "reviewed_at": "2026-12-08T16:02:13Z"
       },
       "blocker": null
@@ -1567,23 +1567,23 @@
     {
       "id": "AXI-026",
       "milestone": "M6",
-      "title": "Modalità Micro nativa nella CLI Go",
+      "title": "Native Micro mode in the Go CLI",
       "priority": "P0",
       "dependencies": [],
       "specification": "docs/AXIOM-TASKS.md#axi-026",
-      "deliverable": "Micro nella CLI Go con parità Lite (new/approve/fingerprint, micro-task concorrenti, claim/lock/CAS, evidenze, review e gate); istruzioni installate solo CLI Go; nessun Python.",
+      "deliverable": "Micro in the Go CLI with Lite parity (new/approve/fingerprint, concurrent micro-tasks, claim/lock/CAS, evidence, review and gate); installed instructions Go CLI only; no Python.",
       "acceptance_criteria": [
         {
           "id": "AXI-026-AC01",
-          "description": "Parità con il ciclo di vita Micro di AXI-025-AC01 e AXI-025-AC02 nella CLI Go: bozza non eseguibile; `approve` lega l'impronta di request e piano e richiede un gate DEEP che dipende da ogni altro micro-task; un piano modificato dopo l'approvazione blocca le scritture; `new` è sotto lock, idempotente e rifiutato con lavorazione attiva senza `--cancel` o con claim vivi; revision monotona, CAS e fencing; evidenze confinate in `.axiom/evidence/` con SHA-256 verificato a review e done. Test specifici, compreso un test di più micro-task della stessa richiesta eseguiti in concorrenza da processi distinti; regressione Macro invariata."
+          "description": "Parity with the Micro lifecycle of AXI-025-AC01 and AXI-025-AC02 in the Go CLI: draft not executable; `approve` binds the fingerprint of request and plan and requires a DEEP gate that depends on every other micro-task; a plan changed after approval blocks writes; `new` runs under lock, is idempotent and is rejected with an active work item without `--cancel` or with live claims; monotonic revision, CAS and fencing; evidence confined to `.axiom/evidence/` with SHA-256 verified at review and done. Specific tests, including a test of several micro-tasks of the same request executed concurrently by distinct processes; Macro regression unchanged."
         },
         {
           "id": "AXI-026-AC02",
-          "description": "Le istruzioni installate (template `AGENTS.md`, protocollo, `CLAUDE.md`) e quelle del repository descrivono la modalità Micro solo con la CLI Go, per Claude Code e Codex. Un progetto inizializzato con `axiom init`, senza Python, completa un ciclo Micro."
+          "description": "The installed instructions (`AGENTS.md` template, protocol, `CLAUDE.md`) and those of the repository describe Micro mode only with the Go CLI, for Claude Code and Codex. A project initialized with `axiom init`, without Python, completes a Micro cycle."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Stato condiviso, concorrenza e garanzie di integrità del tracker",
+      "mode_rationale": "Shared state, concurrency and tracker integrity guarantees",
       "review_block": "M6-MICRO",
       "status": "DONE",
       "attempt": 1,
@@ -1616,7 +1616,7 @@
         "reviewer": "independent-deep-reviewer-r2",
         "result": "APPROVED",
         "head_sha": "34d01d9aea902e34d5bc4dcf12c81daf530d3991",
-        "summary": "P1 round 1 corretto e completo, regressione verificata; nessun P0/P1/P2 bloccante; 2 P3 in follow-up",
+        "summary": "Round 1 P1 fixed and complete, regression verified; no blocking P0/P1/P2; 2 P3 in follow-up",
         "reviewed_at": "2026-12-09T18:45:10Z"
       },
       "blocker": null
@@ -1624,19 +1624,19 @@
     {
       "id": "AXI-027",
       "milestone": "M6",
-      "title": "Robustezza Windows delle sostituzioni atomiche",
+      "title": "Windows robustness of atomic replacements",
       "priority": "P0",
       "dependencies": [],
       "specification": "docs/AXIOM-TASKS.md#axi-027",
-      "deliverable": "Analisi e correzione, se confermato, dell'Access is denied intermittente sulla sostituzione atomica su Windows; integrità e rollback preservati.",
+      "deliverable": "Analysis and, if confirmed, fix of the intermittent Access is denied on atomic replacement on Windows; integrity and rollback preserved.",
       "acceptance_criteria": [
         {
           "id": "AXI-027-AC01",
-          "description": "Causa analizzata e documentata. Se confermata: sostituzione resa robusta alle violazioni di condivisione transitorie con tentativi limitati, senza mai lasciare il file di destinazione parziale o assente, con un test che riproduce la condizione. Garanzie di rollback e creazione esclusiva invariate."
+          "description": "Cause analyzed and documented. If confirmed: replacement made robust to transient sharing violations with bounded retries, without ever leaving the destination file partial or missing, with a test that reproduces the condition. Rollback and exclusive-creation guarantees unchanged."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Persistenza atomica e rollback: integrità dei dati",
+      "mode_rationale": "Atomic persistence and rollback: data integrity",
       "review_block": "M6-WIN",
       "status": "DONE",
       "attempt": 1,
@@ -1663,7 +1663,7 @@
         "reviewer": "deep-reviewer-axi027",
         "result": "APPROVED",
         "head_sha": "cf01924d4cc3e177531c360f191a38cadadbc5a9",
-        "summary": "Causa (handle esterno transitorio senza FILE_SHARE_DELETE, nessun handle trattenuto da Axiom) solida; store.Replace copre i 4 punti con retry limitato dei soli codici 5/32, atomicita, lock/CAS, rollback e creazione esclusiva invariati; vet/test -race/gofmt/cross-compile Windows OK. Debito P2: PublishNew puo segnalare un falso errore dopo il link su Windows; P3 backoff.",
+        "summary": "Cause (transient external handle without FILE_SHARE_DELETE, no handle held by Axiom) sound; store.Replace covers the 4 sites with bounded retry of codes 5/32 only, atomicity, lock/CAS, rollback and exclusive creation unchanged; vet/test -race/gofmt/cross-compile Windows OK. P2 debt: PublishNew may report a false error after the link on Windows; P3 backoff.",
         "reviewed_at": "2026-12-09T18:20:20Z"
       },
       "blocker": null
@@ -1671,26 +1671,26 @@
     {
       "id": "AXI-028",
       "milestone": "M6",
-      "title": "Collaudo finale Macro e Micro",
+      "title": "Final Macro and Micro acceptance testing",
       "priority": "P0",
       "dependencies": [
         "AXI-026",
         "AXI-027"
       ],
       "specification": "docs/AXIOM-TASKS.md#axi-028",
-      "deliverable": "Collaudo Macro e Micro su progetti nuovi ed esistenti, concorrenza reale dei micro-task, nessuna regressione Macro; pacchetto Windows unico.",
+      "deliverable": "Macro and Micro acceptance testing on new and existing projects, real concurrency of micro-tasks, no Macro regressions; single Windows package.",
       "acceptance_criteria": [
         {
           "id": "AXI-028-AC01",
-          "description": "Su Linux, con il binario della distribuzione: Macro e Micro completati su un progetto nuovo e su uno esistente; almeno due micro-task della stessa richiesta eseguiti in concorrenza da processi distinti, con claim esclusivi e nessuna scrittura persa; suite completa senza regressioni."
+          "description": "On Linux, with the distribution binary: Macro and Micro completed on a new project and on an existing one; at least two micro-tasks of the same request executed concurrently by distinct processes, with exclusive claims and no lost writes; full suite with no regressions."
         },
         {
           "id": "AXI-028-AC02",
-          "description": "Pacchetto unico di validazione nativa Windows con gli stessi scenari e la suite completa; esito registrato senza dichiarare risultati non eseguiti. macOS dichiarato BLOCKED."
+          "description": "Single native Windows validation package with the same scenarios and the full suite; outcome recorded without claiming results that were not executed. macOS declared BLOCKED."
         }
       ],
       "execution_mode": "DEEP",
-      "mode_rationale": "Gate di milestone",
+      "mode_rationale": "Milestone gate",
       "review_block": "M6-GATE",
       "status": "DONE",
       "attempt": 2,
@@ -1723,7 +1723,7 @@
         "reviewer": "deep-reviewer-axi028-r2",
         "result": "APPROVED",
         "head_sha": "69358c638e3562e82fbc5d3de5f88d3db3defbbe",
-        "summary": "Review DEEP indipendente a 61c4b26: hash dell'evidenza, copia oscurata (34 file identici, 8 con sole sostituzioni), conteggi 138/0/1, PARTIAL preservato con accettazione del proprietario, codice invariato da bb7cec5, binario installato = dist, deviazione SMB corretta, fix 307f76a verificato. Nessun P0/P1/P2; 3 P3 in docs/evidence/M6-GATE/followups.md",
+        "summary": "Independent DEEP review at 61c4b26: evidence hash, redacted copy (34 files identical, 8 with substitutions only), counts 138/0/1, PARTIAL preserved with owner acceptance, code unchanged since bb7cec5, installed binary = dist, SMB deviation fixed, fix 307f76a verified. No P0/P1/P2; 3 P3 in docs/evidence/M6-GATE/followups.md",
         "reviewed_at": "2026-12-09T21:43:09Z"
       },
       "blocker": null,
@@ -1739,7 +1739,7 @@
             "reviewer": "independent-deep-reviewer-m6-gate-r1",
             "result": "APPROVED",
             "head_sha": "14a00a76374454311a62f5fff76cd75ae4418b6f",
-            "summary": "Gate M6: AC01 riprodotto, pacchetto coerente; P2 non bloccante (SHA256SUMS del pacchetto senza dist/SHA256SUMS); P3 in follow-up",
+            "summary": "Gate M6: AC01 reproduced, package consistent; non-blocking P2 (package SHA256SUMS without dist/SHA256SUMS); P3 in follow-up",
             "reviewed_at": "2026-12-09T18:58:22Z"
           },
           "evidence": [
@@ -1756,7 +1756,7 @@
               "head_sha": "14a00a76374454311a62f5fff76cd75ae4418b6f"
             }
           ],
-          "reason": "Esecuzione nativa Windows del pacchetto unico restituita dal proprietario (axiom-windows-evidence-20261209T212939Z.zip, SHA-256 b93527af…c725, verificato); PARTIAL accettato formalmente dal proprietario (solo SKIP POSIX, precedente AXI-024)",
+          "reason": "Native Windows run of the single package returned by the owner (axiom-windows-evidence-20261209T212939Z.zip, SHA-256 b93527af…c725, verified); PARTIAL formally accepted by the owner (only SKIP POSIX, precedent AXI-024)",
           "at": "2026-12-09T21:39:34Z"
         }
       ]
