@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 166,
+  "revision": 167,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "681a229456dc560b57908808447c4458e8f100b3fe2adb797712357758940cd3",
   "state_owner": "coordinator",
@@ -110,22 +110,22 @@
           "acceptance_id": "AXI-001-AC01",
           "artifact": "docs/COMPATIBILITY-MATRIX.md",
           "result": "PASS",
-          "head_sha": "91c9c6aaf9c8ecf523b9411482ce1a90bd90036a"
+          "head_sha": "3b944a73aa79d0b1b4d9f1a29569b4b37b5226aa"
         },
         {
           "acceptance_id": "AXI-001-AC02",
           "artifact": "docs/evidence/AXI-001/regression-list.md",
           "result": "PASS",
-          "head_sha": "91c9c6aaf9c8ecf523b9411482ce1a90bd90036a"
+          "head_sha": "3b944a73aa79d0b1b4d9f1a29569b4b37b5226aa"
         }
       ],
       "owner": "coordinator",
       "claim_id": "ce0b16eb-ef0d-42ee-aed3-5ee6639dc61b",
       "branch": "axiom/m0-audit",
       "worktree": null,
-      "base_sha": "7f9b39110f07a1a7083a4278e77223d9a0c6db6f",
-      "head_sha": "91c9c6aaf9c8ecf523b9411482ce1a90bd90036a",
-      "integrated_sha": "c5ff825e956bb92e52ed1e14d725c8b11e1281b3",
+      "base_sha": "f91324b4040a3f17fa7c3dd3a58f9b7b4430a8e5",
+      "head_sha": "3b944a73aa79d0b1b4d9f1a29569b4b37b5226aa",
+      "integrated_sha": "bafacd18ad1eef21165b670af93ae8c6ae64d376",
       "claimed_at": "2026-11-29T14:35:42Z",
       "updated_at": "2026-11-29T14:50:10Z",
       "review": {
@@ -133,7 +133,7 @@
         "block": "M0-AUDIT",
         "reviewer": "nietzsche-subagent",
         "result": "APPROVED",
-        "head_sha": "91c9c6aaf9c8ecf523b9411482ce1a90bd90036a",
+        "head_sha": "3b944a73aa79d0b1b4d9f1a29569b4b37b5226aa",
         "summary": "Re-review cumulativa del blocco M0-AUDIT: tutti i finding precedenti corretti; matrice parità completa e verificata; AXI-002 invariato e build/vet passano",
         "reviewed_at": "2026-11-29T14:49:39Z"
       },
@@ -169,22 +169,22 @@
           "acceptance_id": "AXI-002-AC01",
           "artifact": "docs/evidence/AXI-002/contracts-evidence.md",
           "result": "PASS",
-          "head_sha": "379f05d11367a7a6968f08708aae8bb3a668d9a4"
+          "head_sha": "9287e6a8a9adf36f2d86100774f93c6f8ed8c100"
         },
         {
           "acceptance_id": "AXI-002-AC02",
           "artifact": "docs/CLI-CONTRACTS.md",
           "result": "PASS",
-          "head_sha": "379f05d11367a7a6968f08708aae8bb3a668d9a4"
+          "head_sha": "9287e6a8a9adf36f2d86100774f93c6f8ed8c100"
         }
       ],
       "owner": "coordinator",
       "claim_id": "2c0aa85a-df48-4fb0-8ef5-219ff03e895c",
       "branch": "axiom/m0-audit",
       "worktree": null,
-      "base_sha": "cb54b8665e98daad1cfdad34f015fe939c35cba0",
-      "head_sha": "379f05d11367a7a6968f08708aae8bb3a668d9a4",
-      "integrated_sha": "c5ff825e956bb92e52ed1e14d725c8b11e1281b3",
+      "base_sha": "efec411f6c2a430b2103afb6d96c2d0d7a49cc47",
+      "head_sha": "9287e6a8a9adf36f2d86100774f93c6f8ed8c100",
+      "integrated_sha": "bafacd18ad1eef21165b670af93ae8c6ae64d376",
       "claimed_at": "2026-11-29T14:38:26Z",
       "updated_at": "2026-11-29T14:50:10Z",
       "review": {
@@ -192,7 +192,7 @@
         "block": "M0-AUDIT",
         "reviewer": "nietzsche-subagent",
         "result": "APPROVED",
-        "head_sha": "379f05d11367a7a6968f08708aae8bb3a668d9a4",
+        "head_sha": "9287e6a8a9adf36f2d86100774f93c6f8ed8c100",
         "summary": "Re-review cumulativa del blocco M0-AUDIT: tutti i finding precedenti corretti; matrice parità completa e verificata; AXI-002 invariato e build/vet passano",
         "reviewed_at": "2026-11-29T14:49:39Z"
       },
@@ -229,22 +229,22 @@
           "acceptance_id": "AXI-003-AC01",
           "artifact": "docs/evidence/AXI-003/gate-evidence.md",
           "result": "PASS",
-          "head_sha": "30340b38cf6b487a3591c40591c3471d9bc3a158"
+          "head_sha": "a21ae57ce6ebbc5682503d7be0aa68377bb6c3da"
         },
         {
           "acceptance_id": "AXI-003-AC02",
           "artifact": "docs/evidence/AXI-003/gate-evidence.md",
           "result": "PASS",
-          "head_sha": "30340b38cf6b487a3591c40591c3471d9bc3a158"
+          "head_sha": "a21ae57ce6ebbc5682503d7be0aa68377bb6c3da"
         }
       ],
       "owner": "coordinator",
       "claim_id": "643ba0e1-47f1-42ab-b283-273a3a7b9fe1",
       "branch": "axiom/m0-gate",
       "worktree": null,
-      "base_sha": "3203beb69c1b25dfe8cd2598ef6573a640b25984",
-      "head_sha": "30340b38cf6b487a3591c40591c3471d9bc3a158",
-      "integrated_sha": "c0152a4f1a40750cde4ac327e7070528815b114e",
+      "base_sha": "886a05f1b7885b1bb0c78de74e22283a536c96c5",
+      "head_sha": "a21ae57ce6ebbc5682503d7be0aa68377bb6c3da",
+      "integrated_sha": "e361f8c542b34b4171f67c76d4b80d1399671dd1",
       "claimed_at": "2026-11-29T14:50:22Z",
       "updated_at": "2026-11-29T15:04:17Z",
       "review": {
@@ -252,7 +252,7 @@
         "block": "M0-GATE",
         "reviewer": "erdos-subagent",
         "result": "APPROVED",
-        "head_sha": "30340b38cf6b487a3591c40591c3471d9bc3a158",
+        "head_sha": "a21ae57ce6ebbc5682503d7be0aa68377bb6c3da",
         "summary": "Re-review DEEP del gate M0: tutti i finding corretti e verificati; verify.py, validate, go build/vet passano a 30340b3; nessun blocker critico",
         "reviewed_at": "2026-11-29T15:04:11Z"
       },
@@ -288,22 +288,22 @@
           "acceptance_id": "AXI-004-AC01",
           "artifact": "docs/evidence/AXI-004/validation-evidence.md",
           "result": "PASS",
-          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+          "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4"
         },
         {
           "acceptance_id": "AXI-004-AC02",
           "artifact": "docs/evidence/AXI-004/validation-evidence.md",
           "result": "PASS",
-          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+          "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4"
         }
       ],
       "owner": "coordinator",
       "claim_id": "c468ace4-922e-4b27-bbfb-9f80150089ab",
       "branch": "axiom/m1-core",
       "worktree": null,
-      "base_sha": "9e4f2ce5de04f20f74a1af940b7e06858847c7f0",
-      "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
-      "integrated_sha": "b0716890975cfe2cc41d82401f57ce15d5d6daa5",
+      "base_sha": "2910149b9443bd7bce6e6c9900f878bbf1e6c897",
+      "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4",
+      "integrated_sha": "93032f217906830f0a7cb294607f1691cfc94fbb",
       "claimed_at": "2026-11-29T15:13:11Z",
       "updated_at": "2026-11-29T18:18:10Z",
       "review": {
@@ -311,7 +311,7 @@
         "block": "M1-CORE",
         "reviewer": "ohm-subagent",
         "result": "APPROVED",
-        "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
+        "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4",
         "summary": "Block review M1-CORE (Ohm): codice approvato; nil mode, priority check, symlink confinement, JSON shapes, evidence sync — tutti verificati; P3 nits registrati come follow-up",
         "reviewed_at": "2026-11-29T18:17:47Z"
       },
@@ -347,28 +347,28 @@
           "acceptance_id": "AXI-005-AC01",
           "artifact": "docs/evidence/AXI-005/persistence-evidence.md",
           "result": "PASS",
-          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+          "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4"
         },
         {
           "acceptance_id": "AXI-005-AC02",
           "artifact": "docs/evidence/AXI-005/persistence-evidence.md",
           "result": "FAIL",
-          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+          "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4"
         },
         {
           "acceptance_id": "AXI-005-AC02",
           "artifact": "docs/evidence/AXI-005/persistence-evidence.md",
           "result": "PASS",
-          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+          "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4"
         }
       ],
       "owner": "coordinator",
       "claim_id": "5aad917d-c57e-46ba-94b5-158e072eb4b4",
       "branch": "axiom/m1-core",
       "worktree": null,
-      "base_sha": "0bdf289e522c868d29b461e50ce3e1ed9677c1bd",
-      "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
-      "integrated_sha": "b0716890975cfe2cc41d82401f57ce15d5d6daa5",
+      "base_sha": "855b603cdb78371af63a2bb7c2a0d4f0b2cb7a2f",
+      "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4",
+      "integrated_sha": "93032f217906830f0a7cb294607f1691cfc94fbb",
       "claimed_at": "2026-11-29T15:17:41Z",
       "updated_at": "2026-11-29T19:50:34Z",
       "review": {
@@ -376,7 +376,7 @@
         "block": "M1-CORE",
         "reviewer": "bohr-subagent",
         "result": "APPROVED",
-        "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
+        "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4",
         "summary": "DEEP review (Bohr): AC01 APPROVATO (multiprocesso, CAS, crash, env leak — verificati); AC02 OPEN — Windows native proof mancante in questo ambiente (R1/R15), non approvato; P3 nits registrati come follow-up",
         "reviewed_at": "2026-11-29T18:17:47Z"
       },
@@ -412,22 +412,22 @@
           "acceptance_id": "AXI-006-AC01",
           "artifact": "docs/evidence/AXI-006/readiness-evidence.md",
           "result": "PASS",
-          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+          "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4"
         },
         {
           "acceptance_id": "AXI-006-AC02",
           "artifact": "docs/evidence/AXI-006/readiness-evidence.md",
           "result": "PASS",
-          "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e"
+          "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4"
         }
       ],
       "owner": "coordinator",
       "claim_id": "cb69fa82-960d-4059-9e21-71c9589e55d1",
       "branch": "axiom/m1-core",
       "worktree": null,
-      "base_sha": "d9f7cb1fe569f3ab8b5c7425310c7887e79d601f",
-      "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
-      "integrated_sha": "b0716890975cfe2cc41d82401f57ce15d5d6daa5",
+      "base_sha": "5c30de87306bfacc0ac05d54a80b6cd0f8fd1bbf",
+      "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4",
+      "integrated_sha": "93032f217906830f0a7cb294607f1691cfc94fbb",
       "claimed_at": "2026-11-29T15:21:40Z",
       "updated_at": "2026-11-29T19:50:43Z",
       "review": {
@@ -435,7 +435,7 @@
         "block": "M1-CORE",
         "reviewer": "ohm-subagent",
         "result": "APPROVED",
-        "head_sha": "d0329b07600c2a724cde0a2eb1e8fc8ab973be6e",
+        "head_sha": "d6c405bc548ff5f80c1b307c27bbbb0980a80bf4",
         "summary": "Block review M1-CORE (Ohm): codice approvato; parità FAST/STANDARD/DEEP + provisional deps verificata; P3 nits registrati come follow-up",
         "reviewed_at": "2026-11-29T18:17:47Z"
       },
@@ -471,22 +471,22 @@
           "acceptance_id": "AXI-007-AC01",
           "artifact": "docs/evidence/AXI-007/lifecycle-evidence.md",
           "result": "PASS",
-          "head_sha": "bfccd0608c85159a87464d46631f07e59c79f470"
+          "head_sha": "0a953ec82560e744657bf487f1915ba45ef597fc"
         },
         {
           "acceptance_id": "AXI-007-AC02",
           "artifact": "docs/evidence/AXI-007/lifecycle-evidence.md",
           "result": "PASS",
-          "head_sha": "bfccd0608c85159a87464d46631f07e59c79f470"
+          "head_sha": "0a953ec82560e744657bf487f1915ba45ef597fc"
         }
       ],
       "owner": "coordinator",
       "claim_id": "76ce9afe-7892-4743-ad62-589a41648563",
       "branch": "axiom/m1-lifecycle",
       "worktree": null,
-      "base_sha": "2f6daebfd1872e8bc87097062b9df94f56dcf5eb",
-      "head_sha": "bfccd0608c85159a87464d46631f07e59c79f470",
-      "integrated_sha": "75e54051a3f19c1ffe69b826c3277faa49857562",
+      "base_sha": "cffb14683ba5bacd6176a16bbff265ea0771546d",
+      "head_sha": "0a953ec82560e744657bf487f1915ba45ef597fc",
+      "integrated_sha": "72c1461f8c205e54cc1333b1b61630f9e5292097",
       "claimed_at": "2026-12-08T18:34:50Z",
       "updated_at": "2026-12-08T18:56:45Z",
       "review": {
@@ -494,7 +494,7 @@
         "block": "M1-LIFECYCLE",
         "reviewer": "deep-reviewer-m1-lifecycle-2 (fresh-context subagent)",
         "result": "APPROVED",
-        "head_sha": "bfccd0608c85159a87464d46631f07e59c79f470",
+        "head_sha": "0a953ec82560e744657bf487f1915ba45ef597fc",
         "summary": "Round 2: F1-F3 risolti; AC01/AC02 verificati su codice e test; nessun finding bloccante. P2-A non bloccante (done Go su evidenze duplicate scritte da altri writer) e P3 in followups.",
         "reviewed_at": "2026-12-08T18:56:04Z"
       },
@@ -530,22 +530,22 @@
           "acceptance_id": "AXI-008-AC01",
           "artifact": "docs/evidence/AXI-008/submit-review-done-evidence.md",
           "result": "PASS",
-          "head_sha": "10fe9b982de721999d4053fba65cbdafe0f0bc5a"
+          "head_sha": "12db1ba715a9cf9ee18506326ad93a77021f0261"
         },
         {
           "acceptance_id": "AXI-008-AC02",
           "artifact": "docs/evidence/AXI-008/submit-review-done-evidence.md",
           "result": "PASS",
-          "head_sha": "10fe9b982de721999d4053fba65cbdafe0f0bc5a"
+          "head_sha": "12db1ba715a9cf9ee18506326ad93a77021f0261"
         }
       ],
       "owner": "coordinator",
       "claim_id": "2ccb8084-0bde-4609-9944-a949c672743e",
       "branch": "axiom/m1-lifecycle",
       "worktree": null,
-      "base_sha": "bb09571355227c31ffc6f5e443769dedcff3570c",
-      "head_sha": "10fe9b982de721999d4053fba65cbdafe0f0bc5a",
-      "integrated_sha": "75e54051a3f19c1ffe69b826c3277faa49857562",
+      "base_sha": "79b7e50346284e35dd27201e737425ad39856cca",
+      "head_sha": "12db1ba715a9cf9ee18506326ad93a77021f0261",
+      "integrated_sha": "72c1461f8c205e54cc1333b1b61630f9e5292097",
       "claimed_at": "2026-12-08T18:37:55Z",
       "updated_at": "2026-12-08T18:56:45Z",
       "review": {
@@ -553,7 +553,7 @@
         "block": "M1-LIFECYCLE",
         "reviewer": "deep-reviewer-m1-lifecycle-2 (fresh-context subagent)",
         "result": "APPROVED",
-        "head_sha": "10fe9b982de721999d4053fba65cbdafe0f0bc5a",
+        "head_sha": "12db1ba715a9cf9ee18506326ad93a77021f0261",
         "summary": "Round 2: F1-F3 risolti; AC01/AC02 verificati su codice e test; nessun finding bloccante. P2-A non bloccante (done Go su evidenze duplicate scritte da altri writer) e P3 in followups.",
         "reviewed_at": "2026-12-08T18:56:04Z"
       },
@@ -593,22 +593,22 @@
           "acceptance_id": "AXI-009-AC01",
           "artifact": "docs/evidence/AXI-009/gate-evidence.md",
           "result": "PASS",
-          "head_sha": "ff53d8eb0cc6680c08e7edf99e5715d67e92667d"
+          "head_sha": "f1423e5ccc3d9484b1b3a7ead78373ee1f6b1951"
         },
         {
           "acceptance_id": "AXI-009-AC02",
           "artifact": "docs/evidence/AXI-009/gate-evidence.md",
           "result": "PASS",
-          "head_sha": "ff53d8eb0cc6680c08e7edf99e5715d67e92667d"
+          "head_sha": "f1423e5ccc3d9484b1b3a7ead78373ee1f6b1951"
         }
       ],
       "owner": "coordinator",
       "claim_id": "97a4f6b8-55e2-4fa3-a673-5e4d9d30c0b8",
       "branch": "axiom/m1-gate",
       "worktree": null,
-      "base_sha": "1edb67cb282c5f48adc4c28566e22b330b389406",
-      "head_sha": "ff53d8eb0cc6680c08e7edf99e5715d67e92667d",
-      "integrated_sha": "cf82bfb28c7ee29496ff532dd8cd9645346f44cc",
+      "base_sha": "c77e606540bd4bf03a0ef7347c9df643fa70bfb5",
+      "head_sha": "f1423e5ccc3d9484b1b3a7ead78373ee1f6b1951",
+      "integrated_sha": "c018d2342c93af9663caeb392f5092d51601823e",
       "claimed_at": "2026-12-08T18:56:59Z",
       "updated_at": "2026-12-08T19:09:10Z",
       "review": {
@@ -616,7 +616,7 @@
         "block": "M1-GATE",
         "reviewer": "deep-gate-reviewer-m1-1 (fresh-context subagent)",
         "result": "APPROVED",
-        "head_sha": "ff53d8eb0cc6680c08e7edf99e5715d67e92667d",
+        "head_sha": "f1423e5ccc3d9484b1b3a7ead78373ee1f6b1951",
         "summary": "Gate M1: parità e migrazione verificate anche con replay e validazione differenziale (39 mutazioni); audit AXI-004..008 coerente (review=head, codice integrato = approvato). P2 non bloccante: AXI-005-AC02 FAIL+PASS allo stesso head (D008) da gestire nella migrazione; P3 in followups M1-GATE.",
         "reviewed_at": "2026-12-08T19:08:33Z"
       },
@@ -652,22 +652,22 @@
           "acceptance_id": "AXI-010-AC01",
           "artifact": "docs/evidence/AXI-010/discovery-evidence.md",
           "result": "PASS",
-          "head_sha": "a606101c9600ea8529509bba9c8390bf0fd6c4d8"
+          "head_sha": "eb16b6a6c1c2b45d478c9ea2b19c8681798d24b8"
         },
         {
           "acceptance_id": "AXI-010-AC02",
           "artifact": "docs/evidence/AXI-010/discovery-evidence.md",
           "result": "PASS",
-          "head_sha": "a606101c9600ea8529509bba9c8390bf0fd6c4d8"
+          "head_sha": "eb16b6a6c1c2b45d478c9ea2b19c8681798d24b8"
         }
       ],
       "owner": "coordinator",
       "claim_id": "685226da-23d2-4b2b-a91f-9d5dcd7db945",
       "branch": "axiom/m2-init",
       "worktree": null,
-      "base_sha": "edc6ac0588c8faf4162498c777eb020b142c9102",
-      "head_sha": "a606101c9600ea8529509bba9c8390bf0fd6c4d8",
-      "integrated_sha": "728893a5f777b796e2c212ef8c75c04bb9ce301c",
+      "base_sha": "12c4effc168f87e3dc0950df286d015fbdcd4a30",
+      "head_sha": "eb16b6a6c1c2b45d478c9ea2b19c8681798d24b8",
+      "integrated_sha": "d9a58c00fc2970875de1ba5dda92f93c888a5dd0",
       "claimed_at": "2026-12-08T19:09:56Z",
       "updated_at": "2026-12-08T19:30:14Z",
       "review": {
@@ -675,7 +675,7 @@
         "block": "M2-INIT",
         "reviewer": "deep-reviewer-m2-init-1 (fresh-context subagent)",
         "result": "APPROVED",
-        "head_sha": "a606101c9600ea8529509bba9c8390bf0fd6c4d8",
+        "head_sha": "eb16b6a6c1c2b45d478c9ea2b19c8681798d24b8",
         "summary": "AC01/AC02 verificati (detection per soli nomi, trap fsmonitor con controllo positivo); P3 in followups M2-INIT.",
         "reviewed_at": "2026-12-08T19:25:44Z"
       },
@@ -711,22 +711,22 @@
           "acceptance_id": "AXI-011-AC01",
           "artifact": "docs/evidence/AXI-011/init-evidence.md",
           "result": "PASS",
-          "head_sha": "02ac9e1ff13d8138c985e4c6e0f89368add424dd"
+          "head_sha": "8d598b3de3bd70cf04ba88ad265ecc7d0f0cffd8"
         },
         {
           "acceptance_id": "AXI-011-AC02",
           "artifact": "docs/evidence/AXI-011/init-evidence.md",
           "result": "PASS",
-          "head_sha": "02ac9e1ff13d8138c985e4c6e0f89368add424dd"
+          "head_sha": "8d598b3de3bd70cf04ba88ad265ecc7d0f0cffd8"
         }
       ],
       "owner": "coordinator",
       "claim_id": "61b15fe0-b875-4a55-8a2e-b099ef2ed740",
       "branch": "axiom/m2-init",
       "worktree": null,
-      "base_sha": "a606101c9600ea8529509bba9c8390bf0fd6c4d8",
-      "head_sha": "02ac9e1ff13d8138c985e4c6e0f89368add424dd",
-      "integrated_sha": "728893a5f777b796e2c212ef8c75c04bb9ce301c",
+      "base_sha": "eb16b6a6c1c2b45d478c9ea2b19c8681798d24b8",
+      "head_sha": "8d598b3de3bd70cf04ba88ad265ecc7d0f0cffd8",
+      "integrated_sha": "d9a58c00fc2970875de1ba5dda92f93c888a5dd0",
       "claimed_at": "2026-12-08T19:14:04Z",
       "updated_at": "2026-12-08T19:30:14Z",
       "review": {
@@ -734,7 +734,7 @@
         "block": "M2-INIT",
         "reviewer": "deep-reviewer-m2-init-2 (fresh-context subagent)",
         "result": "APPROVED",
-        "head_sha": "02ac9e1ff13d8138c985e4c6e0f89368add424dd",
+        "head_sha": "8d598b3de3bd70cf04ba88ad265ecc7d0f0cffd8",
         "summary": "Round 2: P2-1 e P2-2 corretti e testati; rollback reale verificato; nessun bloccante. P3: residui in .axiom/backup se fallisce il primo journal; ordinamento chiavi Render opzionale.",
         "reviewed_at": "2026-12-08T19:30:13Z"
       },
@@ -770,22 +770,22 @@
           "acceptance_id": "AXI-012-AC01",
           "artifact": "docs/evidence/AXI-012/dist-evidence.md",
           "result": "PASS",
-          "head_sha": "2626b0d9bf2b3bebd1954a75ccb039b5ec964d1a"
+          "head_sha": "1b22aaeae38179c60fde8c18cd8ab0b1b3ea6bb0"
         },
         {
           "acceptance_id": "AXI-012-AC02",
           "artifact": "docs/evidence/AXI-012/dist-evidence.md",
           "result": "PASS",
-          "head_sha": "2626b0d9bf2b3bebd1954a75ccb039b5ec964d1a"
+          "head_sha": "1b22aaeae38179c60fde8c18cd8ab0b1b3ea6bb0"
         }
       ],
       "owner": "coordinator",
       "claim_id": "d766b2b9-254f-44fe-b486-3003dd17b310",
       "branch": "axiom/m2-dist",
       "worktree": null,
-      "base_sha": "eb20c92880be4924ea904c2ac35027643586352f",
-      "head_sha": "2626b0d9bf2b3bebd1954a75ccb039b5ec964d1a",
-      "integrated_sha": "f2ef647769924e64da91d4106360577c36ee0b61",
+      "base_sha": "30251862290e2ac37bd47041a1e5a5a77533b8a2",
+      "head_sha": "1b22aaeae38179c60fde8c18cd8ab0b1b3ea6bb0",
+      "integrated_sha": "68d96f3bc6fb257588d828bd13e069cd33db022d",
       "claimed_at": "2026-12-09T15:12:40Z",
       "updated_at": "2026-12-09T15:20:06Z",
       "review": {
@@ -793,7 +793,7 @@
         "block": "M2-DIST",
         "reviewer": "standard-reviewer-axi012-2",
         "result": "APPROVED",
-        "head_sha": "2626b0d9bf2b3bebd1954a75ccb039b5ec964d1a",
+        "head_sha": "1b22aaeae38179c60fde8c18cd8ab0b1b3ea6bb0",
         "summary": "STANDARD cumulativa 0d04853..e85970b: nessun P0/P1; evidenza Windows 18/18 ricontrollata sui file grezzi, binari ricostruiti da 73a5de1 identici, copia oscurata fedele (51/51 hash originali); AC02 con macOS BLOCKED coerente. P2 non bloccante: nome utente nella copia della prima esecuzione (windows-20261209). P3 in followups.",
         "reviewed_at": "2026-12-09T15:19:19Z"
       },
@@ -853,22 +853,22 @@
           "acceptance_id": "AXI-013-AC01",
           "artifact": "docs/evidence/AXI-013/gate-evidence.md",
           "result": "PASS",
-          "head_sha": "eaa83247af0bae43d16461c468e873d10381b01c"
+          "head_sha": "d0309dac3149c19b4b3f780f8b3b4e9db6597088"
         },
         {
           "acceptance_id": "AXI-013-AC02",
           "artifact": "docs/evidence/AXI-013/gate-evidence.md",
           "result": "PASS",
-          "head_sha": "eaa83247af0bae43d16461c468e873d10381b01c"
+          "head_sha": "d0309dac3149c19b4b3f780f8b3b4e9db6597088"
         }
       ],
       "owner": "coordinator",
       "claim_id": "162e3a6f-bccf-40b0-906e-df7d5f3ac50c",
       "branch": "axiom/m2-gate",
       "worktree": null,
-      "base_sha": "a9b4e6d7c435b480e1c8d969e6929160b75a585d",
-      "head_sha": "eaa83247af0bae43d16461c468e873d10381b01c",
-      "integrated_sha": "27e27e862026c5e80d51df59b1bc28af0f90613b",
+      "base_sha": "677a24e380cf54ffb2aad4e9bba0bca91fd0ad9e",
+      "head_sha": "d0309dac3149c19b4b3f780f8b3b4e9db6597088",
+      "integrated_sha": "e6300b651c2b97ac823ec39f745b97e7d47d1e9b",
       "claimed_at": "2026-12-09T15:20:10Z",
       "updated_at": "2026-12-09T15:28:04Z",
       "review": {
@@ -876,7 +876,7 @@
         "block": "M2-GATE",
         "reviewer": "deep-gate-reviewer-m2-1",
         "result": "APPROVED",
-        "head_sha": "eaa83247af0bae43d16461c468e873d10381b01c",
+        "head_sha": "d0309dac3149c19b4b3f780f8b3b4e9db6597088",
         "summary": "Gate M2 DEEP 3fcf4c9..c6a0f2a: nessun P0/P1/P2 bloccante; rollback reale e diff con .git/indice/lavoro non committato verificati; 7 mutazioni (M1/M2 catturate, M3-M7 P3); scenari avversari (symlink, .axiom, repo sporco, CRLF, annidati, worktree) senza perdita di dati; audit M2 coerente. P3 in docs/evidence/M2-GATE/followups.md.",
         "reviewed_at": "2026-12-09T15:27:25Z"
       },
@@ -912,22 +912,22 @@
           "acceptance_id": "AXI-014-AC01",
           "artifact": "docs/evidence/AXI-014/import-evidence.md",
           "result": "PASS",
-          "head_sha": "45abe86497e6c181a4c41cd6d5f8ccd00e6d4496"
+          "head_sha": "4068141b40680f5db0f06d71c82399998c4b0c9b"
         },
         {
           "acceptance_id": "AXI-014-AC02",
           "artifact": "docs/evidence/AXI-014/import-evidence.md",
           "result": "PASS",
-          "head_sha": "45abe86497e6c181a4c41cd6d5f8ccd00e6d4496"
+          "head_sha": "4068141b40680f5db0f06d71c82399998c4b0c9b"
         }
       ],
       "owner": "coordinator",
       "claim_id": "3d69c69e-9088-47f8-b536-bf511c834a72",
       "branch": "axiom/m3-import",
       "worktree": null,
-      "base_sha": "27968d533db9df4b9fc00448ad7a084803f4e8de",
-      "head_sha": "45abe86497e6c181a4c41cd6d5f8ccd00e6d4496",
-      "integrated_sha": "d30dc3abec776a23835dbeb4630f13d6db75e453",
+      "base_sha": "20fe07db2a3fba435c2f8dc46b03d4812cef4482",
+      "head_sha": "4068141b40680f5db0f06d71c82399998c4b0c9b",
+      "integrated_sha": "6a353fe9041ad2e7c733a8ea8a7c79ce5ac15e91",
       "claimed_at": "2026-12-09T16:08:50Z",
       "updated_at": "2026-12-09T16:20:25Z",
       "review": {
@@ -935,7 +935,7 @@
         "block": "M3-IMPORT",
         "reviewer": "deep-reviewer-m3-import-3",
         "result": "APPROVED",
-        "head_sha": "45abe86497e6c181a4c41cd6d5f8ccd00e6d4496",
+        "head_sha": "4068141b40680f5db0f06d71c82399998c4b0c9b",
         "summary": "Round 3: N1 corretto (test CLI fallisce sul round 2); corsa init/import chiusa con creazione esclusiva (mutazione init rilevata); evidenza veritiera, nativi non dichiarati. Solo P3 R3-1..R3-6 come follow-up.",
         "reviewed_at": "2026-12-09T16:19:41Z"
       },
@@ -945,13 +945,13 @@
           "attempt": 1,
           "claim_id": "7222bd00-fdce-42d1-a4f5-f22a426fd116",
           "status": "BLOCKED",
-          "head_sha": "067781912e39da95ba37f2d04306fe1c68fd200b",
+          "head_sha": "4bcae7a175bab06fe6d6e37abf021f96e843bb14",
           "review": {
             "type": "deep",
             "block": "M3-IMPORT",
             "reviewer": "deep-reviewer-m3-import-2",
             "result": "CHANGES_REQUESTED",
-            "head_sha": "067781912e39da95ba37f2d04306fe1c68fd200b",
+            "head_sha": "4bcae7a175bab06fe6d6e37abf021f96e843bb14",
             "summary": "Round 2: F1-F5 risolti; nuovo P2 bloccante N1 introdotto dalla correzione: il CLI ignora --expect-revision in dry-run (non numerico incluso) mentre contratto ed evidenza dichiarano il controllo. P3: N2 controllo envelope del trial non discriminante, N3 quattro mutanti sopravvissuti, N4 GAT-0001/milestone vuota/current_revision in conflitto.",
             "reviewed_at": "2026-12-09T15:56:28Z"
           },
@@ -960,13 +960,13 @@
               "acceptance_id": "AXI-014-AC01",
               "artifact": "docs/evidence/AXI-014/import-evidence.md",
               "result": "PASS",
-              "head_sha": "067781912e39da95ba37f2d04306fe1c68fd200b"
+              "head_sha": "4bcae7a175bab06fe6d6e37abf021f96e843bb14"
             },
             {
               "acceptance_id": "AXI-014-AC02",
               "artifact": "docs/evidence/AXI-014/import-evidence.md",
               "result": "PASS",
-              "head_sha": "067781912e39da95ba37f2d04306fe1c68fd200b"
+              "head_sha": "4bcae7a175bab06fe6d6e37abf021f96e843bb14"
             }
           ],
           "reason": "Proprietario 2026-12-09: autorizzato il round 3 (correzione N1 --expect-revision in dry-run con test di regressione, verifica concorrenza init/import, P3 come follow-up)",
@@ -1004,22 +1004,22 @@
           "acceptance_id": "AXI-015-AC01",
           "artifact": "docs/evidence/AXI-015/verify-evidence.md",
           "result": "PASS",
-          "head_sha": "7c3eaca1d9e1317789b1e94ee5ea0402e7e91195"
+          "head_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9"
         },
         {
           "acceptance_id": "AXI-015-AC02",
           "artifact": "docs/evidence/AXI-015/verify-evidence.md",
           "result": "PASS",
-          "head_sha": "7c3eaca1d9e1317789b1e94ee5ea0402e7e91195"
+          "head_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9"
         }
       ],
       "owner": "coordinator",
       "claim_id": "45ac95f4-a262-4947-a333-9660fdbf4eea",
       "branch": "axiom/m3-verify",
       "worktree": null,
-      "base_sha": "a533bf40ebfaa457c4d9e91a77a4c5eba6f5922a",
-      "head_sha": "7c3eaca1d9e1317789b1e94ee5ea0402e7e91195",
-      "integrated_sha": "08340c3ce7527e38f21fb885a82e056dc167e074",
+      "base_sha": "9c3c4a4950dd3604aef026297b9163f1282dbe7b",
+      "head_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9",
+      "integrated_sha": "6cc0936bfad8c51ac9f37cce498c98e402234e20",
       "claimed_at": "2026-12-09T16:49:25Z",
       "updated_at": "2026-12-09T17:00:42Z",
       "review": {
@@ -1027,7 +1027,7 @@
         "block": "M3-VERIFY",
         "reviewer": "block-reviewer-m3-verify-5",
         "result": "APPROVED",
-        "head_sha": "7c3eaca1d9e1317789b1e94ee5ea0402e7e91195",
+        "head_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9",
         "summary": "Round 3: N1 corretto in tutte le finestre (mutazioni rilevate; 1100 esecuzioni con segnali reali, nessuna exit 0 o PASS per esecuzioni incomplete); E1 corretto, evidenze veritiere e riesecuzioni verificate. Solo P3. (head 57475b1)",
         "reviewed_at": "2026-12-09T16:59:43Z"
       },
@@ -1037,13 +1037,13 @@
           "attempt": 1,
           "claim_id": "f05fcd4a-ec32-4bb6-a2cc-eda77a1a7cfd",
           "status": "BLOCKED",
-          "head_sha": "55f80a6381409819c9babc4ac0c3b4d365367d52",
+          "head_sha": "e6f85e17dc2c7582ae606d5c041329f4c66cb93c",
           "review": {
             "type": "block",
             "block": "M3-VERIFY",
             "reviewer": "standard-reviewer-m3-verify-3",
             "result": "CHANGES_REQUESTED",
-            "head_sha": "55f80a6381409819c9babc4ac0c3b4d365367d52",
+            "head_sha": "e6f85e17dc2c7582ae606d5c041329f4c66cb93c",
             "summary": "Round 2: F1 risolto in tutti gli scenari; nuovo P2 bloccante N1 introdotto dalla correzione: un'interruzione tra due comandi dello stesso profilo lascia il profilo PASS con exit 0 e comandi mai avviati (riprodotto 2/400 con SIGTERM reali). P3 N2: possibile flake del test di interruzione (pidfile vuoto).",
             "reviewed_at": "2026-12-09T16:41:55Z"
           },
@@ -1052,13 +1052,13 @@
               "acceptance_id": "AXI-015-AC01",
               "artifact": "docs/evidence/AXI-015/verify-evidence.md",
               "result": "PASS",
-              "head_sha": "55f80a6381409819c9babc4ac0c3b4d365367d52"
+              "head_sha": "e6f85e17dc2c7582ae606d5c041329f4c66cb93c"
             },
             {
               "acceptance_id": "AXI-015-AC02",
               "artifact": "docs/evidence/AXI-015/verify-evidence.md",
               "result": "PASS",
-              "head_sha": "55f80a6381409819c9babc4ac0c3b4d365367d52"
+              "head_sha": "e6f85e17dc2c7582ae606d5c041329f4c66cb93c"
             }
           ],
           "reason": "Proprietario 2026-12-09: autorizzato il round 3 (solo finding bloccanti N1 ed E1, evidenze completate con riesecuzioni distinte)",
@@ -1096,22 +1096,22 @@
           "acceptance_id": "AXI-016-AC01",
           "artifact": "docs/evidence/AXI-016/doctor-evidence.md",
           "result": "PASS",
-          "head_sha": "7c3eaca1d9e1317789b1e94ee5ea0402e7e91195"
+          "head_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9"
         },
         {
           "acceptance_id": "AXI-016-AC02",
           "artifact": "docs/evidence/AXI-016/doctor-evidence.md",
           "result": "PASS",
-          "head_sha": "7c3eaca1d9e1317789b1e94ee5ea0402e7e91195"
+          "head_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9"
         }
       ],
       "owner": "coordinator",
       "claim_id": "801195cf-5777-48cc-93b5-e3fd5009b3f6",
       "branch": "axiom/m3-verify",
       "worktree": null,
-      "base_sha": "7c3eaca1d9e1317789b1e94ee5ea0402e7e91195",
-      "head_sha": "7c3eaca1d9e1317789b1e94ee5ea0402e7e91195",
-      "integrated_sha": "08340c3ce7527e38f21fb885a82e056dc167e074",
+      "base_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9",
+      "head_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9",
+      "integrated_sha": "6cc0936bfad8c51ac9f37cce498c98e402234e20",
       "claimed_at": "2026-12-09T16:52:20Z",
       "updated_at": "2026-12-09T17:00:42Z",
       "review": {
@@ -1119,7 +1119,7 @@
         "block": "M3-VERIFY",
         "reviewer": "block-reviewer-m3-verify-5",
         "result": "APPROVED",
-        "head_sha": "7c3eaca1d9e1317789b1e94ee5ea0402e7e91195",
+        "head_sha": "d3eeaf7d7aa7bd42abae44e6ffc6a756e79723e9",
         "summary": "Round 3: N1 corretto in tutte le finestre (mutazioni rilevate; 1100 esecuzioni con segnali reali, nessuna exit 0 o PASS per esecuzioni incomplete); E1 corretto, evidenze veritiere e riesecuzioni verificate. Solo P3. (head 57475b1)",
         "reviewed_at": "2026-12-09T16:59:43Z"
       },
@@ -1129,20 +1129,20 @@
           "attempt": 1,
           "claim_id": "d27231f0-61a0-4ea9-8bac-b8916a19eea9",
           "status": "BLOCKED",
-          "head_sha": "01f02b92aef4b511cb1e6aba26730486b63be156",
+          "head_sha": "9998f99b56a202a339e6c5469e819c6642178cdf",
           "review": null,
           "evidence": [
             {
               "acceptance_id": "AXI-016-AC01",
               "artifact": "docs/evidence/AXI-016/doctor-evidence.md",
               "result": "PASS",
-              "head_sha": "01f02b92aef4b511cb1e6aba26730486b63be156"
+              "head_sha": "9998f99b56a202a339e6c5469e819c6642178cdf"
             },
             {
               "acceptance_id": "AXI-016-AC02",
               "artifact": "docs/evidence/AXI-016/doctor-evidence.md",
               "result": "PASS",
-              "head_sha": "01f02b92aef4b511cb1e6aba26730486b63be156"
+              "head_sha": "9998f99b56a202a339e6c5469e819c6642178cdf"
             }
           ],
           "reason": "Proprietario 2026-12-09: autorizzato il round 3 (solo E1, evidenze completate con riesecuzioni distinte)",
@@ -1182,7 +1182,7 @@
       "claim_id": "17a023f9-7008-4129-97e6-7abc7502086f",
       "branch": "axiom/m3-gate",
       "worktree": null,
-      "base_sha": "1e8ee455bfe6e5f43aefbd8a07531cb0560a70e5",
+      "base_sha": "fec5e0e1f5a96e31bb9051b19ac89383aeabac4e",
       "head_sha": null,
       "integrated_sha": null,
       "claimed_at": "2026-12-09T17:01:27Z",
@@ -1456,22 +1456,22 @@
           "acceptance_id": "AXI-024-AC01",
           "artifact": "docs/evidence/AXI-024/native-validation.md",
           "result": "PASS",
-          "head_sha": "636fdaac2d938f1ca60b961a53afb7b70240f9e7"
+          "head_sha": "8ebcf748f7e69cf707ce97d3f5f1be395f3147ad"
         },
         {
           "acceptance_id": "AXI-024-AC02",
           "artifact": "docs/evidence/AXI-024/native-validation.md",
           "result": "PASS",
-          "head_sha": "636fdaac2d938f1ca60b961a53afb7b70240f9e7"
+          "head_sha": "8ebcf748f7e69cf707ce97d3f5f1be395f3147ad"
         }
       ],
       "owner": "coordinator",
       "claim_id": "960946d2-7351-46e1-8042-1467618938ce",
       "branch": "axiom/m3-compat",
       "worktree": null,
-      "base_sha": "cdbfea5d49eafa97d4dc1de6125120e32affd0be",
-      "head_sha": "636fdaac2d938f1ca60b961a53afb7b70240f9e7",
-      "integrated_sha": "33575f9e609c2dce4ae09fd98ce1e4668e2c1ee6",
+      "base_sha": "755010c3b02c1346e5bfc0918981c40a5b573811",
+      "head_sha": "8ebcf748f7e69cf707ce97d3f5f1be395f3147ad",
+      "integrated_sha": "a5179c0f1a094c31b656ebee89ec13ceff9b2e8c",
       "claimed_at": "2026-12-09T14:40:00Z",
       "updated_at": "2026-12-09T14:50:06Z",
       "review": {
@@ -1479,7 +1479,7 @@
         "block": "M3-COMPAT",
         "reviewer": "deep-reviewer-axi024-2",
         "result": "APPROVED",
-        "head_sha": "636fdaac2d938f1ca60b961a53afb7b70240f9e7",
+        "head_sha": "8ebcf748f7e69cf707ce97d3f5f1be395f3147ad",
         "summary": "Round 2: P1 risolto (56 file verbatim, log inclusi, esclusioni accurate). Lock Windows corretto; evidenza nativa a 18243be conferma AC01 (store 8/8 senza skip, contesa 1/5/0, stress 20/20, nessun crash; runner PARTIAL preservato, unico skip POSIX); codice invariato 18243be..head; AC02 macOS BLOCKED esplicito. P2 non bloccante: registrazione evidenze AXI-012 sul branch di AXI-012 ancora da fare. P3: testo 'Modalità sviluppatore tutto PASS' superato; winval.ps1/manifest non nello zip; label errori lock, corsa creazione lock, variante Windows del test detect.",
         "reviewed_at": "2026-12-09T14:49:25Z"
       },
@@ -1529,28 +1529,28 @@
           "acceptance_id": "AXI-025-AC01",
           "artifact": "docs/evidence/AXI-025/verification.md",
           "result": "PASS",
-          "head_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80"
+          "head_sha": "6d6984580eb3df4c0ddb2d56fdcd8176ad4bee04"
         },
         {
           "acceptance_id": "AXI-025-AC02",
           "artifact": "docs/evidence/AXI-025/verification.md",
           "result": "PASS",
-          "head_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80"
+          "head_sha": "6d6984580eb3df4c0ddb2d56fdcd8176ad4bee04"
         },
         {
           "acceptance_id": "AXI-025-AC03",
           "artifact": "docs/evidence/AXI-025/verification.md",
           "result": "PASS",
-          "head_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80"
+          "head_sha": "6d6984580eb3df4c0ddb2d56fdcd8176ad4bee04"
         }
       ],
       "owner": "coordinator",
       "claim_id": "fb9e3c89-7082-4626-8660-46192267fd88",
       "branch": "axiom/m3-micro",
       "worktree": null,
-      "base_sha": "9a1ff1fcffae17a0ba620439308e271d91267ca1",
-      "head_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80",
-      "integrated_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80",
+      "base_sha": "76282e0b932426007eb09bedd9b7009aa14ebd79",
+      "head_sha": "6d6984580eb3df4c0ddb2d56fdcd8176ad4bee04",
+      "integrated_sha": "6d6984580eb3df4c0ddb2d56fdcd8176ad4bee04",
       "claimed_at": "2026-12-08T15:43:17Z",
       "updated_at": "2026-12-08T16:02:35Z",
       "review": {
@@ -1558,7 +1558,7 @@
         "block": "M3-MICRO",
         "reviewer": "deepcheck-subagent",
         "result": "APPROVED",
-        "head_sha": "9aacb57cf1e72bf926adbd7a6b235fdb239d8d80",
+        "head_sha": "6d6984580eb3df4c0ddb2d56fdcd8176ad4bee04",
         "summary": "APPROVED a 9aacb57 (range 9a1ff1f..9aacb57). F1 risolto: approve richiede che il gate DEEP dipenda transitivamente da ogni microtask; done del gate rifiuta head privo degli integrated_sha. F2/F3/F6 risolti, F4/F5/F7 risolti o documentati; Macro senza regressioni; test_tasks 13/13, verify 2/2 in repo e clone pulito. P3 follow-up: revision ripetibile se lo stato precedente è illeggibile o cancellato; except ampio in micro_new include OSError.",
         "reviewed_at": "2026-12-08T16:02:13Z"
       },
@@ -1592,22 +1592,22 @@
           "acceptance_id": "AXI-026-AC01",
           "artifact": "docs/evidence/AXI-026/micro-go.md",
           "result": "PASS",
-          "head_sha": "660632305e0f055aa594fb7fe18f1c7b64b87746"
+          "head_sha": "34d01d9aea902e34d5bc4dcf12c81daf530d3991"
         },
         {
           "acceptance_id": "AXI-026-AC02",
           "artifact": "docs/evidence/AXI-026/micro-go.md",
           "result": "PASS",
-          "head_sha": "660632305e0f055aa594fb7fe18f1c7b64b87746"
+          "head_sha": "34d01d9aea902e34d5bc4dcf12c81daf530d3991"
         }
       ],
       "owner": "coordinator",
       "claim_id": "9d875b64-9892-4ccc-b926-7d1c922ae2d2",
       "branch": "axiom/m6-micro",
       "worktree": null,
-      "base_sha": "0ecd8d63b527b7368bba52b8ea0985a105510918",
-      "head_sha": "660632305e0f055aa594fb7fe18f1c7b64b87746",
-      "integrated_sha": "6e347032e500eaed65ea095f6a8330c755bb1867",
+      "base_sha": "4ac16533b5a5fe798cfc31accf340aebd4582f55",
+      "head_sha": "34d01d9aea902e34d5bc4dcf12c81daf530d3991",
+      "integrated_sha": "51086f398e2baaedf664aec088bc071717d95172",
       "claimed_at": "2026-12-09T18:20:29Z",
       "updated_at": "2026-12-09T18:46:19Z",
       "review": {
@@ -1615,7 +1615,7 @@
         "block": "M6-MICRO",
         "reviewer": "independent-deep-reviewer-r2",
         "result": "APPROVED",
-        "head_sha": "660632305e0f055aa594fb7fe18f1c7b64b87746",
+        "head_sha": "34d01d9aea902e34d5bc4dcf12c81daf530d3991",
         "summary": "P1 round 1 corretto e completo, regressione verificata; nessun P0/P1/P2 bloccante; 2 P3 in follow-up",
         "reviewed_at": "2026-12-09T18:45:10Z"
       },
@@ -1645,16 +1645,16 @@
           "acceptance_id": "AXI-027-AC01",
           "artifact": "docs/evidence/AXI-027/windows-replace.md",
           "result": "PASS",
-          "head_sha": "9d17087e429a8d16ce69d79fb50b75245afa60d8"
+          "head_sha": "cf01924d4cc3e177531c360f191a38cadadbc5a9"
         }
       ],
       "owner": "coordinator",
       "claim_id": "ef651414-af9c-48a9-8a7d-40ef13a79cdf",
       "branch": "axiom/m6-win",
       "worktree": null,
-      "base_sha": "f659b104aa99301768207816cc5aece19908d00d",
-      "head_sha": "9d17087e429a8d16ce69d79fb50b75245afa60d8",
-      "integrated_sha": "89368b27493fe8e6e798fa4f05fcc7b004284d7b",
+      "base_sha": "bce47eedc8893943780492dcf3da82b7eea624d5",
+      "head_sha": "cf01924d4cc3e177531c360f191a38cadadbc5a9",
+      "integrated_sha": "d2a457c430c08b4afc7676b6630dce73724955c4",
       "claimed_at": "2026-12-09T18:14:35Z",
       "updated_at": "2026-12-09T18:20:21Z",
       "review": {
@@ -1662,7 +1662,7 @@
         "block": "M6-WIN",
         "reviewer": "deep-reviewer-axi027",
         "result": "APPROVED",
-        "head_sha": "9d17087e429a8d16ce69d79fb50b75245afa60d8",
+        "head_sha": "cf01924d4cc3e177531c360f191a38cadadbc5a9",
         "summary": "Causa (handle esterno transitorio senza FILE_SHARE_DELETE, nessun handle trattenuto da Axiom) solida; store.Replace copre i 4 punti con retry limitato dei soli codici 5/32, atomicita, lock/CAS, rollback e creazione esclusiva invariati; vet/test -race/gofmt/cross-compile Windows OK. Debito P2: PublishNew puo segnalare un falso errore dopo il link su Windows; P3 backoff.",
         "reviewed_at": "2026-12-09T18:20:20Z"
       },
@@ -1699,22 +1699,22 @@
           "acceptance_id": "AXI-028-AC01",
           "artifact": "docs/evidence/AXI-028/linux-e2e.md",
           "result": "PASS",
-          "head_sha": "f3409916dc37b5fe95a27a0480fd72bed7d92cae"
+          "head_sha": "69358c638e3562e82fbc5d3de5f88d3db3defbbe"
         },
         {
           "acceptance_id": "AXI-028-AC02",
           "artifact": "docs/evidence/AXI-028/windows-package.md",
           "result": "PASS",
-          "head_sha": "f3409916dc37b5fe95a27a0480fd72bed7d92cae"
+          "head_sha": "69358c638e3562e82fbc5d3de5f88d3db3defbbe"
         }
       ],
       "owner": "coordinator",
       "claim_id": "4ef450e7-9cdc-44f7-9660-85aae9ee423b",
       "branch": "axiom/m6-gate",
       "worktree": null,
-      "base_sha": "f3409916dc37b5fe95a27a0480fd72bed7d92cae",
-      "head_sha": "f3409916dc37b5fe95a27a0480fd72bed7d92cae",
-      "integrated_sha": "f3409916dc37b5fe95a27a0480fd72bed7d92cae",
+      "base_sha": "69358c638e3562e82fbc5d3de5f88d3db3defbbe",
+      "head_sha": "69358c638e3562e82fbc5d3de5f88d3db3defbbe",
+      "integrated_sha": "69358c638e3562e82fbc5d3de5f88d3db3defbbe",
       "claimed_at": "2026-12-09T21:39:38Z",
       "updated_at": "2026-12-09T21:43:16Z",
       "review": {
@@ -1722,7 +1722,7 @@
         "block": "M6-GATE",
         "reviewer": "deep-reviewer-axi028-r2",
         "result": "APPROVED",
-        "head_sha": "f3409916dc37b5fe95a27a0480fd72bed7d92cae",
+        "head_sha": "69358c638e3562e82fbc5d3de5f88d3db3defbbe",
         "summary": "Review DEEP indipendente a 61c4b26: hash dell'evidenza, copia oscurata (34 file identici, 8 con sole sostituzioni), conteggi 138/0/1, PARTIAL preservato con accettazione del proprietario, codice invariato da bb7cec5, binario installato = dist, deviazione SMB corretta, fix 307f76a verificato. Nessun P0/P1/P2; 3 P3 in docs/evidence/M6-GATE/followups.md",
         "reviewed_at": "2026-12-09T21:43:09Z"
       },
@@ -1732,13 +1732,13 @@
           "attempt": 1,
           "claim_id": "7299163c-a574-40ce-b9a2-2404810a6809",
           "status": "BLOCKED",
-          "head_sha": "274b22016c96a6dee8e0f4123ae2ac8c5400d9e6",
+          "head_sha": "14a00a76374454311a62f5fff76cd75ae4418b6f",
           "review": {
             "type": "deep",
             "block": "M6-GATE",
             "reviewer": "independent-deep-reviewer-m6-gate-r1",
             "result": "APPROVED",
-            "head_sha": "274b22016c96a6dee8e0f4123ae2ac8c5400d9e6",
+            "head_sha": "14a00a76374454311a62f5fff76cd75ae4418b6f",
             "summary": "Gate M6: AC01 riprodotto, pacchetto coerente; P2 non bloccante (SHA256SUMS del pacchetto senza dist/SHA256SUMS); P3 in follow-up",
             "reviewed_at": "2026-12-09T18:58:22Z"
           },
@@ -1747,13 +1747,13 @@
               "acceptance_id": "AXI-028-AC01",
               "artifact": "docs/evidence/AXI-028/linux-e2e.md",
               "result": "PASS",
-              "head_sha": "274b22016c96a6dee8e0f4123ae2ac8c5400d9e6"
+              "head_sha": "14a00a76374454311a62f5fff76cd75ae4418b6f"
             },
             {
               "acceptance_id": "AXI-028-AC02",
               "artifact": "docs/evidence/AXI-028/windows-package.md",
               "result": "NOT_RUN",
-              "head_sha": "274b22016c96a6dee8e0f4123ae2ac8c5400d9e6"
+              "head_sha": "14a00a76374454311a62f5fff76cd75ae4418b6f"
             }
           ],
           "reason": "Esecuzione nativa Windows del pacchetto unico restituita dal proprietario (axiom-windows-evidence-20261209T212939Z.zip, SHA-256 b93527af…c725, verificato); PARTIAL accettato formalmente dal proprietario (solo SKIP POSIX, precedente AXI-024)",
