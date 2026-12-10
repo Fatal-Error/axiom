@@ -246,7 +246,7 @@ They are known and documented, but will not be worked on.
 **Micro**
 - An agent in a worktree must use `--root <main checkout>`, otherwise it sees "no Micro work".
 - The claim's `--worktree` records the path exactly as it was written.
-- The Lite tracker (`scripts/tasks.py`) checks that the primary checkout's HEAD starts from the work's branch, not the `--branch` it records; the `axiom` CLI checks the claimed branch.
+- The Lite tracker (`scripts/tasks.py`) checks that the primary checkout's HEAD starts from the work's branch, and only the name (work's branch or `micro/<work branch>/<name>`) of the current branch and of the `--branch` it records; the `axiom` CLI checks the claimed branch itself.
 - The message for a missing `--expect-revision` suggests `axiom status` instead of `axiom --micro status`.
 
 **`verify`**

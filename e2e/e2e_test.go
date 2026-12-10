@@ -283,7 +283,7 @@ func (p *project) microCycle(n int) {
 
 	wts := map[string]string{}
 	for _, id := range ids {
-		branch := "micro/" + strings.ToLower(id)
+		branch := "micro/main/" + strings.ToLower(id)
 		wts[id] = filepath.Join(p.t.TempDir(), strings.ToLower(id))
 		p.git("worktree", "add", "-q", "-b", branch, wts[id], "main")
 	}
@@ -294,7 +294,7 @@ func (p *project) microCycle(n int) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			if code, _ := p.write(true, "claim", "MT-001", "--owner", fmt.Sprint("contender-", i), "--branch", "micro/mt-001"); code == exitOK {
+			if code, _ := p.write(true, "claim", "MT-001", "--owner", fmt.Sprint("contender-", i), "--branch", "micro/main/mt-001"); code == exitOK {
 				mu.Lock()
 				winners++
 				mu.Unlock()
@@ -336,7 +336,7 @@ func (p *project) microCycle(n int) {
 		wg.Add(1)
 		go func(id string) {
 			defer wg.Done()
-			if code, out := p.write(true, "submit", id, "--claim", claims[id], "--head", "micro/"+strings.ToLower(id), "--evidence", id+"-AC01:.axiom/evidence/"+strings.ToLower(id)+".md:PASS"); code != exitOK {
+			if code, out := p.write(true, "submit", id, "--claim", claims[id], "--head", "micro/main/"+strings.ToLower(id), "--evidence", id+"-AC01:.axiom/evidence/"+strings.ToLower(id)+".md:PASS"); code != exitOK {
 				p.t.Errorf("submit %s: %s", id, out)
 			}
 		}(id)
@@ -348,7 +348,7 @@ func (p *project) microCycle(n int) {
 	}
 	for _, id := range ids {
 		p.must(true, "review", id, "--reviewer", "e2e-reviewer", "--result", "APPROVED", "--summary", "ok")
-		p.git("merge", "-q", "--no-edit", "micro/"+strings.ToLower(id))
+		p.git("merge", "-q", "--no-edit", "micro/main/"+strings.ToLower(id))
 	}
 	p.must(true, append([]string{"done"}, ids...)...)
 	gate := p.must(true, "claim", "MT-099", "--owner", "coordinator")["data"].(map[string]interface{})["claim_id"].(string)
