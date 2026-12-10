@@ -51,7 +51,10 @@ func TestInitMicroOnly(t *testing.T) {
 	if again := plan(t, root, InitOptions{}); again.Writes() || again.Config.IntegrationBranch != "" {
 		t.Fatalf("rerun must be idempotent: %+v", again.Config)
 	}
-	// later the project adds the Macro backlog
+	// later the project adds the Macro backlog (the branch is validated like a fresh init)
+	if _, err := PlanInit(root, InitOptions{IntegrationBranch: "bad..branch"}); !errors.Is(err, ErrInput) {
+		t.Fatalf("invalid branch on a Micro-only config must be refused: %v", err)
+	}
 	p2, _ := apply(t, root, InitOptions{IntegrationBranch: "main"})
 	if p2.Config.IntegrationBranch != "main" || actionOf(p2, "tasks.json").Action != ActCreate {
 		t.Fatalf("Macro adoption: %+v", p2.Config)
@@ -71,5 +74,10 @@ func TestInitMicroOnlyFreshInstructions(t *testing.T) {
 	}
 	if strings.Contains(readFile(t, root, "docs/DEVELOPMENT-PROTOCOL.md"), "{{") {
 		t.Fatal("unrendered placeholder")
+	}
+	// the generated, unmodified Micro AGENTS.md becomes the Macro one when the backlog is added
+	p, _ := apply(t, root, InitOptions{IntegrationBranch: "develop"})
+	if a := actionOf(p, "AGENTS.md"); a.Action != ActUpdate || !strings.Contains(readFile(t, root, "AGENTS.md"), "integration branch `develop`") {
+		t.Fatalf("AGENTS.md on Macro adoption: %+v", a)
 	}
 }

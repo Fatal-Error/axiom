@@ -241,15 +241,18 @@ func initConfig(root string, d *Discovery, opts InitOptions) (*Config, error) {
 		if errs := c.Validate(); len(errs) > 0 {
 			return nil, fmt.Errorf("%w: %s: %s", ErrInput, ConfigPath, strings.Join(errs, "; "))
 		}
+		if c.IntegrationBranch == "" && opts.IntegrationBranch != "" && !opts.Micro {
+			c.IntegrationBranch = opts.IntegrationBranch // a Micro-only project adds the Macro backlog
+			if errs := c.Validate(); len(errs) > 0 {
+				return nil, fmt.Errorf("%w: %s", ErrInput, strings.Join(errs, "; "))
+			}
+		}
 		mismatch := []string{}
 		if opts.Project != "" && opts.Project != c.Project {
 			mismatch = append(mismatch, "project")
 		}
 		if opts.Micro && c.IntegrationBranch != "" {
 			return nil, fmt.Errorf("%w: %s has integration_branch %q: Micro mode is already available in this project", ErrInput, ConfigPath, c.IntegrationBranch)
-		}
-		if c.IntegrationBranch == "" && opts.IntegrationBranch != "" {
-			c.IntegrationBranch = opts.IntegrationBranch // a Micro-only project adds the Macro backlog
 		}
 		if opts.IntegrationBranch != "" && opts.IntegrationBranch != c.IntegrationBranch {
 			mismatch = append(mismatch, "integration_branch")
