@@ -220,3 +220,10 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - **Sviluppo della versione per uso interno concluso** (decisione del proprietario, 2026-12-09). Nessun lavoro nuovo autorizzato.
   - Restano fuori: M4, M5, il cutover di Gatling (AXI-017 BLOCKED), macOS, i P3 e la bonifica della storia prima di qualsiasi push.
 - AXI-017 resta BLOCKED (sul suo branch, non integrato). macOS BLOCKED.
+- **Pulizia del 2026-12-10** (decisione del proprietario).
+  - Cancellati:
+    - i pacchetti di validazione Windows (`.build/windows-validation/`) e nativi (`.build/native-validation/`);
+    - le copie duplicate degli zip di evidenza e dei checksum.
+  - I percorsi `.build/windows-validation/...` citati nelle evidenze sono quindi solo storici; gli hash registrati restano validi come riferimento.
+  - Gli originali non oscurati delle quattro evidenze Windows (141652Z, 150703Z, 173513Z, 212939Z) sono conservati fuori da Git, in un unico archivio `axiom-windows-evidence-originals-20261209.tar` con `SHA256SUMS` interno e `.sha256`, nella cartella Documenti del proprietario.
+  - Restano `.build/release/` (distribuzione 0.2.0), `.build/dist/` e `.build/toolchain/`.
