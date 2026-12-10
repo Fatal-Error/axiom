@@ -492,9 +492,9 @@ func TestMicroGateValidatesTheWholeWork(t *testing.T) {
 		r.micro(0, "done", id)
 	}
 	// a gate branch that does not contain the implementation (not started from the work's branch) cannot be claimed
-	r.git("checkout", "-q", "-b", "gate", base)
+	r.git("checkout", "-q", "-b", "micro/main/gate", base)
 	r.micro(4, "claim", "MT-002", "--owner", "dev")
-	r.micro(4, "claim", "MT-002", "--owner", "dev", "--branch", "gate")
+	r.micro(4, "claim", "MT-002", "--owner", "dev", "--branch", "micro/main/gate")
 	r.git("checkout", "-q", "main")
 	r.micro(0, "claim", "MT-002", "--owner", "dev")
 	r.commit("gate")
@@ -514,24 +514,24 @@ func TestMicroClaimsInRegisteredWorktrees(t *testing.T) {
 	r.git("branch", "from-main", "main")
 	r.micro(4, "claim", "MT-001", "--owner", "a", "--branch", "from-main") // not started from the work's branch
 	wt := filepath.Join(t.TempDir(), "wt1")
-	r.git("branch", "mt-001")
-	r.git("branch", "mt-002")
-	r.git("worktree", "add", "-q", wt, "mt-001")
+	r.git("branch", "micro/feature/w/mt-001") // secondary branches live in the work's namespace
+	r.git("branch", "micro/feature/w/mt-002")
+	r.git("worktree", "add", "-q", wt, "micro/feature/w/mt-001")
 	unregistered := t.TempDir()
 	r.micro(4, "claim", "MT-001", "--owner", "a", "--worktree", unregistered)
-	r.micro(4, "claim", "MT-001", "--owner", "a", "--worktree", wt, "--branch", "mt-002") // not that worktree's branch
+	r.micro(4, "claim", "MT-001", "--owner", "a", "--worktree", wt, "--branch", "micro/feature/w/mt-002") // not that worktree's branch
 	r.micro(4, "claim", "MT-001", "--owner", "a", "--branch", "no-such-branch")
 	out := r.micro(0, "claim", "MT-001", "--owner", "a", "--worktree", wt)
-	if !strings.Contains(string(out), `"branch": "mt-001"`) || !strings.Contains(string(out), `"claim_id": "`) {
+	if !strings.Contains(string(out), `"branch": "micro/feature/w/mt-001"`) || !strings.Contains(string(out), `"claim_id": "`) {
 		t.Fatalf("claim must report branch and claim_id: %s", out)
 	}
-	r.micro(0, "claim", "MT-002", "--owner", "b", "--branch", "mt-002")
+	r.micro(0, "claim", "MT-002", "--owner", "b", "--branch", "micro/feature/w/mt-002")
 	// review P1: a submit without --head from a worktree records the claimed branch's tip, never the primary HEAD
 	out2, err := exec.Command("git", "-C", wt, "commit", "-q", "--allow-empty", "-m", "work in wt").CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v %s", err, out2)
 	}
-	tip := r.git("rev-parse", "refs/heads/mt-001")
+	tip := r.git("rev-parse", "refs/heads/micro/feature/w/mt-001")
 	r.commit("primary moved") // the primary checkout's HEAD descends from the base too
 	r.micro(0, "submit", "MT-001", "--claim", fmt.Sprint(r.task("MT-001")["claim_id"]), "--evidence", "MT-001-AC01:"+r.evidence("wt.md", "ok\n")+":PASS")
 	if got := r.task("MT-001")["head_sha"]; got != tip {
@@ -543,10 +543,10 @@ func TestMicroClaimsInRegisteredWorktrees(t *testing.T) {
 	// integration only into the work's branch: merged elsewhere it cannot close
 	r.micro(0, "review", "MT-001", "--reviewer", "rev", "--result", "APPROVED", "--summary", "x")
 	r.git("checkout", "-q", "from-main")
-	r.git("merge", "-q", "--no-ff", "-m", "wrong target", "mt-001")
+	r.git("merge", "-q", "--no-ff", "-m", "wrong target", "micro/feature/w/mt-001")
 	r.micro(4, "done", "MT-001")
 	r.git("checkout", "-q", "feature/w")
-	r.git("merge", "-q", "--no-ff", "-m", "integrate MT-001", "mt-001")
+	r.git("merge", "-q", "--no-ff", "-m", "integrate MT-001", "micro/feature/w/mt-001")
 	r.micro(0, "done", "MT-001")
 	if r.git("rev-parse", "main") != main {
 		t.Fatal("main changed")
@@ -567,7 +567,7 @@ func TestMicroConcurrentAgentProcesses(t *testing.T) {
 		id := fmt.Sprintf("MT-%03d", i)
 		tasks = append(tasks, microtask(id, "STANDARD", fmt.Sprintf("B%d", i)))
 		deps = append(deps, id)
-		r.git("branch", strings.ToLower(id))
+		r.git("branch", "micro/feature/team/"+strings.ToLower(id))
 	}
 	r.plan("MT-099", append(tasks, microtask("MT-099", "DEEP", "FINAL", deps...))...)
 	r.approve()
@@ -607,7 +607,7 @@ func TestMicroConcurrentAgentProcesses(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			if code, _ := write("claim", "MT-001", "--root", r.root, "--owner", fmt.Sprint("racer", i), "--branch", "mt-001"); code == 0 {
+			if code, _ := write("claim", "MT-001", "--root", r.root, "--owner", fmt.Sprint("racer", i), "--branch", "micro/feature/team/mt-001"); code == 0 {
 				winners <- fmt.Sprint("racer", i)
 			}
 		}(i)
@@ -622,7 +622,7 @@ func TestMicroConcurrentAgentProcesses(t *testing.T) {
 		wg.Add(1)
 		go func(id string) {
 			defer wg.Done()
-			if code, out := write("claim", id, "--root", r.root, "--owner", "agent-"+id, "--branch", strings.ToLower(id)); code != 0 {
+			if code, out := write("claim", id, "--root", r.root, "--owner", "agent-"+id, "--branch", "micro/feature/team/"+strings.ToLower(id)); code != 0 {
 				errs <- id + ": " + out
 			}
 		}(fmt.Sprintf("MT-%03d", i))
@@ -636,7 +636,7 @@ func TestMicroConcurrentAgentProcesses(t *testing.T) {
 	tree := r.git("rev-parse", "HEAD^{tree}")
 	for i := 1; i <= n; i++ {
 		id := fmt.Sprintf("MT-%03d", i)
-		branch := strings.ToLower(id)
+		branch := "micro/feature/team/" + strings.ToLower(id)
 		r.git("update-ref", "refs/heads/"+branch, r.git("commit-tree", tree, "-p", branch, "-m", id))
 		r.evidence(branch+".md", id+" ok\n")
 		wg.Add(1)

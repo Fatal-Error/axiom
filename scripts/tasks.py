@@ -520,11 +520,19 @@ def do_claim(b, args):
     if t["id"] not in candidates:
         fail(f"{t['id']} is not ready (status {t['status']}; see `tasks.py ready`)")
     work = b.policy["integration_branch"]
-    if b.micro and not is_ancestor(args.root, f"refs/heads/{work}", "HEAD"):
-        fail(f"HEAD does not start from the Micro work's branch {work!r}: check it out or merge it first")
+    current = git(args.root, "branch", "--show-current").stdout.strip()
+    branch = args.branch or current or None
+    if b.micro:
+        # a commit shared with a foreign branch proves nothing: the work's branches are named
+        for name in {current, branch}:
+            if name != work and not (name or "").startswith(f"micro/{work}/"):
+                fail(f"branch {name!r} does not belong to the Micro work: claim on {work!r} "
+                     f"or on a secondary branch micro/{work}/<name> created from it")
+        if not is_ancestor(args.root, f"refs/heads/{work}", "HEAD"):
+            fail(f"HEAD does not start from the Micro work's branch {work!r}: check it out or merge it first")
     stamp = now()
     t.update(status="IN_PROGRESS", owner=args.owner, claim_id=str(uuid.uuid4()), attempt=t["attempt"] + 1,
-             branch=args.branch or git(args.root, "branch", "--show-current").stdout.strip() or None,
+             branch=branch,
              worktree=args.worktree, base_sha=resolve(args.root, "HEAD"), claimed_at=stamp, updated_at=stamp)
     return f"claimed {t['id']} ({candidates[t['id']]}) claim={t['claim_id']} base={t['base_sha'][:12]}"
 

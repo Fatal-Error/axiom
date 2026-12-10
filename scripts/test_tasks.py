@@ -370,12 +370,22 @@ class MicroMode(unittest.TestCase):
         self.assertEqual(self.data()["execution_policy"]["integration_branch"], "feature/a")
         self.plan()
         self.micro("approve", "--by", "user", "--summary", "plan ok")
+        # 0.2.2 gate P2-1: a branch at the same commit as the work's branch does not belong to the work
+        before = (self.root / ".axiom" / "tasks.json").read_bytes()
+        self.git("checkout", "-q", "main")
+        self.assertIn("does not belong", self.micro("claim", "MT-001", "--owner", "dev", ok=False))
+        self.micro("claim", "MT-001", "--owner", "dev", "--branch", "micro/feature/a/x", ok=False)  # HEAD is main
+        self.git("checkout", "-q", "-b", "other", "feature/a")
+        self.assertIn("does not belong", self.micro("claim", "MT-001", "--owner", "dev", ok=False))
+        self.assertEqual((self.root / ".axiom" / "tasks.json").read_bytes(), before)
+        self.git("checkout", "-q", "-b", "micro/feature/a/mt-001", "feature/a")  # legitimate secondary branch
         self.micro("claim", "MT-001", "--owner", "dev")
         self.submit("MT-001", self.evidence("mt1.md"))
         self.git("checkout", "-q", "main")  # accidental switch
         self.micro("done", "MT-001", ok=False)
         self.micro("claim", "MT-002", "--owner", "dev", ok=False)  # main does not contain the work
         self.git("checkout", "-q", "feature/a")
+        self.git("merge", "-q", "--ff-only", "micro/feature/a/mt-001")
         self.micro("done", "MT-001")
         self.micro("claim", "MT-002", "--owner", "dev")
         self.submit("MT-002", self.evidence("mt2.md"))
@@ -676,7 +686,7 @@ class MicroMode(unittest.TestCase):
             self.submit(tid, self.evidence(f"{tid}.md"))
             self.micro("done", tid)
         # a gate head that does not contain the implementation (not started from the work's branch) cannot be claimed
-        self.git("checkout", "-q", base)
+        self.git("checkout", "-q", "-b", "micro/main/stale", base)
         self.assertIn("does not start from", self.micro("claim", "MT-002", "--owner", "dev", ok=False))
         self.git("checkout", "-q", "main")
         self.micro("claim", "MT-002", "--owner", "dev")

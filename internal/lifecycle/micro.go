@@ -76,10 +76,14 @@ func microClaimBranch(root, branch, worktree string) (string, string, error) {
 	return branch, head, nil
 }
 
-// checkFromWorkBranch: a Micro claim's branch starts from the work's branch, so
-// its base contains the current tip of that branch.
+// checkFromWorkBranch: a Micro claim's branch belongs to the work by name (the
+// work's branch or micro/<work>/…: a commit shared with a foreign branch proves
+// nothing) and starts from the work's branch, so its base contains its tip.
 func checkFromWorkBranch(root string, t *domain.Tracker, branch, base string) error {
 	work := t.ExecutionPolicy.IntegrationBranch
+	if branch != work && !strings.HasPrefix(branch, "micro/"+work+"/") {
+		return failf(KindGit, "branch %q does not belong to the Micro work: claim on %q or on a secondary branch micro/%s/<name> created from it", branch, work, work)
+	}
 	tip, err := store.GitOut(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+work+"^{commit}")
 	if err != nil || tip == "" {
 		return failf(KindGit, "the Micro work's branch %q is not a local branch of this repository", work)

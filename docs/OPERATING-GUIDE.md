@@ -181,12 +181,12 @@ axiom --micro status                  # resumes after a closed session
 
 - **Approval.** It authorizes all microtasks. If you change the plan or the request after approval, every write is refused until a new `approve`.
 - **Execution.** The same commands as Macro are used, prefixed by `--micro`.
-- **Parallel agents (optional).** Only when microtasks really run at the same time: each agent works in its own worktree, on a branch started from the work's branch, and the coordinator merges it back only into the work's branch:
+- **Parallel agents (optional).** Only when microtasks really run at the same time: each agent works in its own worktree, on a branch named `micro/<work branch>/<name>` started from the work's branch, and the coordinator merges it back only into the work's branch:
   ```sh
-  git worktree add -b micro/mt-001 ../wt-mt-001 feature/PROJ-1
+  git worktree add -b micro/feature/PROJ-1/mt-001 ../wt-mt-001 feature/PROJ-1
   axiom --micro claim MT-001 --owner agent-1 --worktree ../wt-mt-001 --root <main checkout> --expect-revision N
   ```
-  Locks, CAS and exclusive claims guarantee a single winner per task and no lost writes. A claim whose branch does not contain the current tip of the work's branch is refused: after the work's branch advances, merge or rebase it into the secondary branch first.
+  Locks, CAS and exclusive claims guarantee a single winner per task and no lost writes. A claim is accepted only on the work's branch or on a secondary branch named `micro/<work branch>/<name>`: any other branch is refused, even one at the same commit. A claim whose branch does not contain the current tip of the work's branch is refused: after the work's branch advances, merge or rebase it into the secondary branch first.
 - **Submit and evidence.** `submit` without `--head` uses the tip of the claim's branch. Uncommitted evidence is allowed only under `.axiom/evidence/` of the main checkout and is verified by SHA-256.
 - **Closing.** `done` runs on the work's branch, with the integrated commit on it. The gate's `done` requires all integrated microtasks to be in the validated head.
 - **New request.** `axiom --micro new --expect-revision N`; if there is open work, add `--cancel "reason"`.

@@ -167,7 +167,7 @@ Approving a plan authorizes all of its microtasks. Changing the plan or the requ
 
 The work runs on the branch checked out at `new`, recorded in the Micro state: never the Macro integration branch, never a fallback to `main`. Microtasks and the final gate close only with that branch checked out. Axiom never merges or pushes: opening a pull request and integrating into main, develop or release branches is up to you.
 
-Optionally, independent microtasks can run in parallel, one agent per worktree, each on a branch started from the work's branch and merged back only into it:
+Optionally, independent microtasks can run in parallel, one agent per worktree, each on a branch named `micro/<work branch>/<name>` started from the work's branch and merged back only into it (claims on any other branch are refused, even at the same commit):
 
 ```sh
 axiom --micro claim MT-001 --owner agent-1 --worktree DIR --root PRIMARY --expect-revision N

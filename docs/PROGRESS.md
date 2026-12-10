@@ -141,3 +141,4 @@ Next: owner's execution of axiom-windows-validation-20261209-axi012.zip; macOS B
 - Development for internal use concluded.
 - 2026-12-10: Git history sanitized (username redacted, `reference/memento` removed) and force-pushed; project text translated into English; distribution 0.2.1 (English `axiom handoff` labels).
 - 2026-12-10: 0.2.2 (D012) — Micro work on its own branch (no Macro integration branch, no `main` fallback, closure only on the work's branch), `axiom init --micro` for Micro-only projects; governed as a Micro work (MT-001..MT-003, independent reviews), distribution 0.2.2 built locally.
+- 2026-12-10: 0.2.2 amended before publication — a Micro claim belongs to the work by name (work branch or `micro/<work branch>/<name>`), gate P2-1 reclassified blocking by the owner and fixed; approval deviation documented (D012).

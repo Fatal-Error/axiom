@@ -30,6 +30,19 @@ func TestMicroWorkRunsOnItsOwnBranch(t *testing.T) {
 	main, release := r.git("rev-parse", "main"), r.git("rev-parse", "release")
 	r.twoStepPlan()
 	r.approve()
+	// 0.2.2 gate P2-1: a foreign branch at the very commit of the work's tip does not belong to the work
+	state, _ := os.ReadFile(r.path(".axiom/tasks.json"))
+	r.micro(4, "claim", "MT-001", "--owner", "dev", "--branch", "main")
+	r.git("checkout", "-q", "main")
+	r.micro(4, "claim", "MT-001", "--owner", "dev")
+	r.git("checkout", "-q", "-b", "other")
+	r.micro(4, "claim", "MT-001", "--owner", "dev")
+	r.git("checkout", "-q", "feature/a")
+	r.git("branch", "micro/feature/b/x")
+	r.micro(4, "claim", "MT-001", "--owner", "dev", "--branch", "micro/feature/b/x") // another work's namespace
+	if now, _ := os.ReadFile(r.path(".axiom/tasks.json")); string(now) != string(state) {
+		t.Fatal("refused claims changed the work")
+	}
 	r.micro(0, "claim", "MT-001", "--owner", "dev")
 	r.commit("MT-001")
 	r.submit(0, "MT-001", r.evidence("mt1.md", "ok\n"))
@@ -66,7 +79,7 @@ func TestMicroWorkRunsOnItsOwnBranch(t *testing.T) {
 		t.Fatal("new must not touch any branch")
 	}
 	// detached HEAD: refused, previous work kept
-	state, _ := os.ReadFile(r.path(".axiom/tasks.json"))
+	state, _ = os.ReadFile(r.path(".axiom/tasks.json"))
 	r.git("checkout", "-q", "--detach")
 	r.micro(4, "new", "--expect-revision", r.rev(), "--cancel", "x")
 	if now, _ := os.ReadFile(r.path(".axiom/tasks.json")); string(now) != string(state) {
