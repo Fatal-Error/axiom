@@ -491,22 +491,28 @@ func TestMicroGateValidatesTheWholeWork(t *testing.T) {
 		r.submit(0, id, r.evidence(id+".md", "ok\n"))
 		r.micro(0, "done", id)
 	}
-	// a gate head that does not contain the implementation, merged later, cannot close the work
+	// a gate branch that does not contain the implementation (not started from the work's branch) cannot be claimed
 	r.git("checkout", "-q", "-b", "gate", base)
+	r.micro(4, "claim", "MT-002", "--owner", "dev")
+	r.micro(4, "claim", "MT-002", "--owner", "dev", "--branch", "gate")
+	r.git("checkout", "-q", "main")
 	r.micro(0, "claim", "MT-002", "--owner", "dev")
 	r.commit("gate")
 	r.submit(0, "MT-002", r.evidence("gate.md", "ok\n"))
 	r.micro(0, "review", "MT-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "x")
-	r.git("checkout", "-q", "main")
-	r.git("merge", "-q", "--no-ff", "-m", "merge", "gate")
-	r.micro(5, "done", "MT-002") // "validated head ... does not contain MT-001, MT-003"
+	r.micro(0, "done", "MT-002")
 }
 
 func TestMicroClaimsInRegisteredWorktrees(t *testing.T) {
 	r := newMicroRepo(t)
+	r.git("checkout", "-q", "-b", "feature/w") // the work's branch, not the Macro integration branch
+	r.commit("feature start")
 	r.micro(0, "new")
 	r.plan("MT-003", microtask("MT-001", "STANDARD", "A"), microtask("MT-002", "STANDARD", "B"), microtask("MT-003", "DEEP", "FINAL", "MT-001", "MT-002"))
 	r.approve()
+	main := r.git("rev-parse", "main")
+	r.git("branch", "from-main", "main")
+	r.micro(4, "claim", "MT-001", "--owner", "a", "--branch", "from-main") // not started from the work's branch
 	wt := filepath.Join(t.TempDir(), "wt1")
 	r.git("branch", "mt-001")
 	r.git("branch", "mt-002")
@@ -534,6 +540,17 @@ func TestMicroClaimsInRegisteredWorktrees(t *testing.T) {
 	if code, _ := cli(t, "claim", "AXI-001", "--root", r.root, "--owner", "x", "--worktree", wt, "--expect-revision", "1"); code == 0 {
 		t.Fatal("Macro must keep refusing --worktree")
 	}
+	// integration only into the work's branch: merged elsewhere it cannot close
+	r.micro(0, "review", "MT-001", "--reviewer", "rev", "--result", "APPROVED", "--summary", "x")
+	r.git("checkout", "-q", "from-main")
+	r.git("merge", "-q", "--no-ff", "-m", "wrong target", "mt-001")
+	r.micro(4, "done", "MT-001")
+	r.git("checkout", "-q", "feature/w")
+	r.git("merge", "-q", "--no-ff", "-m", "integrate MT-001", "mt-001")
+	r.micro(0, "done", "MT-001")
+	if r.git("rev-parse", "main") != main {
+		t.Fatal("main changed")
+	}
 }
 
 // AC01: several real processes work on microtasks of the same request at once;
@@ -541,6 +558,8 @@ func TestMicroClaimsInRegisteredWorktrees(t *testing.T) {
 // contended claim has exactly one winner.
 func TestMicroConcurrentAgentProcesses(t *testing.T) {
 	r := newMicroRepo(t)
+	main := r.git("rev-parse", "main")
+	r.git("checkout", "-q", "-b", "feature/team") // agents branch off the work's branch
 	r.micro(0, "new")
 	const n = 6
 	tasks, deps := []map[string]interface{}{}, []string{}
@@ -643,5 +662,8 @@ func TestMicroConcurrentAgentProcesses(t *testing.T) {
 	raw, _ := os.ReadFile(r.path(".axiom/events.jsonl"))
 	if c, s := strings.Count(string(raw), `"command":"claim"`), strings.Count(string(raw), `"command":"submit"`); c != n || s != n {
 		t.Fatalf("%d claim and %d submit events, want %d each", c, s, n)
+	}
+	if r.git("rev-parse", "main") != main {
+		t.Fatal("main changed")
 	}
 }

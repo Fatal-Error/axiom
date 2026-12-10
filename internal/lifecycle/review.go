@@ -286,8 +286,8 @@ func Review(root string, ids []string, reviewer, result, summary, kind, head str
 	return tr, hit, err
 }
 
-// Done closes reviewed tasks at an integrated SHA on the integration branch:
-// current branch is the integration branch, the integrated SHA is on it and
+// Done closes reviewed tasks at an integrated SHA on the integration branch
+// (Micro: the work's branch recorded at `new`): current branch is that branch, the integrated SHA is on it and
 // contains each submitted head, dependencies are DONE, every criterion has PASS
 // evidence at the head, the review is APPROVED for that head (FAST: scripted
 // self-verification) and a gate closes only when its milestone is finished.
@@ -307,7 +307,11 @@ func Done(root string, ids []string, integrated, summary string, expectRevision 
 			return failf(KindGit, "cannot resolve current branch: %v", err)
 		}
 		if branch != t.ExecutionPolicy.IntegrationBranch {
-			return failf(KindGit, "done requires the integration branch %q (current %q)", t.ExecutionPolicy.IntegrationBranch, branch)
+			what := "the integration branch"
+			if scopeOf(in).Micro {
+				what = "the Micro work's branch"
+			}
+			return failf(KindGit, "done requires %s %q (current %q)", what, t.ExecutionPolicy.IntegrationBranch, branch)
 		}
 		sha, err := resolveCommit(root, integrated)
 		if err != nil {

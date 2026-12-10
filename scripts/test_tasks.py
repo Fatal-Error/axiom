@@ -63,7 +63,7 @@ class TasksTool(unittest.TestCase):
         shutil.rmtree(self.root)
 
     def git(self, *args):
-        subprocess.run(["git", "-C", str(self.root), *args], check=True, env=ENV, capture_output=True)
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, env=ENV, capture_output=True, text=True)
 
     def commit(self, message):
         self.git("add", "--", "tasks.json", "docs")
@@ -362,6 +362,34 @@ class MicroMode(unittest.TestCase):
         self.micro("done", "MT-002")
         self.assertIn("micro completed", self.micro("status", cas=False))
 
+    def test_work_runs_on_its_own_branch(self):
+        """0.2.2: the work's branch is the one checked out at `new`, never the Macro integration branch."""
+        self.git("checkout", "-q", "-b", "feature/a")
+        main = self.git("rev-parse", "main").stdout.strip()
+        self.micro("new", cas=False)
+        self.assertEqual(self.data()["execution_policy"]["integration_branch"], "feature/a")
+        self.plan()
+        self.micro("approve", "--by", "user", "--summary", "plan ok")
+        self.micro("claim", "MT-001", "--owner", "dev")
+        self.submit("MT-001", self.evidence("mt1.md"))
+        self.git("checkout", "-q", "main")  # accidental switch
+        self.micro("done", "MT-001", ok=False)
+        self.micro("claim", "MT-002", "--owner", "dev", ok=False)  # main does not contain the work
+        self.git("checkout", "-q", "feature/a")
+        self.micro("done", "MT-001")
+        self.micro("claim", "MT-002", "--owner", "dev")
+        self.submit("MT-002", self.evidence("mt2.md"))
+        self.micro("review", "MT-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
+        self.micro("done", "MT-002")
+        self.assertEqual(self.git("rev-parse", "main").stdout.strip(), main)
+        self.git("checkout", "-q", "-b", "feature/b", "main")
+        self.micro("new")
+        self.assertEqual(self.data()["execution_policy"]["integration_branch"], "feature/b")
+        before = (self.root / ".axiom" / "tasks.json").read_bytes()
+        self.git("checkout", "-q", "--detach")
+        self.micro("new", "--cancel", "x", ok=False)
+        self.assertEqual((self.root / ".axiom" / "tasks.json").read_bytes(), before)
+
     def test_lifecycle_and_macro_untouched(self):
         macro = (self.root / "tasks.json").read_bytes()
         self.run_tool("--micro", "status", ok=False)  # nothing started
@@ -647,16 +675,16 @@ class MicroMode(unittest.TestCase):
             self.micro("claim", tid, "--owner", "dev")
             self.submit(tid, self.evidence(f"{tid}.md"))
             self.micro("done", tid)
-        # a gate head that does not contain the implementation, merged later, cannot close the work
+        # a gate head that does not contain the implementation (not started from the work's branch) cannot be claimed
         self.git("checkout", "-q", base)
+        self.assertIn("does not start from", self.micro("claim", "MT-002", "--owner", "dev", ok=False))
+        self.git("checkout", "-q", "main")
         self.micro("claim", "MT-002", "--owner", "dev")
         self.submit("MT-002", self.evidence("gate.md"))
         self.micro("review", "MT-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "x")
-        self.git("checkout", "-q", "main")
-        self.git("merge", "-q", "--no-ff", "-m", "merge", self.data()["tasks"][2]["head_sha"])
-        self.assertIn("does not contain", self.micro("done", "MT-002", ok=False))
         self.micro("--claim", "x", "review", "MT-002", "--reviewer", "rev", "--result", "APPROVED", "--summary", "x",
                    ok=False)  # --claim is refused where it cannot apply
+        self.micro("done", "MT-002")
 
     def test_malformed_micro_file_is_recoverable(self):
         """Review F2/F3/F6: parseable but wrong-shaped state, and a planted .gitignore symlink."""

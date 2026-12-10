@@ -76,6 +76,22 @@ func microClaimBranch(root, branch, worktree string) (string, string, error) {
 	return branch, head, nil
 }
 
+// checkFromWorkBranch: a Micro claim's branch starts from the work's branch, so
+// its base contains the current tip of that branch.
+func checkFromWorkBranch(root string, t *domain.Tracker, branch, base string) error {
+	work := t.ExecutionPolicy.IntegrationBranch
+	tip, err := store.GitOut(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+work+"^{commit}")
+	if err != nil || tip == "" {
+		return failf(KindGit, "the Micro work's branch %q is not a local branch of this repository", work)
+	}
+	if ok, err := isAncestor(root, tip, base); err != nil {
+		return err
+	} else if !ok {
+		return failf(KindGit, "branch %q does not start from the Micro work's branch %q (tip %s): create it from %s or merge %s into it", branch, work, short(tip), work, work)
+	}
+	return nil
+}
+
 func realPath(p string) (string, error) {
 	abs, err := filepath.Abs(p)
 	if err != nil {
@@ -310,6 +326,14 @@ func NewMicro(root, cancel string, expectRevision *int) (int, string, error) {
 	if err != nil {
 		return 0, "", err
 	}
+	// the work runs on the branch checked out now, whatever the Macro integration branch is
+	branch, err := store.GitOut(root, "branch", "--show-current")
+	if err != nil {
+		return 0, "", failf(KindGit, "cannot resolve the current branch: %v", err)
+	}
+	if branch == "" {
+		return 0, "", failf(KindGit, "detached HEAD: check out the branch the Micro work runs on, then rerun `new`")
+	}
 	evidence := filepath.Join(folder, "evidence")
 	if st, err := os.Lstat(evidence); err == nil {
 		if st.IsDir() {
@@ -340,7 +364,7 @@ func NewMicro(root, cancel string, expectRevision *int) (int, string, error) {
 	if err := store.WriteMicroFile(root, "events.jsonl", store.EventLine(revision, "new", message)); err != nil {
 		return 0, "", err
 	}
-	skeleton, err := json.MarshalIndent(microSkeleton(root, revision), "", "  ")
+	skeleton, err := json.MarshalIndent(microSkeleton(root, branch, revision), "", "  ")
 	if err != nil {
 		return 0, "", err
 	}
@@ -408,11 +432,10 @@ func revisionOf(doc []byte) (int, bool) {
 	return int(n), true
 }
 
-func microSkeleton(root string, revision int) *domain.Tracker {
-	branch := "main"
-	if macro, err := domain.Load(filepath.Join(root, "tasks.json")); err == nil && macro.ExecutionPolicy.IntegrationBranch != "" {
-		branch = macro.ExecutionPolicy.IntegrationBranch
-	}
+// microSkeleton: in Micro, execution_policy.integration_branch is the work's own
+// branch, recorded at `new` and covered by the approval fingerprint; it is not
+// the Macro integration branch.
+func microSkeleton(root, branch string, revision int) *domain.Tracker {
 	return &domain.Tracker{
 		SchemaVersion: domain.SchemaVersion, Project: filepath.Base(root) + " (micro)", Revision: revision,
 		RequirementsSource: domain.MicroRequest, StateOwner: "coordinator",

@@ -519,6 +519,9 @@ def do_claim(b, args):
     candidates = {r[1]["id"]: r[0] for r in ready(b)}
     if t["id"] not in candidates:
         fail(f"{t['id']} is not ready (status {t['status']}; see `tasks.py ready`)")
+    work = b.policy["integration_branch"]
+    if b.micro and not is_ancestor(args.root, f"refs/heads/{work}", "HEAD"):
+        fail(f"HEAD does not start from the Micro work's branch {work!r}: check it out or merge it first")
     stamp = now()
     t.update(status="IN_PROGRESS", owner=args.owner, claim_id=str(uuid.uuid4()), attempt=t["attempt"] + 1,
              branch=args.branch or git(args.root, "branch", "--show-current").stdout.strip() or None,
@@ -583,7 +586,7 @@ def do_review(b, args):
 
 def do_done(b, args):
     if git(args.root, "branch", "--show-current").stdout.strip() != b.policy["integration_branch"]:
-        fail("done requires integration branch")
+        fail("done requires the Micro work's branch" if b.micro else "done requires integration branch")
     integrated = resolve(args.root, args.integrated)
     if not is_ancestor(args.root, integrated, "HEAD"):
         fail(f"integrated {integrated[:12]} is not on the current branch")
@@ -674,11 +677,9 @@ def do_approve(b, args):
     return f"plan approved by {args.by}: {args.summary} (fingerprint {d['requirements_sha256'][:12]})"
 
 
-def micro_skeleton(root, revision):
-    try:
-        branch = json.loads((root / "tasks.json").read_text(encoding="utf-8"))["execution_policy"]["integration_branch"]
-    except (OSError, ValueError, KeyError):
-        branch = "main"
+def micro_skeleton(root, branch, revision):
+    """In Micro, execution_policy.integration_branch is the work's own branch, recorded at `new` and
+    covered by the approval fingerprint; it is not the Macro integration branch."""
     return {
         "schema_version": 2, "project": f"{root.name} (micro)", "revision": revision,
         "requirements_source": MICRO_REQUEST, "requirements_sha256": "", "state_owner": "coordinator",
@@ -761,6 +762,10 @@ def micro_new(args):
             else:
                 previous = "cancelled"
         floor = previous_revision(raw, events)
+        # the work runs on the branch checked out now, whatever the Macro integration branch is
+        branch = git(root, "branch", "--show-current").stdout.strip()
+        if not branch:
+            fail("detached HEAD: check out the branch the Micro work runs on, then rerun `new`")
         evidence = folder / "evidence"
         if evidence.is_symlink() or evidence.is_file():
             evidence.unlink()
@@ -780,7 +785,7 @@ def micro_new(args):
         # replaced, never deleted: at every interruption point events.jsonl keeps the floor or a higher revision (FM5)
         replace_file(folder / "events.jsonl", json.dumps(
             {"at": now(), "revision": revision, "command": "new", "message": message}, ensure_ascii=False) + "\n")
-        dump(folder / "tasks.json", micro_skeleton(root, revision))
+        dump(folder / "tasks.json", micro_skeleton(root, branch, revision))
     print(f"{message} (rev {revision})")
     return 0
 

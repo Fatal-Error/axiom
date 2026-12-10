@@ -153,6 +153,11 @@ func claimAt(root, taskID, owner, branch, worktree, head string, expectRevision 
 		if !isReady(t, taskID) {
 			return fmt.Errorf("%s is not ready (status %s; see `axiom ready`)", taskID, task.Status)
 		}
+		if scopeOf(in).Micro {
+			if err := checkFromWorkBranch(root, t, branch, head); err != nil {
+				return err
+			}
+		}
 		stamp := now()
 		task.Status = "IN_PROGRESS"
 		task.Owner = &owner
