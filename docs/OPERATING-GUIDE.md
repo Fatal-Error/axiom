@@ -12,23 +12,28 @@ The `axiom-0.2.1` distribution contains:
 - the `linux-{amd64,arm64}/axiom` and `windows-{amd64,arm64}/axiom.exe` binaries;
 - `SHA256SUMS`, `VERSION`, `install.sh`, `install.ps1`.
 
-There are no published releases. Build the distribution from a clone of the repository (Go 1.27.4 toolchain and Python 3; nothing is downloaded and the build is reproducible):
-```sh
-python3 scripts/dist.py --version 0.2.1 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.1
-```
-The folder can be copied as is to other machines, or packed as `.tar.gz`/`.zip` with a `.sha256` to verify before extracting.
+Download `axiom-0.2.1.tar.gz` (Linux) or `axiom-0.2.1.zip` (Windows) with its `.sha256` from the release page, https://github.com/Fatal-Error/axiom/releases/tag/v0.2.1. Both archives have the same content. Verify the archive before extracting.
 
 **Linux** (per user, without root):
 ```sh
-sh dist/axiom-0.2.1/install.sh       # installs into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change it
+sha256sum -c axiom-0.2.1.tar.gz.sha256
+tar -xzf axiom-0.2.1.tar.gz
+sh axiom-0.2.1/install.sh            # installs into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change it
 axiom version                        # if "command not found": add the prefix to PATH
 ```
 
 **Windows** (user PowerShell, not elevated):
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\dist\axiom-0.2.1\install.ps1 -AddToPath   # %LOCALAPPDATA%\Programs\Axiom
+(Get-FileHash axiom-0.2.1.zip -Algorithm SHA256).Hash   # compare with axiom-0.2.1.zip.sha256
+Expand-Archive axiom-0.2.1.zip -DestinationPath .
+powershell -ExecutionPolicy Bypass -File .\axiom-0.2.1\install.ps1 -AddToPath   # %LOCALAPPDATA%\Programs\Axiom
 # open a new terminal
 axiom version
+```
+
+**From source** (Go 1.27.4 toolchain and Python 3; nothing is downloaded and the build is reproducible), then install from `dist/axiom-0.2.1/` as above:
+```sh
+python3 scripts/dist.py --version 0.2.1 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.1
 ```
 
 The installer offers three guarantees:

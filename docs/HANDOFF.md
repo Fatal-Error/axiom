@@ -210,7 +210,7 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
     - Outcome 138/0/1 **PARTIAL**, preserved. The owner accepted it because it depends only on the POSIX SKIP (precedent AXI-024).
     - Documented deviation: execution from an SMB share.
   - DEEP review round 2 APPROVED at `61c4b26`; 3 P3s in `docs/evidence/M6-GATE/followups.md`.
-- **Final 0.2.0 distribution** (Linux and Windows, amd64 and arm64), built from `6b1bbfa`. Not versioned: it is in `.build/release/`.
+- **Final 0.2.0 distribution** (Linux and Windows, amd64 and arm64), built from `6b1bbfa`. Built locally in `.build/release/`.
   - Archives:
     - `axiom-0.2.0.tar.gz`, SHA-256 `cf575e2d027db235e700d9fec9829c63417a6cce780200a4410584f0c8c1c49f`;
     - `axiom-0.2.0.zip`, SHA-256 `1d326964f9ae54df463401a8662235b3286a7508cef49f45a5deb4ed2f1cd6bf`.
@@ -229,7 +229,7 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
   - Still present: `.build/release/` (0.2.0 distribution), `.build/dist/` and `.build/toolchain/`.
 - **History rewrites of 2026-12-10** (owner's decision, force-pushed to `origin` main and `axiom/lite`): the Windows username was redacted from all commits, then `reference/memento/` was removed from the whole history. Every SHA changed; see `docs/evidence/PRIVACY-HISTORY.md` and `docs/evidence/HISTORY-REWRITE-20261210.tsv`. Tracker SHAs remapped (rev 166, 167).
 - **English translation and 0.2.1** (2026-12-10): all project text translated into English; `docs/GUIDA-OPERATIVA.md` became `docs/OPERATING-GUIDE.md`; requirements baseline resynced (rev 168). `axiom handoff --markdown` labels are now English, so the binary changed: version 0.2.1.
-  - Distribution 0.2.1 built from `ffb771f`, reproducible, in `.build/release/` (not versioned, no published release):
+  - Distribution 0.2.1 built from `ffb771f`, reproducible, published as GitHub release `v0.2.1` (archives rebuilt with the release guide, see below):
     - `axiom-0.2.1.tar.gz`, SHA-256 `3fed95e5adca08f14545bb7ef9d804db9215c3be4650c2ffa2846d15afad3ea2`;
     - `axiom-0.2.1.zip`, SHA-256 `d1d5c2a36c7346d05406a9039f2a1cfc49f483da01b418163307fe1d5948c036`.
   - Checks with the installed 0.2.1 binary: E2E (new project and copy of Gatling) PASS, guide smoke OK, full suite OK.

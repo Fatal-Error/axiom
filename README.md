@@ -40,34 +40,36 @@ The full operating guide is [docs/OPERATING-GUIDE.md](docs/OPERATING-GUIDE.md). 
 ### Requirements
 
 - To run: Git, on Linux or Windows (amd64 or arm64).
-- To build: a local Go 1.27.4 toolchain and Python 3.
-
-### Build the distribution
-
-There are no published releases: build the distribution from a clone of this repository. The build downloads nothing and is reproducible:
-
-```sh
-git clone https://github.com/Fatal-Error/axiom.git && cd axiom
-python3 scripts/dist.py --version 0.2.1 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.1
-```
-
-`dist/axiom-0.2.1/` contains the binaries, `SHA256SUMS`, `VERSION` and the two installers. On Windows, run the build with `py -3`, or copy the folder from a Linux build.
+- To build from source: a local Go 1.27.4 toolchain and Python 3.
 
 ### Install
 
-Install per user, with no administrator rights:
+Download the archive for your system from the [v0.2.1 release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.1): `axiom-0.2.1.tar.gz` for Linux, `axiom-0.2.1.zip` for Windows, each with its `.sha256`. Install per user, with no administrator rights:
 
 ```sh
-sh dist/axiom-0.2.1/install.sh     # into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change
+sha256sum -c axiom-0.2.1.tar.gz.sha256
+tar -xzf axiom-0.2.1.tar.gz
+sh axiom-0.2.1/install.sh          # into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change
 axiom version
 ```
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\dist\axiom-0.2.1\install.ps1 -AddToPath
+Expand-Archive axiom-0.2.1.zip -DestinationPath .
+powershell -ExecutionPolicy Bypass -File .\axiom-0.2.1\install.ps1 -AddToPath
 axiom version                      # in a new terminal
 ```
 
 The installers check each binary against `SHA256SUMS` and try it before replacing anything. They never overwrite a file that isn't Axiom. To uninstall, run `install.sh --uninstall` or `install.ps1 -Uninstall`.
+
+### Build from source
+
+The build downloads nothing and is reproducible:
+
+```sh
+python3 scripts/dist.py --version 0.2.1 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.1
+```
+
+Then install from `dist/axiom-0.2.1/` with the same installers.
 
 ### Initialize a project
 
