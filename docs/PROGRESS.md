@@ -139,3 +139,4 @@ Next: owner's execution of axiom-windows-validation-20261209-axi012.zip; macOS B
   - M6 closed.
 - Final 0.2.0 distribution for Linux and Windows, with the guide `docs/OPERATING-GUIDE.md`.
 - Development for internal use concluded.
+- 2026-12-10: Git history sanitized (username redacted, `reference/memento` removed) and force-pushed; project text translated into English; distribution 0.2.1 (English `axiom handoff` labels).
