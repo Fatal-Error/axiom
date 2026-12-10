@@ -4,7 +4,7 @@
 
 A lightweight, agent-agnostic governance toolkit for AI-assisted software development.
 
-![Version](https://img.shields.io/badge/version-0.2.1-blue)
+![Version](https://img.shields.io/badge/version-0.2.2-blue)
 ![Status](https://img.shields.io/badge/status-complete%20for%20internal%20use-brightgreen)
 ![Go](https://img.shields.io/badge/Go-single%20binary-00ADD8)
 ![Dependencies](https://img.shields.io/badge/runtime%20dependencies-Git%20only-brightgreen)
@@ -22,14 +22,14 @@ The goal: **make the development process persistent, explicit and independent of
 - **A single native CLI (`axiom`)** for Linux and Windows. At runtime it needs only Git: no Python, no Go, no network.
 - **Project initialization and adoption.** New and existing Git repositories get a consistent structure. Initialization is non-destructive, with a plan you can preview, backups and rollback.
 - **Macro mode.** A versioned backlog (`tasks.json`) with milestones, dependencies, acceptance criteria, review blocks and milestone gates.
-- **Micro mode.** One request, such as an issue or a user ask, runs as an approved plan of microtasks in `.axiom/`. Several agents can work on it concurrently.
+- **Micro mode.** One request, such as an issue or a user ask, runs as an approved plan of microtasks in `.axiom/`, on the branch you are on when it starts. It respects your Git workflow: no integration branch, no merges into other branches, no push. Several agents can work on it concurrently. A project can adopt Axiom for Micro only (`axiom init --micro`).
 - **Safe concurrent writes.**
   - Every tracker write runs under an exclusive lock with compare-and-swap (`--expect-revision`).
   - Each claim has its own fencing token (`--claim`).
   - Files are replaced atomically, including on Windows.
 - **Evidence-based completion.**
   - A task closes only with recorded evidence and an independent review at the submitted commit.
-  - The work must be integrated on the integration branch.
+  - The work must be integrated on the integration branch (Macro) or on the Micro work's own branch (Micro).
 - **Project verification.** Build and test profiles run only after you approve the exact commands, with timeouts and a minimal environment.
 - **Agent interoperability.** `AGENTS.md`, plus adapters for Claude Code (`CLAUDE.md`), Gemini and Copilot. Codex reads `AGENTS.md` directly.
 
@@ -44,18 +44,18 @@ The full operating guide is [docs/OPERATING-GUIDE.md](docs/OPERATING-GUIDE.md). 
 
 ### Install
 
-Download the archive for your system from the [v0.2.1 release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.1): `axiom-0.2.1.tar.gz` for Linux, `axiom-0.2.1.zip` for Windows, each with its `.sha256`. Install per user, with no administrator rights:
+Download the archive for your system from the [v0.2.2 release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2): `axiom-0.2.2.tar.gz` for Linux, `axiom-0.2.2.zip` for Windows, each with its `.sha256`. Install per user, with no administrator rights:
 
 ```sh
-sha256sum -c axiom-0.2.1.tar.gz.sha256
-tar -xzf axiom-0.2.1.tar.gz
-sh axiom-0.2.1/install.sh          # into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change
+sha256sum -c axiom-0.2.2.tar.gz.sha256
+tar -xzf axiom-0.2.2.tar.gz
+sh axiom-0.2.2/install.sh          # into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change
 axiom version
 ```
 
 ```powershell
-Expand-Archive axiom-0.2.1.zip -DestinationPath .
-powershell -ExecutionPolicy Bypass -File .\axiom-0.2.1\install.ps1 -AddToPath
+Expand-Archive axiom-0.2.2.zip -DestinationPath .
+powershell -ExecutionPolicy Bypass -File .\axiom-0.2.2\install.ps1 -AddToPath
 axiom version                      # in a new terminal
 ```
 
@@ -66,10 +66,10 @@ The installers check each binary against `SHA256SUMS` and try it before replacin
 The build downloads nothing and is reproducible:
 
 ```sh
-python3 scripts/dist.py --version 0.2.1 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.1
+python3 scripts/dist.py --version 0.2.2 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.2
 ```
 
-Then install from `dist/axiom-0.2.1/` with the same installers.
+Then install from `dist/axiom-0.2.2/` with the same installers.
 
 ### Initialize a project
 
@@ -79,6 +79,7 @@ New or existing repositories use the same commands. Preview first, then apply:
 cd /path/to/project                 # a Git repository with at least one commit
 axiom init --plan  --integration-branch main --adapters claude
 axiom init --apply --integration-branch main --adapters claude
+axiom init --apply --micro --adapters claude                  # Micro only: no integration branch, no backlog
 axiom validate && axiom doctor
 git add AGENTS.md CLAUDE.md .axiom docs tasks.json && git commit -m "adopt axiom"
 ```
@@ -155,7 +156,8 @@ Output is a versioned JSON envelope.
 ### Micro mode: a single request
 
 ```sh
-axiom --micro new                                        # draft plan in .axiom/
+git switch -c feature/PROJ-1                             # the branch your Git workflow wants (any branch)
+axiom --micro new                                        # draft plan in .axiom/, records the current branch
 axiom --micro validate                                   # prints the plan fingerprint F
 axiom --micro approve --by you --summary "plan ok" --fingerprint F --expect-revision N
 axiom --micro status
@@ -163,7 +165,9 @@ axiom --micro status
 
 Approving a plan authorizes all of its microtasks. Changing the plan or the request afterwards blocks every write until a new approval.
 
-Independent microtasks can run in parallel, one agent per worktree:
+The work runs on the branch checked out at `new`, recorded in the Micro state: never the Macro integration branch, never a fallback to `main`. Microtasks and the final gate close only with that branch checked out. Axiom never merges or pushes: opening a pull request and integrating into main, develop or release branches is up to you.
+
+Optionally, independent microtasks can run in parallel, one agent per worktree, each on a branch started from the work's branch and merged back only into it:
 
 ```sh
 axiom --micro claim MT-001 --owner agent-1 --worktree DIR --root PRIMARY --expect-revision N
@@ -221,7 +225,7 @@ Axiom is a workflow tool, not a security sandbox. Repository instructions guide 
 
 ## Project status
 
-**Axiom 0.2.1 is complete for internal use.** No further development is planned.
+**Axiom 0.2.2 is complete for internal use.** 0.2.2 fixes Micro mode: the work runs on its own branch instead of the Macro integration branch, and a project can adopt Axiom for Micro only. No further development is planned.
 
 The CLI, with Macro and Micro mode, init, import, verify, doctor, handoff and the installers, has been validated end to end:
 - on Linux, with the installed distribution binary, on new and existing projects, including concurrent microtasks from separate processes;

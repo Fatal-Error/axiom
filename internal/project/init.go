@@ -44,6 +44,7 @@ var ErrInput = errors.New("init input")
 type InitOptions struct {
 	Project           string
 	IntegrationBranch string
+	Micro             bool // adopt for Micro only: no integration branch, no Macro backlog
 	Adapters          []string
 	AdaptersSet       bool
 }
@@ -88,6 +89,7 @@ type genSpec struct {
 	path, template string
 	managed        bool // updatable while unmodified; otherwise created once and then owned by the project
 	adapter        string
+	macro          bool // Macro backlog only: not generated for a Micro-only project
 }
 
 var genSpecs = []genSpec{
@@ -97,12 +99,12 @@ var genSpecs = []genSpec{
 	{path: ".github/copilot-instructions.md", template: "copilot-instructions.md", managed: true, adapter: "copilot"},
 	{path: "docs/DEVELOPMENT-PROTOCOL.md", template: "DEVELOPMENT-PROTOCOL.md", managed: true},
 	{path: "docs/DEFINITION-OF-DONE.md", template: "DEFINITION-OF-DONE.md", managed: true},
-	{path: "docs/TASKS.md", template: "TASKS.md"},
-	{path: "docs/DECISIONS.md", template: "DECISIONS.md"},
-	{path: "docs/PROGRESS.md", template: "PROGRESS.md"},
-	{path: "docs/HANDOFF.md", template: "HANDOFF.md"},
-	{path: "docs/evidence/README.md", template: "evidence-README.md"},
-	{path: "tasks.json", template: "tasks.json"},
+	{path: "docs/TASKS.md", template: "TASKS.md", macro: true},
+	{path: "docs/DECISIONS.md", template: "DECISIONS.md", macro: true},
+	{path: "docs/PROGRESS.md", template: "PROGRESS.md", macro: true},
+	{path: "docs/HANDOFF.md", template: "HANDOFF.md", macro: true},
+	{path: "docs/evidence/README.md", template: "evidence-README.md", macro: true},
+	{path: "tasks.json", template: "tasks.json", macro: true},
 }
 
 func sum(b []byte) string {
@@ -156,10 +158,14 @@ func PlanInit(dir string, opts InitOptions) (*InitPlan, error) {
 	for _, a := range p.Config.Adapters {
 		selected[a] = true
 	}
+	microOnly := p.Config.IntegrationBranch == ""
 	var tasksMD []byte
 	for _, s := range genSpecs {
-		if s.adapter != "" && !selected[s.adapter] {
+		if s.adapter != "" && !selected[s.adapter] || microOnly && s.macro {
 			continue
+		}
+		if microOnly && s.path == "AGENTS.md" {
+			s.template = "AGENTS-micro.md"
 		}
 		if s.path == "tasks.json" {
 			if tasksMD == nil {
@@ -239,6 +245,12 @@ func initConfig(root string, d *Discovery, opts InitOptions) (*Config, error) {
 		if opts.Project != "" && opts.Project != c.Project {
 			mismatch = append(mismatch, "project")
 		}
+		if opts.Micro && c.IntegrationBranch != "" {
+			return nil, fmt.Errorf("%w: %s has integration_branch %q: Micro mode is already available in this project", ErrInput, ConfigPath, c.IntegrationBranch)
+		}
+		if c.IntegrationBranch == "" && opts.IntegrationBranch != "" {
+			c.IntegrationBranch = opts.IntegrationBranch // a Micro-only project adds the Macro backlog
+		}
 		if opts.IntegrationBranch != "" && opts.IntegrationBranch != c.IntegrationBranch {
 			mismatch = append(mismatch, "integration_branch")
 		}
@@ -260,6 +272,12 @@ func initConfig(root string, d *Discovery, opts InitOptions) (*Config, error) {
 		project = filepath.Base(root)
 	}
 	c, _ := ProposeConfig(d, project)
+	if opts.Micro && opts.IntegrationBranch != "" {
+		return nil, fmt.Errorf("%w: --micro and --integration-branch exclude each other", ErrInput)
+	}
+	if opts.Micro {
+		c.IntegrationBranch = "" // Micro only: the work's branch is chosen at `axiom --micro new`
+	}
 	if opts.IntegrationBranch != "" {
 		c.IntegrationBranch = opts.IntegrationBranch
 	}
@@ -268,8 +286,8 @@ func initConfig(root string, d *Discovery, opts InitOptions) (*Config, error) {
 		c.Adapters = append([]string{}, opts.Adapters...)
 		sort.Strings(c.Adapters)
 	}
-	if c.IntegrationBranch == "" {
-		return nil, fmt.Errorf("%w: integration branch is ambiguous (%s): pass --integration-branch",
+	if c.IntegrationBranch == "" && !opts.Micro {
+		return nil, fmt.Errorf("%w: integration branch is ambiguous (%s): pass --integration-branch, or --micro for Micro only",
 			ErrInput, strings.Join(d.Ambiguities, "; "))
 	}
 	if errs := c.Validate(); len(errs) > 0 {

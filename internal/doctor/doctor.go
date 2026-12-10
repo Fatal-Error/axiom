@@ -61,7 +61,12 @@ func Run(root string) *Report {
 	}
 	cfg := r.config(root)
 	r.manifest(root)
-	t := r.tracker(root)
+	var t *domain.Tracker
+	if _, err := os.Lstat(filepath.Join(root, "tasks.json")); cfg != nil && cfg.IntegrationBranch == "" && errors.Is(err, fs.ErrNotExist) {
+		r.add("tracker", OK, "Micro only (no integration_branch, no Macro backlog): see `axiom --micro status`")
+	} else {
+		t = r.tracker(root)
+	}
 	integration := ""
 	if t != nil {
 		integration = t.ExecutionPolicy.IntegrationBranch

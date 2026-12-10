@@ -1,39 +1,39 @@
-# Axiom 0.2.1 — Operating guide (internal use)
+# Axiom 0.2.2 — Operating guide (internal use)
 
 Axiom keeps rules, backlog, task status and evidence inside the repository. Agents (Claude Code, Codex) work by following `AGENTS.md` and the `axiom` CLI. Only Git is required: no Go, no Python, no network.
 
 Two modes:
 - **Macro** governs the project backlog: versioned `tasks.json`, milestones, gates.
-- **Micro** handles a single request (an issue or a request of yours): plan in `.axiom/`, not versioned.
+- **Micro** handles a single request (an issue or a request of yours): plan in `.axiom/`, not versioned, run on the branch you are on. It has no integration branch and never merges or pushes. A project can use Micro only.
 
 ## 1. Installation
 
-The `axiom-0.2.1` distribution contains:
+The `axiom-0.2.2` distribution contains:
 - the `linux-{amd64,arm64}/axiom` and `windows-{amd64,arm64}/axiom.exe` binaries;
 - `SHA256SUMS`, `VERSION`, `install.sh`, `install.ps1`.
 
-Download `axiom-0.2.1.tar.gz` (Linux) or `axiom-0.2.1.zip` (Windows) with its `.sha256` from the release page, https://github.com/Fatal-Error/axiom/releases/tag/v0.2.1. Both archives have the same content. Verify the archive before extracting.
+Download `axiom-0.2.2.tar.gz` (Linux) or `axiom-0.2.2.zip` (Windows) with its `.sha256` from the release page, https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2. Both archives have the same content. Verify the archive before extracting.
 
 **Linux** (per user, without root):
 ```sh
-sha256sum -c axiom-0.2.1.tar.gz.sha256
-tar -xzf axiom-0.2.1.tar.gz
-sh axiom-0.2.1/install.sh            # installs into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change it
+sha256sum -c axiom-0.2.2.tar.gz.sha256
+tar -xzf axiom-0.2.2.tar.gz
+sh axiom-0.2.2/install.sh            # installs into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change it
 axiom version                        # if "command not found": add the prefix to PATH
 ```
 
 **Windows** (user PowerShell, not elevated):
 ```powershell
-(Get-FileHash axiom-0.2.1.zip -Algorithm SHA256).Hash   # compare with axiom-0.2.1.zip.sha256
-Expand-Archive axiom-0.2.1.zip -DestinationPath .
-powershell -ExecutionPolicy Bypass -File .\axiom-0.2.1\install.ps1 -AddToPath   # %LOCALAPPDATA%\Programs\Axiom
+(Get-FileHash axiom-0.2.2.zip -Algorithm SHA256).Hash   # compare with axiom-0.2.2.zip.sha256
+Expand-Archive axiom-0.2.2.zip -DestinationPath .
+powershell -ExecutionPolicy Bypass -File .\axiom-0.2.2\install.ps1 -AddToPath   # %LOCALAPPDATA%\Programs\Axiom
 # open a new terminal
 axiom version
 ```
 
-**From source** (Go 1.27.4 toolchain and Python 3; nothing is downloaded and the build is reproducible), then install from `dist/axiom-0.2.1/` as above:
+**From source** (Go 1.27.4 toolchain and Python 3; nothing is downloaded and the build is reproducible), then install from `dist/axiom-0.2.2/` as above:
 ```sh
-python3 scripts/dist.py --version 0.2.1 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.1
+python3 scripts/dist.py --version 0.2.2 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.2
 ```
 
 The installer offers three guarantees:
@@ -88,6 +88,14 @@ axiom validate && axiom doctor
 ```
 
 Commit the created and merged files with explicit staging. Application code is never touched. Every `--apply` that writes makes a backup in `.axiom/backup/<UTC>/`; a write error rolls everything back.
+
+**Micro only.** For a project that will only use Micro mode (for example a company repository with its own Git workflow), adopt it without integration branch and without Macro backlog:
+```sh
+axiom init --plan  --micro --adapters claude
+axiom init --apply --micro --adapters claude
+axiom doctor
+```
+This writes `.axiom/config.toml` without `integration_branch`, `AGENTS.md` with the Micro rules, the selected adapters, `docs/DEVELOPMENT-PROTOCOL.md` and `docs/DEFINITION-OF-DONE.md`. It writes no `tasks.json` and no backlog documents. An existing `AGENTS.md` or `CLAUDE.md` is kept: merge `.axiom/proposals/AGENTS.md` into it by hand, otherwise agents do not know the Micro rules. Later, `axiom init --apply --integration-branch <branch>` adds the Macro backlog. Micro also works with no `axiom init` at all; init only installs the agent instructions.
 
 **Axiom Lite projects** (with `scripts/tasks.py`):
 - `tasks.json` stays as it is, because the format is compatible;
@@ -159,7 +167,10 @@ Tracker rules:
 
 Each project has a single Micro work item, in `.axiom/`. It is ignored by Git and does not touch the Macro backlog.
 
+**Branch.** The work runs on the branch checked out when you run `new`, recorded in the Micro state. Choose it as your Git workflow requires: a feature branch, a fix branch, anything. Micro never reads the Macro integration branch and never falls back to `main`; with a detached HEAD, `new` is refused. Microtasks and the final gate close only with that branch checked out, so an accidental `git checkout` elsewhere cannot close the work. Axiom never merges, pushes or opens pull requests: integrating the branch into main, develop or a release branch is up to you and your process.
+
 ```sh
+git switch -c feature/PROJ-1          # or stay on the branch you are already on
 axiom --micro new                     # draft; if a completed one exists: axiom --micro new --expect-revision N
 # the agent writes the request in .axiom/request.md and the microtasks (with a final DEEP gate that depends on all of them) in .axiom/tasks.json
 axiom --micro validate                # prints data.micro.fingerprint (F)
@@ -170,14 +181,14 @@ axiom --micro status                  # resumes after a closed session
 
 - **Approval.** It authorizes all microtasks. If you change the plan or the request after approval, every write is refused until a new `approve`.
 - **Execution.** The same commands as Macro are used, prefixed by `--micro`.
-- **Parallel agents.** Independent microtasks can proceed together, each agent in its own worktree:
+- **Parallel agents (optional).** Only when microtasks really run at the same time: each agent works in its own worktree, on a branch started from the work's branch, and the coordinator merges it back only into the work's branch:
   ```sh
-  git worktree add -b micro/mt-001 ../wt-mt-001 main
+  git worktree add -b micro/mt-001 ../wt-mt-001 feature/PROJ-1
   axiom --micro claim MT-001 --owner agent-1 --worktree ../wt-mt-001 --root <main checkout> --expect-revision N
   ```
-  Locks, CAS and exclusive claims guarantee a single winner per task and no lost writes.
+  Locks, CAS and exclusive claims guarantee a single winner per task and no lost writes. A claim whose branch does not contain the current tip of the work's branch is refused: after the work's branch advances, merge or rebase it into the secondary branch first.
 - **Submit and evidence.** `submit` without `--head` uses the tip of the claim's branch. Uncommitted evidence is allowed only under `.axiom/evidence/` of the main checkout and is verified by SHA-256.
-- **Closing.** The gate's `done` requires all integrated microtasks to be in the validated head.
+- **Closing.** `done` runs on the work's branch, with the integrated commit on it. The gate's `done` requires all integrated microtasks to be in the validated head.
 - **New request.** `axiom --micro new --expect-revision N`; if there is open work, add `--cancel "reason"`.
 
 ## 6. Use with Claude Code and Codex
@@ -207,6 +218,8 @@ There is no automatic update command (M5 not implemented). Updating is done by h
    - `tasks.json`, `TASKS.md` and the other project files are never rewritten.
 
    Then run `axiom init --apply && axiom validate` and commit the changed files.
+
+   From 0.2.1 to 0.2.2 the managed instructions change (Micro branch rules): unmodified files are updated with a backup, customized ones get a proposal. A Micro work started with 0.2.1 keeps the branch it recorded then (the Macro integration branch or `main`) and closes there; to run it on another branch, cancel it (`axiom --micro new --cancel "reason" --expect-revision N` on that branch) and plan again.
 3. **Lite projects.** See §3.
 4. **`verify` approvals.** If a profile's commands change, the approval lapses: rerun `axiom verify --approve`.
 
@@ -216,7 +229,7 @@ They are known and documented, but will not be worked on.
 
 **Platforms**
 - **macOS** is not natively validated (no machine available) and is not included in the distribution.
-- **Windows** is natively validated at commit `bb7cec5` (`176378e` after the history rewrite, see `docs/evidence/HISTORY-REWRITE-20261210.tsv`); 0.2.1 differs from it only in the `axiom handoff` section titles, translated into English. The outcome is PARTIAL, accepted: the only SKIP is the POSIX test `TestDetectReadsNoContentAndRunsNoCode`.
+- **Windows** is natively validated at commit `bb7cec5` (`176378e` after the history rewrite, see `docs/evidence/HISTORY-REWRITE-20261210.tsv`); 0.2.1 differs from it only in the `axiom handoff` section titles, translated into English. 0.2.2 changes only which branch Micro reads from Git, the files `init --micro` selects and doctor's handling of a Micro-only project: no platform-specific code (locks, atomic replacement, processes), so it was not revalidated natively; the Windows binaries are cross-built and covered by the same Go tests. The outcome is PARTIAL, accepted: the only SKIP is the POSIX test `TestDetectReadsNoContentAndRunsNoCode`.
   - The binary is not signed: Smart App Control may block it.
   - Tests with symlinks require Developer Mode.
 - **Robustness on Windows**
@@ -233,6 +246,7 @@ They are known and documented, but will not be worked on.
 **Micro**
 - An agent in a worktree must use `--root <main checkout>`, otherwise it sees "no Micro work".
 - The claim's `--worktree` records the path exactly as it was written.
+- The Lite tracker (`scripts/tasks.py`) checks that the primary checkout's HEAD starts from the work's branch, not the `--branch` it records; the `axiom` CLI checks the claimed branch.
 - The message for a missing `--expect-revision` suggests `axiom status` instead of `axiom --micro status`.
 
 **`verify`**

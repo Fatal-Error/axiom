@@ -81,7 +81,7 @@ func (c *Config) Validate() []string {
 	if strings.TrimSpace(c.Project) == "" {
 		errs = append(errs, "project is required")
 	}
-	if !validBranch(c.IntegrationBranch) {
+	if c.IntegrationBranch != "" && !validBranch(c.IntegrationBranch) { // empty: Micro only
 		errs = append(errs, fmt.Sprintf("integration_branch %q is not a valid branch name", c.IntegrationBranch))
 	}
 	if err := checkRel(c.Tracker); err != nil {
@@ -169,7 +169,11 @@ func (c *Config) RenderTOML() string {
 	b.WriteString("# Axiom project configuration (versioned; never put secrets here).\n")
 	fmt.Fprintf(&b, "schema_version = %d\n", c.SchemaVersion)
 	fmt.Fprintf(&b, "project = %s\n", quote(c.Project))
-	fmt.Fprintf(&b, "integration_branch = %s\n", quote(c.IntegrationBranch))
+	if c.IntegrationBranch == "" {
+		b.WriteString("# no integration_branch: Micro only (`axiom init --apply --integration-branch B` adds the Macro backlog)\n")
+	} else {
+		fmt.Fprintf(&b, "integration_branch = %s\n", quote(c.IntegrationBranch))
+	}
 	fmt.Fprintf(&b, "tracker = %s\n", quote(c.Tracker))
 	items := make([]string, len(c.Adapters))
 	for i, a := range c.Adapters {

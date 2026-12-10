@@ -203,3 +203,22 @@ func TestHandoffFromRealStateWritesNothing(t *testing.T) {
 		}
 	}
 }
+
+// 0.2.2: a Micro-only project (no integration branch, no tasks.json) is healthy.
+func TestDoctorMicroOnlyProject(t *testing.T) {
+	root := repo(t)
+	p, err := project.PlanInit(root, project.InitOptions{Micro: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := project.ApplyInit(p); err != nil {
+		t.Fatal(err)
+	}
+	r := Run(root)
+	if r.Failed() || len(find(r, "git.integration_branch")) != 0 {
+		t.Fatalf("Micro-only project: %+v", r.Checks)
+	}
+	if c := find(r, "tracker"); len(c) != 1 || c[0].Level != OK || !strings.Contains(c[0].Message, "Micro only") {
+		t.Fatalf("tracker check: %+v", c)
+	}
+}

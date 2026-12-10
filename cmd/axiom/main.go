@@ -726,12 +726,13 @@ func cmdInit(argv []string) int {
 	apply := fs.Bool("apply", false, "write the scaffold")
 	name := fs.String("project", "", "project name (default: existing config, else root directory name)")
 	branch := fs.String("integration-branch", "", "integration branch (required when ambiguous)")
+	micro := fs.Bool("micro", false, "adopt for Micro mode only: no integration branch, no Macro backlog")
 	adapters := fs.String("adapters", "", "comma-separated agent adapters to generate: claude, copilot, gemini (empty: none)")
 	if err := fs.Parse(argv); err != nil || fs.NArg() != 0 || *plan == *apply {
-		fmt.Fprintln(os.Stderr, "usage: axiom init [--root DIR] (--plan | --apply) [--project N] [--integration-branch B] [--adapters a,b]")
+		fmt.Fprintln(os.Stderr, "usage: axiom init [--root DIR] (--plan | --apply) [--project N] [--integration-branch B | --micro] [--adapters a,b]")
 		return exitBadInput
 	}
-	opts := project.InitOptions{Project: *name, IntegrationBranch: *branch}
+	opts := project.InitOptions{Project: *name, IntegrationBranch: *branch, Micro: *micro}
 	fs.Visit(func(f *flag.Flag) {
 		if f.Name == "adapters" {
 			opts.AdaptersSet = true
