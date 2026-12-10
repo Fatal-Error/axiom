@@ -226,7 +226,7 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
     - the duplicate copies of the evidence zips and checksums.
   - The `.build/windows-validation/...` paths cited in the evidence are therefore historical only; the recorded hashes remain valid as reference.
   - The non-redacted originals of the four Windows evidence sets (141652Z, 150703Z, 173513Z, 212939Z) are kept outside Git, in a single archive `axiom-windows-evidence-originals-20261209.tar` with an internal `SHA256SUMS` and `.sha256`, in the owner's Documents folder.
-  - Still present: `.build/release/` (0.2.0 distribution), `.build/dist/` and `.build/toolchain/`.
+  - Still present: `.build/release/` (0.2.1 distribution only; the 0.2.0 files were deleted on 2026-12-10), `.build/dist/` and `.build/toolchain/`.
 - **History rewrites of 2026-12-10** (owner's decision, force-pushed to `origin` main and `axiom/lite`): the Windows username was redacted from all commits, then `reference/memento/` was removed from the whole history. Every SHA changed; see `docs/evidence/PRIVACY-HISTORY.md` and `docs/evidence/HISTORY-REWRITE-20261210.tsv`. Tracker SHAs remapped (rev 166, 167).
 - **English translation and 0.2.1** (2026-12-10): all project text translated into English; `docs/GUIDA-OPERATIVA.md` became `docs/OPERATING-GUIDE.md`; requirements baseline resynced (rev 168). `axiom handoff --markdown` labels are now English, so the binary changed: version 0.2.1.
   - Distribution 0.2.1 built from `ffb771f`, reproducible, published as GitHub release `v0.2.1` at tag `v0.2.1` (`9137171`, same binaries, guide pointing to the release):
