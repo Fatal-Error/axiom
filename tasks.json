@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 226,
+  "revision": 227,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -2260,7 +2260,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Priority function; drives later process changes",
       "review_block": "M7-RETRO",
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "attempt": 1,
       "evidence": [
         {
@@ -2302,7 +2302,7 @@
       "head_sha": "6864d93b6a55a1147fa48ace217e893c231cb994",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T10:00:09Z",
-      "updated_at": "2026-12-30T10:40:49Z",
+      "updated_at": "2026-12-30T10:40:50Z",
       "review": {
         "type": "deep",
         "block": "M7-RETRO",
@@ -2312,7 +2312,13 @@
         "summary": "2 blocking findings G1 (introduced by a correction), G2; docs/evidence/M7-RETRO/review-round2.md",
         "reviewed_at": "2026-12-30T10:40:49Z"
       },
-      "blocker": null
+      "blocker": {
+        "reason": "D007: the correction of F7 introduced a new blocking finding (G1); G2 also open. No round 3 without the product owner",
+        "owner": "product owner",
+        "unblock_condition": "The product owner authorizes review round 3 of M7-RETRO",
+        "continue_with": null,
+        "since": "2026-12-30T10:40:50Z"
+      }
     },
     {
       "id": "AXI-035",
