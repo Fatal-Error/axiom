@@ -1,0 +1,7 @@
+[
+ {"id": "M1", "severity": "P3", "blocking": false, "category": "security", "phase": "design", "summary": "If the work's branch does not resolve while approving, a list edited by hand in the checkout decides alone and its name is recorded; so does nobody's when the committed object is missing and the file too"},
+ {"id": "M2", "severity": "P3", "blocking": false, "category": "correctness", "phase": "implementation", "summary": "A list that is only in the checkout counts as no list when the file has no read permission or is cut before execution_policy"},
+ {"id": "M3", "severity": "P3", "blocking": false, "category": "testing", "phase": "verification", "summary": "Four mutations survive: the hint with tasks in REVIEW or BLOCKED, the name not trimmed in the record, a file with the key that is not a backlog"},
+ {"id": "M4", "severity": "P3", "blocking": false, "category": "usability", "phase": "design", "summary": "A completed Micro work of before the list makes every status warn that it needs an approval, although nothing is left to do"},
+ {"id": "M5", "severity": "P3", "blocking": false, "category": "compatibility", "phase": "implementation", "summary": "A project in a subdirectory is still refused when .git is a symlink (already before)"}
+]
