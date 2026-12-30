@@ -4,8 +4,10 @@
     python3 tests/test_guides.py [-v]        GUIDE_LOG=FILE keeps commands and exit codes
 
 - docs/SKILLS-GUIDE.md: its `sh` blocks, line by line and in order, on a Python project.
-- docs/OPERATING-GUIDE.md and README.md: they show alternatives and placeholders, so
-  scenarios run every command there with every flag, and a check finds what is missing.
+- docs/OPERATING-GUIDE.md and README.md show alternatives, so scenarios run their lines
+  literally, in a shell, with the placeholders filled in; a last check fails when a
+  documented line is not, to the letter, one of those that were run with exit 0.
+- Not run: PowerShell, and the names in REFERENCES, mentioned and not meant to be typed.
 - Upgrade: a project and a customized one, made by the released 0.2.2, are updated.
 """
 import hashlib, json, os, re, shlex, shutil, subprocess, sys, tarfile, tempfile, unittest
@@ -17,20 +19,33 @@ from test_init_gate import ARCH, GIT, OS, repo  # noqa: E402
 
 VERSION = re.search(r'Version = "([^"]+)"', (ROOT / "templates" / "templates.go").read_text())[1]
 SKILLS = ROOT / "docs" / "SKILLS-GUIDE.md"
-RAN, LOG = [], []
+DONE, LOG = set(), []
+REFERENCES = {"axiom init", "axiom brief", "axiom review", "git checkout", "python3 scripts/tasks.py"}
 
 
 def blocks(path, lang):
     return re.findall(r"^ *```" + lang + r"\n(.*?)^ *```", path.read_text(encoding="utf-8"), re.S | re.M)
 
 
-def shape(argv):
-    """(command, flags): ('retrospective vote', {'--milestone', ...})."""
-    words = [a for a in argv if not a.startswith("-")]
-    micro = "--micro " if argv[:1] == ["--micro"] else ""
-    subs = {"skills", "measure", "retrospective", "run"}
-    name = " ".join(words[:2] if words and words[0] in subs else words[:1])
-    return micro + name, {a.split("=")[0] for a in argv if a.startswith("--")} - {"--micro"}
+def documented(path):
+    """The commands of a guide: `sh` blocks and inline code, alternatives expanded."""
+    text = path.read_text(encoding="utf-8")
+    lines = [l for b in blocks(path, "sh") for l in b.splitlines()]
+    lines += [l for l in re.findall(r"`([^`\n]+)`", re.sub(r"^ *```.*?^ *```", "", text, flags=re.S | re.M))
+              if re.match(r"(axiom|git|sh|python3|sha256sum) ", l)]
+    out = []
+    for line in map(normal, lines):
+        if "|" in line:  # axiom status | ready | brief ID
+            out += ["axiom " + part.strip() for part in line.removeprefix("axiom ").split("|")]
+        elif "[" in line:  # optional part
+            out += [normal(re.sub(r"\[.*?\]", "", line)), normal(line.replace("[", "").replace("]", ""))]
+        elif line and line not in REFERENCES:
+            out.append(line)
+    return out
+
+
+def normal(line):
+    return " ".join(re.sub(r"(^|\s)# .*", "", line).split())
 
 
 class Project:
@@ -62,7 +77,6 @@ class Project:
                            capture_output=True, text=True, timeout=120)
         LOG.append(f"exit {p.returncode}  axiom {shlex.join(argv)}")
         self.case.assertEqual(code, p.returncode, f"{argv}\n{p.stdout[-1500:]}{p.stderr}")
-        RAN.append(shape(list(argv)))
         try:
             data = json.loads(p.stdout)["data"]
         except ValueError:
@@ -75,6 +89,27 @@ class Project:
             self.seats = data["team"]["seats"]
         return data
 
+    def do(self, *lines):
+        """Documented lines, run in a shell as they are written."""
+        for line in lines:
+            micro = "--micro" in line
+            text = line
+            for name, value in {"--expect-revision N": lambda: f"--expect-revision {self.state(micro)['revision']}", "--fingerprint F": lambda: f"--fingerprint {self.fingerprint[:12]}",
+                                "--claim C": lambda: f"--claim {self.claim}", "SHA": lambda: self.git("rev-parse", "HEAD"), "<sha>": lambda: self.git("rev-parse", "HEAD"),
+                                "<sha of main>": lambda: self.git("rev-parse", "main"), "<you>": lambda: "ada", "<branch>": lambda: "main", "<ID>": lambda: "APP-001",
+                                "--root <main checkout>": lambda: f"--root '{self.root}'", "--root PRIMARY": lambda: f"--root '{self.root}'", "--worktree DIR": lambda: "--worktree ../wt-mt-001",
+                                "/path/to/old/": lambda: f"{self.root}/old/"}.items():
+                if name in text:
+                    text = text.replace(name, value())
+            p = subprocess.run(["sh", "-c", text], cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+            LOG.append(f"exit {p.returncode}  {text}")
+            self.case.assertEqual(0, p.returncode, f"{line}\n{text}\n{p.stdout[-1500:]}{p.stderr}")
+            DONE.add(normal(line))
+            if found := re.search(r'"claim_id": "([^"]+)"', p.stdout):
+                self.claim = found[1]
+            if found := re.search(r'"fingerprint": "([^"]+)"', p.stdout):
+                self.fingerprint = found[1]
+
     def fill(self, argv):
         micro, out = argv[0] == "--micro", []
         for i, a in enumerate(argv):
@@ -85,36 +120,41 @@ class Project:
         return out
 
 
-@unittest.skipUnless(OS and ARCH, "needs Linux or macOS on amd64/arm64")
+@unittest.skipUnless(OS == "linux" and ARCH, "the shell commands of the guides are for Linux on amd64/arm64")
 class Guides(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="axiom-guides-"))
         cls.home = cls.tmp / "home"
         cls.home.mkdir()
-        cls.env = {"HOME": str(cls.home), "PATH": os.environ["PATH"]}
+        (cls.home / ".gitconfig").write_text("[user]\n\tname = t\n\temail = t@example.invalid\n")
+        prefix = cls.home / ".local" / "bin"
+        cls.env = {"HOME": str(cls.home), "PATH": f"{prefix}{os.pathsep}{os.environ['PATH']}"}
         name = f"axiom-{VERSION}"
-        (cls.tmp / "build").mkdir()
         cls.dist = cls.tmp / name
-        cls.sh(cls, [sys.executable, "scripts/dist.py", "--version", VERSION, "--targets", f"{OS}/{ARCH}", "--out", str(cls.tmp / "build" / name)], ROOT, os.environ)
+        (cls.tmp / "build").mkdir()
+        cls.sh(f"python3 scripts/dist.py --version {VERSION} --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/{name}",
+               ROOT, os.environ, (f"dist/{name}", f"{cls.tmp}/build/{name}"))
         with tarfile.open(cls.tmp / f"{name}.tar.gz", "w:gz") as t:
             t.add(cls.tmp / "build" / name, name)
         digest = hashlib.sha256((cls.tmp / f"{name}.tar.gz").read_bytes()).hexdigest()
         (cls.tmp / f"{name}.tar.gz.sha256").write_text(f"{digest}  {name}.tar.gz\n")
-        checksum = ["sha256sum", "-c"] if shutil.which("sha256sum") else ["shasum", "-a", "256", "-c"]
-        for argv in ([*checksum, f"{name}.tar.gz.sha256"], ["tar", "-xzf", f"{name}.tar.gz"], ["sh", f"{name}/install.sh"]):
-            cls.sh(cls, argv, cls.tmp, cls.env)
-        cls.bin = cls.home / ".local" / "bin" / "axiom"
+        for line in (f"sha256sum -c {name}.tar.gz.sha256", f"tar -xzf {name}.tar.gz", f"sh {name}/install.sh", "axiom version"):
+            cls.sh(line, cls.tmp, cls.env)
+        cls.bin = prefix / "axiom"
 
-    def sh(self, argv, cwd, env):
-        p = subprocess.run(argv, cwd=cwd, env=env, capture_output=True, text=True)
-        LOG.append(f"exit {p.returncode}  {shlex.join([Path(argv[0]).name, *argv[1:]])}")
+    @classmethod
+    def sh(cls, line, cwd, env, place=("", "")):
+        text = line.replace(*place) if place[0] else line
+        p = subprocess.run(["sh", "-c", text], cwd=cwd, env=env, capture_output=True, text=True)
+        LOG.append(f"exit {p.returncode}  {text}")
         if p.returncode:
             raise RuntimeError(p.stdout + p.stderr)
+        DONE.add(normal(line))
 
     @classmethod
     def tearDownClass(cls):
-        cls.sh(cls, ["sh", str(cls.dist / "install.sh"), "--uninstall"], cls.tmp, cls.env)
+        cls.sh("sh install.sh --uninstall", cls.dist, cls.env)
         assert not cls.bin.exists(), "uninstall left the binary"
         shutil.rmtree(cls.tmp)
         if os.environ.get("GUIDE_LOG"):
@@ -124,7 +164,7 @@ class Guides(unittest.TestCase):
         LOG.append(f"# {name}")
         return Project(self, repo(self.tmp / name, files), binary or self.bin, self.env)
 
-    def backlog(self, p):
+    def backlog(self, p, typed=True):
         """Two milestones as OPERATING-GUIDE section 4 says, authorized."""
         spec = "# Requirements\n"
         tasks = []
@@ -135,13 +175,13 @@ class Guides(unittest.TestCase):
                           "specification": f"docs/TASKS.md#{tid.lower()}", "deliverable": "d",
                           "acceptance_criteria": [{"id": f"{tid}-AC01", "description": "works"}],
                           "execution_mode": mode, "mode_rationale": "why", "review_block": block})
-        tasks[0]["acceptance_criteria"][0]["evidence_type"] = "unit-test"
+        if typed:
+            tasks[0]["acceptance_criteria"][0]["evidence_type"] = "unit-test"
         tasks[2].update(category="docs", risk="low")
         p.write("docs/TASKS.md", spec)
         p.write("plan.json", json.dumps({"format": "axiom-plan", "version": 1, "requirements_sha256": hashlib.sha256(spec.encode()).hexdigest(),
                                          "milestones": [{"id": "M1", "gate": "APP-002"}, {"id": "M2", "gate": "APP-004"}], "tasks": tasks}))
-        p.run("import", "--format", "plan", "--from", "plan.json")
-        p.run(*p.fill(["import", "--format", "plan", "--from", "plan.json", "--apply", "--expect-revision", "N"]))
+        p.do("sha256sum docs/TASKS.md", "axiom import --format plan --from plan.json", "axiom import --format plan --from plan.json --apply --expect-revision N")
         raw = (p.root / "tasks.json").read_text(encoding="utf-8")
         p.write("tasks.json", re.sub(r'"authorized_milestones": \[\]', '"authorized_milestones": ["M1", "M2"]', raw))
         p.run("validate")
@@ -187,8 +227,7 @@ class Guides(unittest.TestCase):
                 command, _, note = line.partition("   # ")
                 code = int(note.split()[1]) if note.startswith("exit ") else 0
                 if command.startswith("git add"):
-                    p.git(*shlex.split(command.split("&&")[0])[1:])
-                    p.commit()
+                    p.do(command)
                     continue
                 argv = shlex.split(command)
                 self.assertEqual("axiom", argv[0], line)
@@ -204,6 +243,7 @@ class Guides(unittest.TestCase):
                 ran += 1
         print(f"\nSKILLS-GUIDE: {ran} commands run in order", file=sys.stderr)
         self.assertEqual("DEEP", p.state()["tasks"][2]["execution_mode"])  # rolled back
+        self.assertIn(".axiom/retrospectives/M1.json", p.git("ls-files"))  # only the commit of the guide adds it
         self.assertEqual(sources["implement-python"], (p.root / ".axiom/skills/implement-python/SKILL.src.md").read_text(encoding="utf-8"))
         p.run("validate")
 
@@ -248,88 +288,84 @@ class Guides(unittest.TestCase):
         p.run(*p.fill([*micro, "review", tid, "--reviewer", "reviewer-1", "--result", "APPROVED", "--type", kind, "--summary", "ok", "--head", "SHA", "--expect-revision", "N"]))
 
     def test_operating_guide_and_readme(self):
-        # sections 2 and 4: a new project, its backlog and one task
-        p = self.project("app", {"README.md": "app\n", "go.mod": "module example.com/app\n\ngo 1.22\n", "main.go": "package main\n\nfunc main() {}\n"})
-        for step in ("--plan", "--apply"):
-            p.run("init", step, "--integration-branch", "main", "--adapters", "claude")
-        for command in ("version", "validate", "doctor", "status", "ready", "handoff"):
-            p.run(command)
-        p.run("verify", "--approve")
+        # section 2: a new project
+        LOG.append("# app")
+        p = Project(self, self.tmp, self.bin, self.env)
+        p.do("mkdir app && cd app && git init -b main")
+        p.root = self.tmp / "app"
+        p.write("go.mod", "module example.com/app\n\ngo 1.22\n")
+        p.write("main.go", "package main\n\nfunc main() {}\n")
+        p.do("echo app > README.md && git add README.md && git commit -m init", "axiom init --plan --integration-branch main --adapters claude",
+             "axiom init --apply --integration-branch main --adapters claude", "axiom validate && axiom doctor",
+             'git add AGENTS.md CLAUDE.md .axiom docs tasks.json && git commit -m "adopt axiom"', "axiom validate", "axiom doctor", "axiom status", "axiom handoff",
+             "axiom init --plan", "axiom init --apply", "axiom init --apply && axiom validate", "axiom verify --approve")
         env = dict(p.env, PATH=str(ROOT / ".build" / "toolchain" / "go" / "bin") + os.pathsep + p.env["PATH"])
         p.env, plain = env, p.env
-        p.run("verify")
+        p.do("axiom verify")
         p.env = plain
-        self.backlog(p)
-        p.run("brief", "APP-001")
+
+        # section 4: its backlog and one task; before it, the other transitions
+        self.backlog(p, typed=False)
+        p.do("axiom ready", "axiom brief APP-001", "axiom brief <ID>")
         n = lambda *a, **k: p.run(*p.fill([*a, "--expect-revision", "N"]), **k)
         n("claim", "APP-001", "--owner", "agent")
         n("block", "APP-001", "--claim", "C", "--reason", "waiting", "--unblock", "answer")
         n("unblock", "APP-001", "--reason", "answered")
+        for form in ("<sha>", "SHA"):  # as in the guide, then as in the README
+            head, main = form, form.replace("<sha>", "<sha of main>")
+            p.do("git switch -c work/app-001", "axiom claim APP-001 --owner agent --branch work/app-001 --expect-revision N")
+            p.write("docs/evidence/APP-001.md", f"go test: exit 0 {form}\n")
+            p.commit("app-001")
+            p.do(f"axiom submit APP-001 --claim C --head {head} --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS --expect-revision N",
+                 f'axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary "..." --head {head} --expect-revision N')
+            p.commit("tracker")
+            p.do("git switch main && git merge --ff-only work/app-001", f"axiom done APP-001 --integrated {main} --expect-revision N",
+                 'git add tasks.json .axiom/journal.jsonl && git commit -m "tracker: APP-001 done"')
+            self.assertEqual("", p.git("status", "--porcelain", "tasks.json", ".axiom"))
+            p.git("branch", "-d", "work/app-001")
+            n("reopen", "APP-001", "--reason", "defect")
         n("claim", "APP-001", "--owner", "agent")
         n("release", "APP-001", "--claim", "C", "--reason", "later")
-        p.git("switch", "-qc", "work/app-001")
-        n("claim", "APP-001", "--owner", "agent", "--branch", "work/app-001")
-        p.write("docs/evidence/APP-001.md", "go test: exit 0\n")
-        p.commit("app-001")
-        n("submit", "APP-001", "--claim", "C", "--head", "SHA", "--evidence", "APP-001-AC01:docs/evidence/APP-001.md:PASS:unit-test")
-        n("review", "APP-001", "--reviewer", "reviewer-1", "--result", "APPROVED", "--summary", "ok", "--head", "SHA")
         p.commit("tracker")
-        p.git("switch", "-q", "main")
-        p.git("merge", "-q", "--ff-only", "work/app-001")
-        n("done", "APP-001", "--integrated", "SHA")
-        n("reopen", "APP-001", "--reason", "defect")
 
         # section 5: one Micro work, with a worktree, on its branch
-        p.commit("tracker")
-        p.git("switch", "-qc", "feature/PROJ-1")
-        p.run("--micro", "new")
+        p.do("git status --short", "git switch -c feature/PROJ-1", "axiom --micro new")
         self.micro(p)
-        for command in ("validate", "status"):
-            p.run("--micro", command)
-        n("--micro", "approve", "--by", "ada", "--summary", "plan ok", "--fingerprint", "F")
-        tree1 = self.tmp / "wt-mt-001"
-        p.git("worktree", "add", "-q", "-b", "micro/feature/PROJ-1/mt-001", str(tree1), "feature/PROJ-1")
-        n("--micro", "claim", "MT-001", "--owner", "agent-1", "--worktree", str(tree1), "--root", str(p.root))
+        p.do("axiom --micro validate", 'axiom --micro approve --by <you> --summary "plan ok" --fingerprint F --expect-revision N', "axiom --micro status")
+        p.do('axiom --micro approve --by you --summary "plan ok" --fingerprint F --expect-revision N',
+             "git worktree add -b micro/feature/PROJ-1/mt-001 ../wt-mt-001 feature/PROJ-1",
+             "axiom --micro claim MT-001 --owner agent-1 --worktree ../wt-mt-001 --root <main checkout> --expect-revision N")
+        n("--micro", "release", "MT-001", "--claim", "C", "--reason", "again")
+        p.do("axiom --micro claim MT-001 --owner agent-1 --worktree DIR --root PRIMARY --expect-revision N")
         n("--micro", "release", "MT-001", "--claim", "C", "--reason", "one agent is enough")
         for tid, kind in (("MT-001", "block"), ("MT-002", "deep")):
             self.cycle(p, tid, kind, micro=("--micro",))
             n("--micro", "done", tid, "--integrated", "SHA")
-        n("--micro", "new")
-        n("--micro", "new", "--cancel", "another request")
+        p.do("axiom --micro new --expect-revision N", 'axiom --micro new --cancel "reason" --expect-revision N')
 
-        # section 3: a project with its own files, Micro only, and a migration
+        # section 3: a project with its own files, Micro only, then Macro; and a migration
         q = self.project("own", {"README.md": "x\n", "AGENTS.md": "# our rules\n"})
-        for step in ("--plan", "--apply"):
-            q.run("init", step, "--micro", "--adapters", "claude")
-        q.run("doctor")
+        q.do("axiom init --plan --micro --adapters claude", "axiom init --apply --micro --adapters claude", "axiom init --apply --micro", "axiom doctor",
+             "axiom init --apply --integration-branch <branch>")
         self.assertEqual("# our rules\n", (q.root / "AGENTS.md").read_text())
-        q.run("init", "--apply", "--integration-branch", "main")
         (q.root / "tasks.json").unlink()
-        q.write("docs/SPEC.md", (ROOT / "internal/importer/testdata/SPEC.md").read_text(encoding="utf-8"))
-        for apply in ([], ["--apply"]):
-            q.run("import", "--format", "memento-v2", "--from", str(ROOT / "internal" / "importer" / "testdata" / "memento-v2.json"),
-                  "--integration-branch", "main", *apply)
+        data = ROOT / "internal" / "importer" / "testdata"
+        q.write("docs/SPEC.md", (data / "SPEC.md").read_text(encoding="utf-8"))
+        q.write("old/tasks.json", (data / "memento-v2.json").read_text(encoding="utf-8"))
+        q.do("axiom import --format memento-v2 --from /path/to/old/tasks.json --integration-branch main",
+             "axiom import --format memento-v2 --from /path/to/old/tasks.json --integration-branch main --apply")
 
-        ran = {}
-        for name, flags in RAN:
-            ran.setdefault(name, set()).update(flags)
-        missing = []
-        for path in (ROOT / "docs" / "OPERATING-GUIDE.md", ROOT / "README.md"):
-            lines = [l for b in blocks(path, "(?:sh|powershell)") for l in b.splitlines()] + re.findall(r"`(axiom [^`]+)`", path.read_text(encoding="utf-8"))
-            for line in lines:
-                for part in line.split("  #")[0].replace("[", "").replace("]", "").split("&&"):
-                    words = part.split()
-                    if words[:1] != ["axiom"] or len(words) < 2:
-                        continue
-                    names = [words[1:]]
-                    if "|" in words:  # `axiom status | ready | brief ID`
-                        names = [[w] for w in words[1:] if re.fullmatch("[a-z]+", w)]
-                    for argv in names:
-                        name, flags = shape([a for a in argv if a != "…" and a != "..."])
-                        if name not in ran or not flags <= ran[name]:
-                            missing.append((path.name, " ".join(argv), sorted(flags - ran.get(name, set()))))
+        # SKILLS-GUIDE, section 2: a repository without axiom init
+        r = self.project("bare", {"go.mod": "module example.com/bare\n\ngo 1.22\n"})
+        r.do("axiom skills compile --adapters claude --apply")
+        self.assertTrue((r.root / ".claude/skills/implement-go/SKILL.md").is_file())
+        r.do("axiom skills compile --apply")
+
+        guides = {"OPERATING-GUIDE.md": documented(ROOT / "docs" / "OPERATING-GUIDE.md"), "README.md": documented(ROOT / "README.md"),
+                  "SKILLS-GUIDE.md": [normal(l) for l in re.findall(r"`(axiom [^`\n]+)`", re.sub(r"^```.*?^```", "", SKILLS.read_text(encoding="utf-8"), flags=re.S | re.M))]}
         self.maxDiff = None
-        self.assertEqual([], missing)
+        done = DONE | {"cd /path/to/project", "sh install.sh --uninstall"}  # the second runs in tearDownClass, which fails if it does
+        self.assertEqual([], [(name, line) for name, lines in guides.items() for line in lines if line not in done])
 
     def test_upgrade_from_022_keeps_customizations(self):
         old = self.tmp / "old"

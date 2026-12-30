@@ -2,7 +2,7 @@
 
 A skill tells an agent *how* to do one kind of work: implement a task, review it, run a retrospective. Axiom decides *whether* it may: authorization, status, evidence, review level and gates stay in the tracker and in the core. A skill never replaces a check.
 
-Skills are built into the `axiom` binary. They need no network, no plugin and no particular agent. Full contracts and exit codes: [CLI-CONTRACTS.md](CLI-CONTRACTS.md), sections "Skills" and following. In the commands below `N` is the `revision` printed by `axiom status`, `F` a fingerprint printed by the command before, `C` the `claim_id` returned by `claim`, `SHA` a commit. Every command of this guide is run by `tests/test_guides.py`.
+Skills are built into the `axiom` binary. They need no network, no plugin and no particular agent. Full contracts and exit codes: [CLI-CONTRACTS.md](CLI-CONTRACTS.md), sections "Skills" and following. In the commands below `N` is the `revision` printed by `axiom status` (by `axiom --micro status` for the commands with `--micro`), `F` a fingerprint printed by the command before, `C` the `claim_id` returned by `claim`, `SHA` a commit. Every command of this guide is run by `tests/test_guides.py`.
 
 ## 1. What is included
 
@@ -34,7 +34,7 @@ axiom doctor
 git add .agents .claude .axiom/skills.manifest.json && git commit -m "compile axiom skills"
 ```
 
-The copy for Claude Code is written when the project uses the `claude` adapter (`axiom init --adapters claude`; without `.axiom/config.toml`, `axiom skills compile --adapters claude --apply`). Compiled files are generated: do not edit them. An edited one is kept, and its new version goes to `.axiom/proposals/`.
+The copy for Claude Code is written when the project uses the `claude` adapter (`axiom init --apply --integration-branch main --adapters claude`; without `.axiom/config.toml`, `axiom skills compile --adapters claude --apply`). Compiled files are generated: do not edit them. An edited one is kept, and its new version goes to `.axiom/proposals/`.
 
 ## 3. Customize and extend
 
@@ -201,7 +201,10 @@ axiom done APP-002 --integrated SHA --expect-revision N
 axiom skills resolve --task APP-002 --role retrospective --markdown
 axiom retrospective check --milestone M1
 axiom retrospective record --milestone M1 --by agent --expect-revision N
+git add tasks.json .axiom/journal.jsonl .axiom/retrospectives && git commit -m "retrospective of M1"
 ```
+
+Commit the journal and the retrospectives together with `tasks.json`: without them a clone has neither the plan nor the measures.
 
 Each proposal is a choice between options: `keep` the current rules, what is `proposed`, its alternatives.
 

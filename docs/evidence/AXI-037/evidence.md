@@ -18,10 +18,11 @@ race: packages without changes since the previous run come from the Go test cach
 
 ## AC01 — documented commands, new and existing projects
 
-- `tests/test_guides.py`, with the 0.3.0 distribution built, unpacked and installed as the guide says. `commands.txt` has every command with its exit code: 130 runs, 3 of them with the exit 5 the guide announces, the others 0.
-- `docs/SKILLS-GUIDE.md`: its 52 commands are read from the file and run in order on a Python project, with the outcomes the guide describes (specialization of the project, fallback, refusals, lock, adaptive run, vote of a team of 5, choices of a person, rollback, end of the run).
-- `docs/OPERATING-GUIDE.md` and `README.md`: every `axiom` command and flag shown is run by a scenario; the test fails when one is not. Checked with two seeded errors (an unknown flag in each guide): both found.
-- Error found and corrected: the documented `import --format memento-v2` was refused when the old state does not name its integration branch or the requirements file is not there.
+- `tests/test_guides.py`, with the 0.3.0 distribution built for the four targets, archived, unpacked and installed with the lines of the guide. `commands.txt` has every command with its exit code: @N@ runs, 3 of them with the exit 5 the guide announces, the others 0.
+- `docs/SKILLS-GUIDE.md`: its 52 commands are read from the file and run in order on a Python project, with the outcomes the guide describes (specialization of the project, fallback, refusals, lock, adaptive run, vote of a team of 5, choices of a person, rollback, end of the run); its `git add` lines are run too.
+- `docs/OPERATING-GUIDE.md`, `README.md` and the commands inside the text of all three: scenarios run the documented lines literally in a shell, placeholders filled in, and the test fails when a documented line is not, to the letter, one that was run with exit 0.
+- Mutations of the guides on copies: 12 (those that round 1 found unnoticed, plus others), all found by the test.
+- Errors found and corrected: `import --format memento-v2` was refused when the old state does not name its integration branch or the requirements file is missing; the inline `axiom init --adapters claude` lacked `--apply`; the guides did not commit the journal and the retrospectives.
 - Projects: new; existing with its own `AGENTS.md`; made by the released 0.2.2 (tag `v0.2.2`, built here), not customized and customized. Upgraded without changes to `tasks.json` or to customized files; an edited compiled skill is kept.
 - NOT_RUN: the PowerShell commands (no Windows), the download from the release page (0.3.0 is not published), `axiom verify` of the go profile of this repository (not approved).
 

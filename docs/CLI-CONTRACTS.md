@@ -32,12 +32,12 @@ Codes 1–6 are stable for automation; human text on stderr, JSON data on stdout
 - `schema_version`: incremented on a breaking change of the payload; consumers must ignore unknown fields.
 - `command`: name of the command that produced the output (e.g. `status`, `ready`, `brief`).
 - `revision`: revision of tasks.json at the time of the read/write (CAS base).
-- `data`: command-specific payload; shape documented per command in M1 (AXI-006).
+- `data`: command-specific payload, documented below.
 - Errors: empty stdout or an envelope with an `error` field? No — errors go to stderr as text + exit code; stdout stays JSON for success only. Do not promise parsing of human text.
 
-## tasks.json schema (bootstrap → Go)
+## tasks.json schema
 
-- `schema_version: 2` (Python bootstrap). Go M1 keeps the read format compatible; versioned migration separate from the live state (AXI-004).
+- `schema_version: 2`, the format of the Python bootstrap. The optional fields added by M7 are described below.
 - Task fields: `id, milestone, title, priority, dependencies[], specification, deliverable, acceptance_criteria[{id, description}], execution_mode, mode_rationale, review_block, status, attempt, evidence[{acceptance_id, artifact, result, head_sha, sha256?}]` (`sha256` only for uncommitted Micro evidence), `owner, claim_id, branch, worktree, base_sha, head_sha, integrated_sha, claimed_at, updated_at, review, blocker`.
 - `revision`: integer, incremented once per write; CAS via `--expect-revision`.
 - Invariants (validate): see `docs/COMPATIBILITY-MATRIX.md` §"Domain invariants".
@@ -46,7 +46,7 @@ Codes 1–6 are stable for automation; human text on stderr, JSON data on stdout
 
 - Go 1.27.4 (stable, verified on 2026-11-29 from go.dev; sha256 linux/amd64: `7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840`).
 - Local toolchain in `.build/toolchain/` (gitignored); no global install. `GOTOOLCHAIN=local` to avoid implicit downloads.
-- `go.mod`: `module axiom`, `go 1.27.4`, zero external dependencies in the M0 bootstrap (stdlib only). Minimal, versioned dependencies locked in M1 (Cobra for the CLI; TUI after the MVP).
+- `go.mod`: `module axiom`, `go 1.27.4`, no external dependencies (stdlib only).
 - Reproducible build: `go build ./...` + `go vet ./...` with `GOFLAGS=-mod=readonly GOTOOLCHAIN=local`; no network at build time if the module is stdlib-only.
 
 ## License

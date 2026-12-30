@@ -22,7 +22,7 @@ The goal: **make the development process persistent, explicit and independent of
 - **A single native CLI (`axiom`)** for Linux and Windows. At runtime it needs only Git: no Python, no Go, no network.
 - **Project initialization and adoption.** New and existing Git repositories get a consistent structure. Initialization is non-destructive, with a plan you can preview, backups and rollback.
 - **Macro mode.** A versioned backlog (`tasks.json`) with milestones, dependencies, acceptance criteria, review blocks and milestone gates.
-- **Micro mode.** One request, such as an issue or a user ask, runs as an approved plan of microtasks in `.axiom/`, on the branch you are on when it starts. It respects your Git workflow: no integration branch, no merges into other branches, no push. Several agents can work on it concurrently. A project can adopt Axiom for Micro only (`axiom init --micro`).
+- **Micro mode.** One request, such as an issue or a user ask, runs as an approved plan of microtasks in `.axiom/`, on the branch you are on when it starts. It respects your Git workflow: no integration branch, no merges into other branches, no push. Several agents can work on it concurrently. A project can adopt Axiom for Micro only (`axiom init --apply --micro`).
 - **Safe concurrent writes.**
   - Every tracker write runs under an exclusive lock with compare-and-swap (`--expect-revision`).
   - Each claim has its own fencing token (`--claim`).
@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File .\axiom-0.3.0\install.ps1 -AddToPath
 axiom version                      # in a new terminal
 ```
 
-The installers check each binary against `SHA256SUMS` and try it before replacing anything. They never overwrite a file that isn't Axiom. To uninstall, run `install.sh --uninstall` or `install.ps1 -Uninstall`.
+The installers check each binary against `SHA256SUMS` and try it before replacing anything. They never overwrite a file that isn't Axiom. To uninstall, run `sh install.sh --uninstall` or `install.ps1 -Uninstall`.
 
 ### Build from source
 
@@ -145,7 +145,7 @@ axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary "..." --h
 axiom done   APP-001 --integrated SHA --expect-revision N
 ```
 
-Every write needs `--expect-revision N`; `submit`, `block` and `release` also need `--claim`.
+Every write needs `--expect-revision N`; `submit`, `block` and `release` also need `--claim`. Commit `.axiom/journal.jsonl` together with `tasks.json`.
 
 Exit codes:
 

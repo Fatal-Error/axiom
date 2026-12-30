@@ -152,8 +152,9 @@ axiom submit APP-001 --claim C --head <sha> --evidence APP-001-AC01:docs/evidenc
 axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary "..." --head <sha> --expect-revision N   # reviewer ≠ owner; gate: --type deep
 git switch main && git merge --ff-only work/app-001
 axiom done APP-001 --integrated <sha of main> --expect-revision N
-git add tasks.json && git commit -m "tracker: APP-001 done"
+git add tasks.json .axiom/journal.jsonl && git commit -m "tracker: APP-001 done"
 ```
+Commit `.axiom/journal.jsonl` whenever you commit `tasks.json`, and `.axiom/retrospectives/` after a gate: the retrospectives are made from them.
 
 Other commands:
 - `block` / `unblock`, `release`, `reopen`;
@@ -224,7 +225,7 @@ There is no automatic update command (M5 not implemented). Updating is done by h
 
    From 0.2.1 to 0.2.2 the managed instructions change (Micro branch rules): unmodified files are updated with a backup, customized ones get a proposal. A Micro work started with 0.2.1 keeps the branch it recorded then (the Macro integration branch or `main`) and closes there; to run it on another branch, cancel it (`axiom --micro new --cancel "reason" --expect-revision N` on that branch) and plan again.
 
-   From 0.2.2 to 0.3.0 the managed instructions mention skills, retrospectives and runs. Nothing else changes until you ask for it: a project without a skill lock, `retrospective` in `execution_policy`, runs or `evidence_type` works as before and can still be read by 0.2.2. See [SKILLS-GUIDE.md](SKILLS-GUIDE.md) to turn them on.
+   From 0.2.2 to 0.3.0 the managed instructions mention skills, retrospectives and runs. The first write to the backlog creates `.axiom/journal.jsonl`, to be committed with `tasks.json`. Nothing else changes until you ask for it: a project without a skill lock, `retrospective` in `execution_policy`, runs or `evidence_type` works as before and can still be read by 0.2.2. See [SKILLS-GUIDE.md](SKILLS-GUIDE.md) to turn them on.
 3. **Lite projects.** See §3.
 4. **`verify` approvals.** If a profile's commands change, the approval lapses: rerun `axiom verify --approve`.
 

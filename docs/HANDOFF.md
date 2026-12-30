@@ -1,6 +1,6 @@
 # Handoff — Axiom
 
-Current status: `python3 scripts/tasks.py status` (authoritative). Sections follow chronological order: the most recent is at the bottom.
+Current status: `axiom status` (authoritative; how to build it: docs/DEVELOPMENT-PROTOCOL.md, Self-hosting). Sections follow chronological order: the most recent is at the bottom.
 
 ## Status as of 2026-11-29 (historical, superseded by the tracker)
 
