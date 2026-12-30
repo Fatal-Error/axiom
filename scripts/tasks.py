@@ -218,11 +218,14 @@ def locked(root, micro=False):
 
 
 def governed(d):
-    """Fields only the Go CLI enforces (skill lock, typed evidence, findings): this tool must not write around them.
+    """Fields only the Go CLI enforces (skill lock, typed evidence, findings, due retrospectives): this tool must not write around them.
     It runs before validation, also on hand-written drafts: a missing or null key is not an error here."""
     def rows(x, key):
         return [r for r in x.get(key) or [] if isinstance(r, dict)]
-    found = ["execution_policy.skills"] if "skills" in (d["execution_policy"] or {}) else []
+    policy = d["execution_policy"] or {}
+    found = ["execution_policy.skills"] if "skills" in policy else []
+    if (policy.get("retrospective") or {}).get("due"):
+        found.append("execution_policy.retrospective.due")
     for t in rows(d, "tasks"):
         found += [f"{ac.get('id')}.evidence_type" for ac in rows(t, "acceptance_criteria") if "evidence_type" in ac]
         for x in [t, *rows(t, "previous_attempts")]:
@@ -638,6 +641,8 @@ def do_done(b, args):
             if stale:
                 fail(f"{tid}: validated head {t['head_sha'][:12]} does not contain {stale}; resubmit the gate")
         if t["id"] in b.policy["gates"].values():
+            if "retrospective" in b.policy and not b.micro:
+                fail(f"{tid}: closing this gate starts a retrospective: close it with `axiom done`, not with tasks.py")
             busy = [o["id"] for o in b.data["tasks"]
                     if o["milestone"] == t["milestone"] and o["id"] != tid and o["status"] != "DONE"]
             if busy:

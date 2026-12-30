@@ -71,8 +71,9 @@ func Ready(t *Tracker) []ReadyItem {
 	}
 	out := []ReadyItem{}
 	byID := t.TaskByID()
+	held := HeldByRetrospective(t)
 	for _, task := range t.Tasks {
-		if task.Status != "TODO" || !authorized[task.Milestone] {
+		if task.Status != "TODO" || !authorized[task.Milestone] || held[task.Milestone] != "" {
 			continue
 		}
 		waiting := []*Task{}
@@ -151,6 +152,7 @@ type StatusData struct {
 	Active     []ActiveTask        `json:"active"`
 	Ready      []ReadyItem         `json:"ready"`
 	Micro      *MicroSummary       `json:"micro,omitempty"`
+	RetroDue   []string            `json:"retrospectives_due,omitempty"` // closed milestones to run the milestone-retrospective skill on, now
 }
 
 // MicroSummary: state of the Micro work (in Micro status, or as a hint in Macro status).
@@ -215,7 +217,29 @@ func Status(t *Tracker) StatusData {
 	if len(ready) > 5 {
 		ready = ready[:5]
 	}
-	return StatusData{Revision: t.Revision, Counts: counts, Milestones: milestones, Active: active, Ready: ready}
+	return StatusData{Revision: t.Revision, Counts: counts, Milestones: milestones, Active: active, Ready: ready, RetroDue: RetrospectivesDue(t)}
+}
+
+// RetrospectivesDue lists the closed milestones whose retrospective is not recorded.
+func RetrospectivesDue(t *Tracker) []string {
+	if r := t.ExecutionPolicy.Retrospective; r != nil {
+		return r.Due
+	}
+	return nil
+}
+
+// HeldByRetrospective maps each milestone after one with a due retrospective to
+// that one: its tasks cannot be claimed before the retrospective is recorded.
+func HeldByRetrospective(t *Tracker) map[string]string {
+	held, due := map[string]string{}, ""
+	for _, m := range t.Milestones {
+		if due != "" {
+			held[m.ID] = due
+		} else if containsString(RetrospectivesDue(t), m.ID) {
+			due = m.ID
+		}
+	}
+	return held
 }
 
 // SpecSection extracts the spec section for a task anchor from the requirements source.

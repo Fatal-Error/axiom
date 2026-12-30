@@ -78,7 +78,7 @@ func run(argv []string) int {
 	}
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom [--micro] <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify doctor handoff skills measure claim submit review done block unblock release reopen; with --micro also new approve")
+		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify doctor handoff skills measure retrospective claim submit review done block unblock release reopen; with --micro also new approve")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -112,6 +112,8 @@ func run(argv []string) int {
 		return cmdSkills(rest)
 	case "measure":
 		return cmdMeasure(rest)
+	case "retrospective":
+		return cmdRetrospective(rest)
 	case "doctor":
 		return cmdDoctor(rest)
 	case "handoff":
@@ -238,7 +240,11 @@ func cmdReady(argv []string) int {
 	if code != 0 {
 		return code
 	}
-	printJSON(envelope{SchemaVersion: 1, Command: "ready", Revision: t.Revision, Data: map[string]interface{}{"items": domain.Ready(t)}})
+	data := map[string]interface{}{"items": domain.Ready(t)}
+	if due := domain.RetrospectivesDue(t); len(due) > 0 {
+		data["retrospectives_due"] = due // before anything else
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "ready", Revision: t.Revision, Data: data})
 	return exitOK
 }
 
@@ -615,7 +621,13 @@ func cmdDone(argv []string) int {
 	if err != nil {
 		return mapTransitionError(err)
 	}
-	printWrite("done", t, positional, nil)
+	var extra map[string]interface{}
+	if !microMode {
+		if started := startRetrospectives(*root, t, positional); len(started) > 0 {
+			extra = map[string]interface{}{"retrospectives": started}
+		}
+	}
+	printWrite("done", t, positional, extra)
 	return exitOK
 }
 

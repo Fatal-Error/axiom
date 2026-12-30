@@ -258,7 +258,8 @@ class TasksTool(unittest.TestCase):
         def typed(d): d["tasks"][0]["evidence"] = [{"type": "browser"}]
         def findings(d): d["tasks"][0]["review"] = {"findings": []}
         def past(d): d["tasks"][0]["previous_attempts"] = [{"evidence": [], "review": {"findings": []}}]
-        for change in (policy, criterion, recorded, typed, findings, past):
+        def due(d): d["execution_policy"]["retrospective"] = {"due": ["M1"]}
+        for change in (policy, criterion, recorded, typed, findings, past, due):
             data = json.loads(original)
             change(data)
             path.write_text(json.dumps(data), encoding="utf-8")
@@ -267,6 +268,22 @@ class TasksTool(unittest.TestCase):
             self.assertIn("only the `axiom` CLI enforces", out, change.__name__)
             self.assertEqual(path.read_bytes(), before)
         path.write_text(original, encoding="utf-8")
+
+    def test_gate_that_starts_a_retrospective_is_closed_by_the_go_cli(self):
+        """AXI-034: enabled, the other writes still work; only closing the gate is refused."""
+        path = self.root / "tasks.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        first = next(t for t in data["tasks"] if t["status"] == "TODO" and not t["dependencies"])
+        first.update(execution_mode="DEEP", review_block="GATE-ALONE")
+        data["execution_policy"].update(gates={first["milestone"]: first["id"]}, retrospective={})
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.w("claim", first["id"], "--owner", "x")
+        d = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(d["execution_policy"]["retrospective"], {})
+        t = next(t for t in d["tasks"] if t["id"] == first["id"])
+        t.update(status="REVIEW", head_sha=t["base_sha"], evidence=[{"acceptance_id": ac["id"], "artifact": "a", "result": "PASS", "head_sha": t["base_sha"]} for ac in t["acceptance_criteria"]])
+        path.write_text(json.dumps(d), encoding="utf-8")
+        self.assertIn("close it with `axiom done`", self.w("done", t["id"], ok=False))
 
 
 def autonomy(protocol):

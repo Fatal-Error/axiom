@@ -119,6 +119,11 @@ func (h *Handoff) Markdown() string {
 	for _, c := range h.Claims {
 		items = append(items, fmt.Sprintf("%s %s owner=%s branch=%s claim=%s", c.ID, c.Status, c.Owner, c.Branch, c.ClaimID))
 	}
+	due := []string{}
+	for _, m := range h.Status.RetroDue {
+		due = append(due, m+": run the milestone-retrospective skill, then `axiom retrospective record` (later milestones wait for it)")
+	}
+	section("Retrospective due", due)
 	section("In progress", items)
 	items = []string{}
 	for _, x := range h.Blocked {

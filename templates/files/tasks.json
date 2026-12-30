@@ -21,6 +21,7 @@
     "provisional_start": "same review block only",
     "max_open_blocks": 1,
     "gates": {},
+    "retrospective": {},
     "integration_branch": {{integration_branch_json}}
   },
   "milestones": [],

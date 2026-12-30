@@ -447,6 +447,10 @@ func Done(root string, ids []string, integrated, summary string, expectRevision 
 			task.Status = "DONE"
 			task.IntegratedSHA = &sha
 			task.UpdatedAt = &stamp
+			if r := t.ExecutionPolicy.Retrospective; r != nil && !micro && t.ExecutionPolicy.Gates[task.Milestone] == id {
+				clearRetrospective(t, task.Milestone)
+				r.Due = append(r.Due, task.Milestone)
+			}
 		}
 		return nil
 	})

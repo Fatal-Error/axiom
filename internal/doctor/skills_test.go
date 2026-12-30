@@ -33,7 +33,7 @@ func TestSkillsDrift(t *testing.T) {
 		return worst
 	}
 	source := skills.SourceDir + "/x/" + skills.SourceFile
-	text := "---\n{\"id\":\"x\",\"version\":\"1.0.0\",\"description\":\"d\",\"role\":\"retrospective\",\"outputs\":[{\"contract\":\"ProcessImprovementPlan\",\"fields\":[\"milestone\",\"metrics\",\"bottlenecks\",\"changes\",\"acceptance\",\"rollback\"]}]}\n---\n## default: A {#a}\n"
+	text := "---\n{\"id\":\"x\",\"version\":\"1.0.0\",\"description\":\"d\",\"extends\":\"milestone-retrospective\"}\n---\n## default: A {#a}\n"
 	put(source, text+"one\n")
 	if got := level(); got != "" {
 		t.Fatalf("a project that never compiled skills must not be reported: %s", got)

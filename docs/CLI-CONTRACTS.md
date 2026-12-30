@@ -311,12 +311,13 @@ Without `--apply` it is a plan and writes nothing. Every usable skill (bases exc
 
 `.axiom/skills.manifest.json` (to be versioned) holds `schema_version`, `adapters`, `skills` and `files[{path, skill, sha256}]`; it has no timestamps, so equal sources give equal bytes. It is validated as input: only paths this command generates are accepted. A checkout with CRLF is not treated as an edit. `axiom doctor` adds the checks `skills` and `skills.file` when the manifest exists.
 
-### `axiom [--micro] skills resolve --task ID --role implement|review` (AXI-031)
+### `axiom [--micro] skills resolve --task ID --role implement|review|retrospective` (AXI-031)
 
 Options: `--root DIR`, `--stack S`, `--require-specialization`, `--capability NAME` (repeatable), `--markdown`. It writes nothing and does not need `axiom init`; in Micro it reads the Micro work. The directory is `--root` or the current one, as for every tracker command.
 
 - **Stack:** `--stack`, otherwise the only code stack of `.axiom/config.toml`, otherwise the only detected one. `compose` and `generic` are not code stacks. With none or several, no stack is assumed.
 - **Choice:** the skill specialized in that stack, otherwise the generic one with `fallback: true` and the `reason`. A project skill wins over the built-in one; two project skills for the same role and stack are ambiguous and refused.
+- **Retrospective:** Macro only, and `--task` is the gate of the milestone.
 - **Review level:** always `execution_mode` of the task. A skill that does not support it is refused; the level is never changed.
 - **Capabilities:** each one must be a program on PATH with that name or be declared with `--capability`. Browser evidence also needs the capability `browser`. A declaration is not verified by Axiom. Capabilities and review levels of the required skills count too.
 
@@ -360,3 +361,40 @@ Every Macro write by the Go CLI appends one line to `.axiom/journal.jsonl` befor
 `axiom measure start|end ID... --phase implementation|verification|review [--tokens N] [--root DIR]` appends `{v: 1, kind: "measure", at, revision, tasks, phase, mark, tokens}`. It changes neither tasks nor revision, so it takes no `--expect-revision`. An end needs an open start for the same tasks and phase (otherwise exit 3); a new start abandons an open one. Tokens are declared by the agent, on `end` only, for all the listed tasks together. `data` is the recorded event. Exit: 0; 2 invalid arguments or unknown task; 3 no open start, or lock held.
 
 **Reading the history.** `internal/process` merges journal, committed versions of `tasks.json` and the current file. Each step has its `source` (`journal` or `git`) and `exact: false` when earlier revisions were not observed. Revisions that neither source shows are listed as `unobserved`, unreadable journal lines as `malformed`, measures without one end as `unmatched`.
+
+### `axiom retrospective plan|check|record` (AXI-034)
+
+**Enabling.** `"retrospective": {}` in `execution_policy` of `tasks.json`: present in projects created by `axiom init`; existing projects add it in an explicit commit. Macro only. Without it nothing below happens by itself, but `plan` and `check` still work. Axiom 0.2.2 cannot read a tracker with this field. The Lite tracker does not close gates of such a tracker, and writes nothing while a retrospective is due.
+
+**Automatic start.** When `done` closes a gate, the same write adds the milestone to `execution_policy.retrospective.due`; then the draft is written and `done` returns `retrospectives[{milestone, plan, next, error?}]`. If the draft fails, `error` says why, the exit code stays 0, the closure stands and the retrospective stays due. While it is due:
+
+- `status` and `ready` have `retrospectives_due` and `handoff` a section for it;
+- `ready` omits the tasks of the milestones that follow in the `milestones` list, and `claim` refuses them (exit 5).
+
+Reopening a gate removes its milestone from `due` and `recorded`.
+
+- `plan --milestone M [--replace]` writes `.axiom/retrospectives/M.json` (to be versioned), or `M.interim.json` while the gate is not DONE. A plan somebody worked on is replaced only with `--replace` (otherwise exit 2). `data`: `path`, `plan`.
+- `check --milestone M [--interim]` computes the measured part again as of `as_of` and verifies the rest. `data`: `path`, `valid`, `errors`. Exit 0, or 5 when it is not acceptable: `retrospective.altered`, `retrospective.missing_data` (a cause based on a missing metric), `retrospective.unknown_metric`, `retrospective.incomplete`. It needs the same history: a shallow clone, or revisions that were never committed, give a difference.
+- `record --milestone M --by NAME --expect-revision N` repeats the check and moves the milestone to `recorded[{milestone, plan, sha256, by, at}]`. Exit 3 if the gate is not DONE or retrospectives are not enabled, 5 if the check fails. It applies no proposal.
+
+Other exit codes: 1 unreadable tracker or write error, 2 invalid arguments, unknown milestone or unreadable plan.
+
+**`ProcessImprovementPlan`, computed part:** `version`, `milestone`, `interim`, `as_of{revision, at}`, `coverage{revisions, observed, unobserved, malformed, unmatched_measures, notes}`, `configuration{milestone, review_policy, max_open_blocks, levels}`, `metrics`, `comparison{baseline, faster, slower, quality_worse, not_comparable}` with the milestone closed before (null if none), `required_changes`.
+
+**Written by the agent:** `summary`, `bottlenecks[{id, metrics, evidence, cause}]` (the draft proposes candidates without a cause), `changes[{id, bottlenecks, current, proposed, rationale, risks, benefit, quality_impact}]`, `acceptance[{metric, op, value}]`, `rollback`. Acceptance and rollback are mandatory when there are changes.
+
+**Metrics:** `{id, unit, value, by, sample, expected, source, reason}`. `value` is null, with a `reason`, when nothing was observed, and also when a partial count found none; a partial count above zero is a lower bound. Times are means over DONE tasks whose changes were all observed, with the mean per level in `by`.
+
+| Id | Meaning |
+|---|---|
+| `time.implementation`, `time.verification`, `time.review` | phases declared with `axiom measure`; a phase of several tasks is shared evenly |
+| `time.in_progress`, `time.in_review`, `time.blocked`, `time.integration` | elapsed time in the state, pauses included; integration is from the verdict to DONE |
+| `time.start_delay` | from the closure of the last dependency, or the first claim of the milestone if later, to the first claim |
+| `time.elapsed` | from the first claim of the milestone to the closure of the gate |
+| `tasks.delayed_by_dependencies`, `tasks.blocked`, `tasks.reopened` | counts |
+| `rounds.correction` | reviews that requested changes; one review of several tasks counts once |
+| `findings.blocking`, `findings.gate_only` | blocking findings, all and at the gate, by severity, category and phase |
+| `checks.missing` | mandatory checks not executed on DONE tasks: a PASS per criterion and the review of the mode |
+| `levels.tasks`, `tokens.total` | tasks per level; declared tokens, with the total per level |
+
+**Restoring the previous policy.** If a time improved and `tasks.reopened`, `checks.missing` or `findings.gate_only` increased, `required_changes` proposes the configuration of the previous milestone (`RESTORE-PREVIOUS-POLICY`). Removing it is an alteration.

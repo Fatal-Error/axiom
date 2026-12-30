@@ -1,0 +1,129 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+
+	"axiom/internal/domain"
+)
+
+// closableProject is a project made by `axiom init` with two milestones of one gate each.
+func closableProject(t *testing.T) (*microRepo, func(want int, args ...string) string) {
+	t.Helper()
+	r := newMicroRepo(t)
+	var tr domain.Tracker
+	raw, _ := os.ReadFile(r.path("tasks.json"))
+	if err := json.Unmarshal(raw, &tr); err != nil || tr.ExecutionPolicy.Retrospective == nil {
+		t.Fatal("a new project must have retrospectives enabled", err)
+	}
+	spec, _ := os.ReadFile(r.path(tr.RequirementsSource))
+	text := string(spec) + "\n<a id=\"prj-001\"></a>\nx\n\n<a id=\"prj-002\"></a>\ny\n"
+	mustWrite(t, r.path(tr.RequirementsSource), []byte(text))
+	task := func(id, m string, deps ...string) map[string]interface{} {
+		return map[string]interface{}{"id": id, "milestone": m, "title": id, "priority": "P1", "dependencies": append([]string{}, deps...),
+			"specification": tr.RequirementsSource + "#" + strings.ToLower(id), "deliverable": "d", "execution_mode": "DEEP", "mode_rationale": "r",
+			"review_block": "G" + m, "acceptance_criteria": []map[string]string{{"id": id + "-AC01", "description": "x"}}}
+	}
+	plan, _ := json.Marshal(map[string]interface{}{"format": "axiom-plan", "version": 1, "requirements_sha256": fmt.Sprintf("%x", sha256.Sum256([]byte(text))),
+		"milestones": []map[string]string{{"id": "M1", "gate": "PRJ-001"}, {"id": "M2", "gate": "PRJ-002"}}, "tasks": []interface{}{task("PRJ-001", "M1"), task("PRJ-002", "M2")}})
+	mustWrite(t, r.path("plan.json"), plan)
+	run := func(want int, args ...string) string {
+		t.Helper()
+		full := append([]string{}, args...)
+		full = append(full, "--root", r.root)
+		switch args[0] {
+		case "import", "claim", "submit", "review", "done", "retrospective":
+			if args[0] != "retrospective" || args[1] == "record" {
+				now, _ := domain.Load(r.path("tasks.json"))
+				full = append(full, "--expect-revision", fmt.Sprint(now.Revision))
+			}
+		}
+		code, out := cli(t, full...)
+		if code != want {
+			t.Fatalf("%v: exit %d, want %d: %s", args, code, want, out)
+		}
+		return string(out)
+	}
+	run(0, "import", "--format", "plan", "--from", r.path("plan.json"), "--apply")
+	raw, _ = os.ReadFile(r.path("tasks.json"))
+	mustWrite(t, r.path("tasks.json"), []byte(strings.Replace(string(raw), `"authorized_milestones": []`, `"authorized_milestones": ["M1", "M2"]`, 1)))
+	r.git("add", "-A")
+	r.git("commit", "-qm", "plan")
+	run(0, "claim", "PRJ-001", "--owner", "dev")
+	mustWrite(t, r.path("ev.md"), []byte("ok\n"))
+	r.git("add", "ev.md")
+	r.git("commit", "-qm", "work")
+	now, _ := domain.Load(r.path("tasks.json"))
+	run(0, "submit", "PRJ-001", "--claim", *now.Tasks[0].ClaimID, "--evidence", "PRJ-001-AC01:ev.md:PASS")
+	run(0, "review", "PRJ-001", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
+	return r, run
+}
+
+// AXI-034-AC04 from the command line, in a project just created.
+func TestRetrospectiveStartsWhenAGateCloses(t *testing.T) {
+	r, run := closableProject(t)
+	if out := run(0, "ready"); strings.Contains(out, "retrospectives_due") {
+		t.Fatal(out)
+	}
+	out := run(0, "done", "PRJ-001")
+	if !strings.Contains(out, `"plan": ".axiom/retrospectives/M1.json"`) || strings.Contains(out, `"error"`) {
+		t.Fatal(out)
+	}
+	raw, err := os.ReadFile(r.path(".axiom/retrospectives/M1.json"))
+	if err != nil || !strings.Contains(string(raw), `"interim": false`) {
+		t.Fatal(err, string(raw))
+	}
+	for _, cmd := range [][]string{{"status"}, {"ready"}, {"handoff"}} {
+		if out := run(0, cmd...); !strings.Contains(out, `"retrospectives_due": [`) || strings.Contains(out, `"kind": "ready"`) {
+			t.Errorf("%v: %s", cmd, out)
+		}
+	}
+	if out := run(0, "handoff", "--markdown"); !strings.Contains(out, "## Retrospective due\n\n- M1:") {
+		t.Error(out)
+	}
+	run(exitReviewGate, "claim", "PRJ-002", "--owner", "dev")
+	if out := run(0, "skills", "resolve", "--task", "PRJ-001", "--role", "retrospective", "--markdown"); !strings.HasPrefix(out, "---\nname: milestone-retrospective\n") {
+		t.Error(out)
+	}
+	if out := run(exitReviewGate, "retrospective", "check", "--milestone", "M1"); !strings.Contains(out, "retrospective.incomplete") {
+		t.Error(out)
+	}
+	run(exitReviewGate, "retrospective", "record", "--milestone", "M1", "--by", "dev")
+	var p map[string]interface{}
+	_ = json.Unmarshal(raw, &p)
+	p["summary"], p["bottlenecks"] = "one task, nothing to change", []string{}
+	raw, _ = json.Marshal(p)
+	mustWrite(t, r.path(".axiom/retrospectives/M1.json"), raw)
+	run(0, "retrospective", "check", "--milestone", "M1")
+	if out := run(0, "retrospective", "record", "--milestone", "M1", "--by", "dev"); !strings.Contains(out, `"retrospectives_due": []`) {
+		t.Error(out)
+	}
+	run(0, "claim", "PRJ-002", "--owner", "dev")
+	for _, bad := range [][]string{{"retrospective"}, {"retrospective", "plan"}, {"retrospective", "approve", "--milestone", "M1"}, {"retrospective", "check", "--milestone", "M9"}, {"skills", "resolve", "--role", "retrospective", "--task", "PRJ-009"}} {
+		if code, _ := cli(t, append(bad, "--root", r.root)...); code != exitBadInput {
+			t.Errorf("%v: exit %d", bad, code)
+		}
+	}
+}
+
+// A draft that cannot be written never undoes the closure.
+func TestFailedDraftKeepsTheClosure(t *testing.T) {
+	r, run := closableProject(t)
+	mustWrite(t, r.path(".axiom/retrospectives"), []byte("not a directory\n"))
+	if out := run(0, "done", "PRJ-001"); !strings.Contains(out, `"error"`) || !strings.Contains(out, `"status": "DONE"`) {
+		t.Fatal(out)
+	}
+	if out := run(0, "status"); !strings.Contains(out, `"retrospectives_due": [`) {
+		t.Fatal(out)
+	}
+	run(0, "validate")
+	run(exitReviewGate, "claim", "PRJ-002", "--owner", "dev")
+	if err := os.Remove(r.path(".axiom/retrospectives")); err != nil {
+		t.Fatal(err)
+	}
+	run(0, "retrospective", "plan", "--milestone", "M1")
+}

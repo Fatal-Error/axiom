@@ -242,6 +242,7 @@ func validate(t *Tracker, root string, micro bool) Errors {
 	}
 
 	validateGovernance(t, micro, err)
+	validateRetrospectives(t, err)
 
 	// Gate tasks: DEEP and alone in their review block (sorted for determinism).
 	gateMilestones := []string{}
@@ -455,3 +456,32 @@ func Uncovered(task *Task, results ...string) []string { return covered(task, re
 
 // Number is the numeric part of a task ID (backlog numbering follows dependency order).
 func Number(taskID string) int { return number(taskID) }
+
+func validateRetrospectives(t *Tracker, err func(code, msg string)) {
+	r := t.ExecutionPolicy.Retrospective
+	if r == nil {
+		return
+	}
+	known, seen := map[string]bool{}, map[string]bool{}
+	for _, m := range t.Milestones {
+		known[m.ID] = true
+	}
+	check := func(m string) {
+		if !known[m] || seen[m] {
+			err("retrospective.invalid", fmt.Sprintf("retrospective of milestone %q: unknown milestone or listed twice", m))
+		}
+		seen[m] = true
+	}
+	for _, m := range r.Due {
+		check(m)
+		if gate := t.TaskByID()[t.ExecutionPolicy.Gates[m]]; gate == nil || gate.Status != "DONE" {
+			err("retrospective.invalid", fmt.Sprintf("retrospective of milestone %s is due, but its gate is not DONE", m))
+		}
+	}
+	for _, x := range r.Recorded {
+		check(x.Milestone)
+		if x.Plan == "" || len(x.SHA256) != 64 || x.By == "" || x.At == "" {
+			err("retrospective.invalid", fmt.Sprintf("retrospective of milestone %s: incomplete record", x.Milestone))
+		}
+	}
+}

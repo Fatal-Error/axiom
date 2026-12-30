@@ -98,6 +98,23 @@ type ExecutionPolicy struct {
 	Gates                    map[string]string `json:"gates"`
 	IntegrationBranch        string            `json:"integration_branch"`
 	Skills                   *SkillLock        `json:"skills,omitempty"`
+	Retrospective            *Retrospectives   `json:"retrospective,omitempty"` // nil: not enabled
+}
+
+// Retrospectives tracks the retrospective of each milestone. Closing a gate adds
+// the milestone to Due; recording its plan moves it to Recorded.
+type Retrospectives struct {
+	Due      []string      `json:"due,omitempty"`
+	Recorded []RetroRecord `json:"recorded,omitempty"`
+}
+
+// RetroRecord binds a milestone to the exact plan that was checked.
+type RetroRecord struct {
+	Milestone string `json:"milestone"`
+	Plan      string `json:"plan"`
+	SHA256    string `json:"sha256"`
+	By        string `json:"by"`
+	At        string `json:"at"`
 }
 
 type Tracker struct {

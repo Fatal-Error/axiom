@@ -160,6 +160,9 @@ func claimAt(root, taskID, owner, branch, worktree, head string, capabilities []
 		if task.Status != "TODO" {
 			return fmt.Errorf("%s is %s, expected TODO", taskID, task.Status)
 		}
+		if due := domain.HeldByRetrospective(t)[task.Milestone]; due != "" {
+			return failf(KindGate, "%s: the retrospective of milestone %s is due: run the milestone-retrospective skill and `axiom retrospective record` it first", taskID, due)
+		}
 		if !isReady(t, taskID) {
 			return fmt.Errorf("%s is not ready (status %s; see `axiom ready`)", taskID, task.Status)
 		}
@@ -301,6 +304,9 @@ func Reopen(root, taskID, reason string, expectRevision *int, in ...store.Scope)
 			return fmt.Errorf("%s: block, release or reopen dependents first: %s", taskID, strings.Join(deps, ", "))
 		}
 		resetTask(task, reason)
+		if t.ExecutionPolicy.Gates[task.Milestone] == taskID {
+			clearRetrospective(t, task.Milestone)
+		}
 		return nil
 	})
 }

@@ -60,6 +60,15 @@ type History struct {
 	Unmatched  []store.Event `json:"unmatched"` // a start without end, or an end without start
 	Malformed  []int         `json:"malformed"` // journal lines that cannot be read
 	Notes      []string      `json:"notes"`
+
+	now   *snapshot
+	snaps map[int]*snapshot
+}
+
+// Point is a moment of the history; the zero value is now.
+type Point struct {
+	Revision int    `json:"revision"`
+	At       string `json:"at"`
 }
 
 // snapshot is one version of tasks.json, decoded leniently: old versions have
@@ -67,10 +76,19 @@ type History struct {
 type snapshot struct {
 	Revision int            `json:"revision"`
 	Tasks    []*domain.Task `json:"tasks"`
+	Policy   struct {
+		ReviewPolicy  map[string]string `json:"review_policy"`
+		MaxOpenBlocks int               `json:"max_open_blocks"`
+		Gates         map[string]string `json:"gates"`
+	} `json:"execution_policy"`
 }
 
 // Read builds the history of the backlog in root.
-func Read(root string) (*History, error) {
+func Read(root string) (*History, error) { return ReadAt(root, Point{}) }
+
+// ReadAt builds the history as it was at a point, so that what was computed then
+// can be computed again.
+func ReadAt(root string, at Point) (*History, error) {
 	raw, err := os.ReadFile(filepath.Join(root, "tasks.json"))
 	if err != nil {
 		return nil, err
@@ -79,7 +97,13 @@ func Read(root string) (*History, error) {
 	if err := json.Unmarshal(raw, &now); err != nil {
 		return nil, fmt.Errorf("tasks.json: %w", err)
 	}
-	h := &History{Revision: now.Revision, Steps: []Step{}, Unobserved: []Span{}, Notes: []string{}}
+	h := &History{Revision: now.Revision, Steps: []Step{}, Unobserved: []Span{}, Notes: []string{}, now: &now}
+	if at.Revision > now.Revision {
+		return nil, fmt.Errorf("revision %d is in the future: tasks.json is at %d", at.Revision, now.Revision)
+	}
+	if at.Revision > 0 {
+		h.Revision = at.Revision
+	}
 	snaps, err := gitSnapshots(root, h)
 	if err != nil {
 		h.Notes = append(h.Notes, "Git history of tasks.json not available: "+err.Error())
@@ -92,8 +116,8 @@ func Read(root string) (*History, error) {
 	if err != nil {
 		return nil, err
 	}
-	writes := h.journal(journal)
-	h.replay(snaps, writes)
+	h.snaps = snaps
+	h.replay(snaps, h.journal(until(journal, at.At)))
 	return h, nil
 }
 
@@ -112,6 +136,21 @@ func ParseJournal(raw []byte) (events []store.Event, malformed []int) {
 		events = append(events, ev)
 	}
 	return events, malformed
+}
+
+// until cuts the journal, which is chronological, at the first later event.
+func until(raw []byte, at string) []byte {
+	if at == "" {
+		return raw
+	}
+	end := 0
+	for _, line := range bytes.SplitAfter(raw, []byte("\n")) {
+		if events, _ := ParseJournal(line); len(events) > 0 && events[0].At > at {
+			break
+		}
+		end += len(line)
+	}
+	return raw[:end]
 }
 
 func (h *History) journal(raw []byte) map[int]store.Event {

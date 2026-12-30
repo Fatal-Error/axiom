@@ -140,7 +140,7 @@ func cmdSkillsCompile(argv []string) int {
 func cmdSkillsResolve(argv []string) int {
 	fs := flag.NewFlagSet("skills resolve", flag.ContinueOnError)
 	taskID := fs.String("task", "", "task id (required)")
-	role := fs.String("role", "", "implement or review (required)")
+	role := fs.String("role", "", "implement, review or, with a milestone gate, retrospective (required)")
 	stack := fs.String("stack", "", "stack of the task (default: the project's only stack)")
 	required := fs.Bool("require-specialization", false, "refuse the generic fallback")
 	markdown := fs.Bool("markdown", false, "print the skill itself instead of JSON")
@@ -150,8 +150,9 @@ func cmdSkillsResolve(argv []string) int {
 	if code != exitOK {
 		return code
 	}
-	if *taskID == "" || *role != "implement" && *role != "review" {
-		fmt.Fprintln(os.Stderr, "ERROR: --task and --role implement|review are required")
+	retro := *role == "retrospective" && !microMode
+	if *taskID == "" || *role != "implement" && *role != "review" && !retro {
+		fmt.Fprintln(os.Stderr, "ERROR: --task and --role implement|review|retrospective (Macro) are required")
 		return exitBadInput
 	}
 	t, err := domain.LoadIn(root, microMode)
@@ -164,7 +165,12 @@ func cmdSkillsResolve(argv []string) int {
 		fmt.Fprintf(os.Stderr, "ERROR: unknown task %s\n", *taskID)
 		return exitBadInput
 	}
+	if retro && t.ExecutionPolicy.Gates[task.Milestone] != task.ID {
+		fmt.Fprintf(os.Stderr, "ERROR: a retrospective belongs to a milestone: %s is not a gate\n", task.ID)
+		return exitBadInput
+	}
 	q := skills.TaskRequest(t, task, *role)
+	q.Required = q.Required && !retro // the plan demands it for the work, not for the retrospective
 	lock := t.ExecutionPolicy.Skills
 	if own := strings.ToLower(*stack); own != "" {
 		if lock != nil && own != q.Stack {
