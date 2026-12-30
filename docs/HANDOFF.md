@@ -289,8 +289,8 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 
 ## 2026-12-31 Micro work on J1-J5 of the M7 gate
 
-- Branch `fix/m7-gate-followups`, plan approved by the owner; MT-001 and MT-002 reviewed and approved, MT-003 is the gate. Everything in `docs/evidence/M7-FOLLOWUPS/`.
+- Closed on local `main`, not pushed: plan approved by the owner, MT-001, MT-002 and the gate MT-003 reviewed and approved. Everything in `docs/evidence/M7-FOLLOWUPS/`.
 - Next to a list of people a Micro plan needs the record of who approved it: `approval-table.md` has the states and the limits, `commands.md` the commands and their tests.
 - Do not use Axiom 0.2.2, or a binary built before this work, on a Micro plan approved with this version.
-- Open, all P3 and not authorized: M1-M5 (`review-mt001.md`), L1-L4, K3, K4 (`review-mt002.md`). M1 and L2 have one cause: a work's branch that does not resolve.
+- Open, all P3 and not authorized: M1-M5 (`review-mt001.md`), L1-L4, K3, K4 (`review-mt002.md`), N1-N3 (`review-mt003.md`). This work was approved without the record: a newer binary warns about it in `status` until the next `--micro new` (M4). M1 and L2 have one cause: a work's branch that does not resolve.
 - D021, rule 1: commit the table before the code, so that Git shows the order.

@@ -1,0 +1,5 @@
+[
+ {"id": "N1", "severity": "P3", "blocking": false, "category": "usability", "phase": "implementation", "summary": "`--micro validate` on an approval worth nothing says approved: false and state: approved n/m; status says draft"},
+ {"id": "N2", "severity": "P3", "blocking": false, "category": "testing", "phase": "verification", "summary": "No test says that `new` starts without the old record; commands.md does not list `skills lock` without --apply, which only prints"},
+ {"id": "N3", "severity": "P3", "blocking": false, "category": "documentation", "phase": "design", "summary": "The documents say that the trace of a Micro approval is only in .axiom/, not that the next `new` of any version erases it"}
+]
