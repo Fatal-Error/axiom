@@ -139,7 +139,7 @@ axiom import --format memento-v2 --from /path/to/old/tasks.json --integration-br
    axiom import --format plan --from plan.json
    axiom import --format plan --from plan.json --apply --expect-revision N    # N = "revision" from axiom status
    ```
-4. **Authorize** the milestone: add `"M1"` to `authorized_milestones` in `tasks.json`. It is your decision: record it in `docs/DECISIONS.md`.
+4. **Authorize** the milestone: add `"M1"` to `authorized_milestones` in `tasks.json`. It is your decision: record it in `docs/DECISIONS.md`. Write your name in `authorized_people`, just below: only the people listed there approve runs, skill locks and Micro plans, or choose in a retrospective.
 5. Run `axiom validate` and commit `docs/TASKS.md` and `tasks.json`.
 
 **Task cycle.** The agent runs it; it is here for reference:
@@ -248,7 +248,7 @@ They are known and documented, but will not be worked on.
 - Skills, retrospectives and runs: see [SKILLS-GUIDE.md](SKILLS-GUIDE.md), section 11.
 - Axiom neither starts nor orchestrates agents: the instructions in the repository guide them.
 - It is not a security sandbox: an agent with filesystem access can ignore the rules.
-- **Macro authorization:** done by editing `authorized_milestones` by hand; there is no dedicated command.
+- **Macro authorization:** done by editing `authorized_milestones` and `authorized_people` by hand; there is no dedicated command.
 
 **Micro**
 - An agent in a worktree must use `--root <main checkout>`, otherwise it sees "no Micro work".

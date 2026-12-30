@@ -7,6 +7,7 @@
   "state_owner": "coordinator",
   "allowed_statuses": ["TODO", "IN_PROGRESS", "REVIEW", "BLOCKED", "DONE"],
   "authorized_milestones": [],
+  "authorized_people": [],
   "post_release_milestones": [],
   "execution_policy": {
     "initial_task": null,

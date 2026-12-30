@@ -183,7 +183,9 @@ class Guides(unittest.TestCase):
                                          "milestones": [{"id": "M1", "gate": "APP-002"}, {"id": "M2", "gate": "APP-004"}], "tasks": tasks}))
         p.do("sha256sum docs/TASKS.md", "axiom import --format plan --from plan.json", "axiom import --format plan --from plan.json --apply --expect-revision N")
         raw = (p.root / "tasks.json").read_text(encoding="utf-8")
-        p.write("tasks.json", re.sub(r'"authorized_milestones": \[\]', '"authorized_milestones": ["M1", "M2"]', raw))
+        raw = re.sub(r'"authorized_milestones": \[\]', '"authorized_milestones": ["M1", "M2"]', raw)
+        self.assertIn('"authorized_people": []', raw)  # the guides say it is there, empty
+        p.write("tasks.json", raw.replace('"authorized_people": []', '"authorized_people": ["ada", "you"]'))
         p.run("validate")
         p.commit("backlog")
 

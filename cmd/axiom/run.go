@@ -34,7 +34,7 @@ func cmdRun(argv []string) int {
 	fs := flag.NewFlagSet("run "+action, flag.ContinueOnError)
 	sc := scope("run "+action, argv)
 	show := func(t *domain.Tracker) int {
-		data := map[string]interface{}{"run": domain.SummarizeRun(t, time.Now()), "authorized_milestones": t.AuthorizedMilestones, "process": t.Process}
+		data := map[string]interface{}{"run": domain.SummarizeRun(t, time.Now()), "authorized_milestones": t.AuthorizedMilestones, "authorized_people": append([]string{}, t.AuthorizedPeople...), "process": t.Process}
 		printJSON(envelope{SchemaVersion: 1, Command: "run", Revision: t.Revision, Data: data})
 		return exitOK
 	}

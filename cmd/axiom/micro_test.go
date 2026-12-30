@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -43,9 +44,21 @@ func newMicroRepo(t *testing.T) *microRepo {
 	if code, out := cli(t, "init", "--root", r.root, "--apply", "--integration-branch", "main"); code != 0 {
 		t.Fatalf("init: %d %s", code, out)
 	}
+	r.people(`["user", "owner", "u"]`)
 	r.git("add", "-A")
 	r.git("commit", "-qm", "adopt")
 	return r
+}
+
+// people writes the list of who decides, as the owner does by hand.
+func (r *microRepo) people(list string) {
+	r.t.Helper()
+	raw, _ := os.ReadFile(r.path("tasks.json"))
+	field := regexp.MustCompile(`"authorized_people": \[[^\]]*\]`)
+	if !field.Match(raw) {
+		r.t.Fatal("no authorized_people in tasks.json")
+	}
+	mustWrite(r.t, r.path("tasks.json"), field.ReplaceAll(raw, []byte(`"authorized_people": `+list)))
 }
 
 func (r *microRepo) git(args ...string) string {

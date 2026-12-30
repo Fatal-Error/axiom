@@ -129,7 +129,7 @@ flowchart LR
 
 Axiom separates implementation from completion: a task isn't done just because its code is written.
 
-1. The owner defines requirements, dependencies and acceptance criteria, and authorizes milestones (`authorized_milestones`).
+1. The owner defines requirements, dependencies and acceptance criteria, authorizes milestones (`authorized_milestones`) and lists who decides as a person (`authorized_people`), in `tasks.json`.
 2. An agent claims a ready task, implements it on a branch and records evidence.
 3. An independent reviewer approves the exact submitted commit. The required rigor depends on the task's mode: FAST, STANDARD or DEEP.
 4. The work is integrated and the task is closed. Each milestone ends with a DEEP gate.
@@ -169,7 +169,7 @@ axiom --micro approve --by you --summary "plan ok" --fingerprint F --expect-revi
 axiom --micro status
 ```
 
-Approving a plan authorizes all of its microtasks. Changing the plan or the request afterwards blocks every write until a new approval.
+In a project with a Macro backlog, `--by` must be one of its `authorized_people`. Approving a plan authorizes all of its microtasks. Changing the plan or the request afterwards blocks every write until a new approval.
 
 The work runs on the branch checked out at `new`, recorded in the Micro state: never the Macro integration branch, never a fallback to `main`. Microtasks and the final gate close only with that branch checked out. Axiom never merges or pushes: opening a pull request and integrating into main, develop or release branches is up to you.
 

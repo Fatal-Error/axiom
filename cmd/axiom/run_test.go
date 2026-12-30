@@ -104,7 +104,7 @@ func TestAnAgentApprovesNoLockAndNoPlan(t *testing.T) {
 	}
 	r.micro(0, "new")
 	r.twoStepPlan()
-	for _, name := range []string{"agent one", "Agent One", " agent  one "} {
+	for _, name := range []string{"agent one", "Agent One", " agent  one ", "agent 1"} {
 		before, _ := os.ReadFile(r.path("tasks.json"))
 		if code := lock(name); code != exitReviewGate {
 			t.Fatalf("lock approved by %q: exit %d", name, code)
@@ -118,4 +118,50 @@ func TestAnAgentApprovesNoLockAndNoPlan(t *testing.T) {
 		t.Fatalf("lock approved by a person: exit %d", code)
 	}
 	r.micro(0, "approve", "--by", "user", "--summary", "x", "--fingerprint", r.fingerprint()[:12])
+}
+
+// Who may approve a Micro plan, with and without a list in the Macro backlog.
+func TestWhoApprovesAMicroPlan(t *testing.T) {
+	r := newMicroRepo(t)
+	r.micro(0, "new")
+	r.twoStepPlan()
+	try := func(want int, by string) string {
+		t.Helper()
+		return string(r.micro(want, "approve", "--by", by, "--summary", "x", "--fingerprint", r.fingerprint()[:12]))
+	}
+	for _, name := range []string{"bob", "Coordinator"} {
+		try(exitReviewGate, name)
+	}
+	try(exitBadInput, " ")
+	plan, _ := os.ReadFile(r.path(".axiom/tasks.json")) // a list of its own does not help
+	mustWrite(t, r.path(".axiom/tasks.json"), []byte(strings.Replace(string(plan), "{", `{"authorized_people": ["bob"],`, 1)))
+	if out := string(r.micro(1, "validate")); !strings.Contains(out, "people.invalid") {
+		t.Fatal(out)
+	}
+	mustWrite(t, r.path(".axiom/tasks.json"), plan)
+	r.people(`[]`) // a new project: the owner has listed nobody yet
+	try(exitReviewGate, "user")
+	r.people(`["User", "dev"]`)
+	if out := try(0, "user"); !strings.Contains(out, "declared") {
+		t.Fatal("the output does not say that the identity is only declared: " + out)
+	}
+	r.micro(0, "claim", "MT-001", "--owner", "dev")
+	try(exitReviewGate, "dev") // changes its own plan
+	try(0, "user")
+
+	// a backlog of before 0.3.0, or none: nobody is listed, who works here is refused
+	raw, _ := os.ReadFile(r.path("tasks.json"))
+	old := regexp.MustCompile(`(?s)"authorized_people": \[[^\]]*\],\s*`).ReplaceAll(raw, nil)
+	for _, macro := range [][]byte{old, nil} {
+		if macro == nil {
+			if err := os.Remove(r.path("tasks.json")); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			mustWrite(t, r.path("tasks.json"), macro)
+		}
+		try(exitReviewGate, "dev")
+		try(exitReviewGate, "coordinator")
+		try(0, "bob")
+	}
 }

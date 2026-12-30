@@ -143,6 +143,8 @@ func TestE2EFrom022(t *testing.T) {
 	d := p.readJSON("tasks.json")
 	d["execution_policy"].(map[string]interface{})["retrospective"] = map[string]interface{}{}
 	p.writeJSON("tasks.json", d)
+	p.refused(exitGate, "retrospective", "config", "--max-agents", "5", "--by", "owner") // nobody is listed yet
+	p.people(d, "owner")
 	ids := p.backlog("NEW", "build")
 	p.lock()
 	p.cycle(ids, "build")
@@ -175,7 +177,9 @@ func TestE2ENoWayAround(t *testing.T) {
 	// self-authorization and scope
 	authorize := []string{"run", "authorize", "--kind", "development", "--agent", "e2e-agent", "--milestone", "E2E", "--mode", "AUTOPILOT"}
 	fp := data(p.axiom(exitOK, append(authorize, "--root", p.root)...))["proposal"].(map[string]interface{})["fingerprint"].(string)
-	p.refused(exitGate, append(authorize, "--by", "e2e-agent", "--fingerprint", fp[:12])...)
+	for _, by := range []string{"e2e-agent", "Coordinator", "somebody"} { // its agent, the coordinator, an alias nobody listed
+		p.refused(exitGate, append(authorize, "--by", by, "--fingerprint", fp[:12])...)
+	}
 	p.refused(exitGate, "run", "start", "--agent", "e2e-agent", "--mode", "AUTOPILOT", "--authorization", "A1")
 	if code, out := run(p.bin, "run", "authorize", "--kind", "development", "--agent", "e2e-agent", "--milestone", "LATER", "--mode", "AUTOPILOT", "--root", p.root); code != exitGate {
 		t.Fatalf("a milestone outside authorized_milestones: exit %d\n%s", code, out)
@@ -203,7 +207,9 @@ func TestE2ENoWayAround(t *testing.T) {
 		t.Fatalf("not refused by the lock: %s", out)
 	}
 	changed := data(p.axiom(exitOK, "skills", "lock", "--root", p.root))["fingerprint"].(string)
-	p.refused(exitGate, "skills", "lock", "--apply", "--by", "e2e-agent", "--fingerprint", changed[:12])
+	for _, by := range []string{"e2e-agent", "coordinator", "somebody"} {
+		p.refused(exitGate, "skills", "lock", "--apply", "--by", by, "--fingerprint", changed[:12])
+	}
 	if err := os.RemoveAll(filepath.Join(p.root, ".axiom", "skills")); err != nil {
 		t.Fatal(err)
 	}
@@ -248,5 +254,7 @@ func TestE2ENoWayAround(t *testing.T) {
 	// after the revocation nothing can be claimed
 	p.must(false, "run", "revoke", "A1", "--by", "owner", "--reason", "enough")
 	p.refused(exitGate, "run", "resume", "--agent", "e2e-agent")
-	p.refused(exitGate, "run", "stop", "--end", "--by", "e2e-agent", "--reason", "x")
+	for _, by := range []string{"e2e-agent", "coordinator", "somebody"} {
+		p.refused(exitGate, "run", "stop", "--end", "--by", by, "--reason", "x")
+	}
 }

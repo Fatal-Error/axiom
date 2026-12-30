@@ -112,6 +112,12 @@ An agent that is refused blocks the task with the reason and goes on with anothe
 
 ## 5. Bind the plan to its skills
 
+The decisions in the rest of this guide are for a person: write your name in `authorized_people`, next to `authorized_milestones` in `tasks.json`, and commit it. The field is there, empty, in a new project; add it to one made before 0.3.0. The name must not be one that an agent uses to work. No command changes the list and no agent should: until your name is there, these decisions are refused.
+
+```json
+"authorized_people": ["ada"]
+```
+
 Optional. A lock binds each unfinished task to the exact skills, version and hash, that the owner approved. If one changes, or a fallback would take its place, Axiom refuses to go on until the owner approves again.
 
 ```sh
@@ -168,7 +174,7 @@ axiom run resume --agent agent --expect-revision N
 
 **Take it back.** `stop` is a pause that the agent may resume. `revoke` withdraws the authorization, and only a person can end the run (section 9).
 
-Names are declared. Axiom refuses an agent that approves its own work, but cannot recognize one that signs as you: the record stays in Git, where you can check it.
+Names are declared, and recorded as `"identity": "declared"`. Axiom refuses who works on the project (agents, the coordinator, the owners of open tasks) and any name you have not listed in `authorized_people`, but cannot recognize an agent that signs as you: the record stays in Git, where you can check it.
 
 ## 7. Work on a task
 
@@ -253,6 +259,6 @@ axiom doctor
 ## 11. Limits
 
 - Axiom starts no agent. Who coordinates starts reviewers and voters.
-- Names, tokens, capabilities given with `--capability`, evidence types and what an option touches are declared: Axiom records them and cannot prove them.
+- Names (also those of `authorized_people`), tokens, capabilities given with `--capability`, evidence types and what an option touches are declared: Axiom records them and cannot prove them.
 - The only specialization included is Go. Skills are local files: there is no marketplace.
-- Axiom 0.2.2 and earlier cannot read a tracker that uses a lock, a retrospective, runs or typed evidence, and Axiom Lite refuses to write one.
+- Axiom 0.2.2 and earlier cannot read a tracker that uses `authorized_people`, a lock, a retrospective, runs or typed evidence, and Axiom Lite refuses to write one.

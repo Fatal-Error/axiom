@@ -69,19 +69,11 @@ func Authorize(root string, a domain.Authorization, by, fingerprint string, expe
 		if len(fingerprint) < 12 || !strings.HasPrefix(a.Fingerprint, fingerprint) {
 			return failf(KindInput, "this is not the authorization that was approved (fingerprint mismatch; give at least the 12 characters printed without --fingerprint)")
 		}
-		a.ApprovedBy, a.ApprovedAt = by, now()
+		a.ApprovedBy, a.ApprovedAt, a.Identity = by, now(), domain.IdentityDeclared
 		domain.DeclareAgents(t, a.Agent)
 		t.Process.Authorizations = append(t.Process.Authorizations, &a)
 		return nil
 	})
-}
-
-// person refuses the names of agents where a person must act.
-func person(t *domain.Tracker, name, does string) error {
-	if domain.IsAgent(t, name) {
-		return failf(KindGate, "only a person %s, and %s is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)", does, name)
-	}
-	return nil
 }
 
 // Revoke withdraws an authorization. A run that needs it for its work stops.
@@ -197,6 +189,7 @@ func StopRun(root, by, reason string, end bool, expectRevision *int, in ...store
 				return err
 			}
 			move(r, domain.RunEnded, "end", by, reason)
+			r.History[len(r.History)-1].Identity = domain.IdentityDeclared
 		case r.State != domain.RunActive:
 			return failf(KindState, "run %s is already stopped", r.ID)
 		default:

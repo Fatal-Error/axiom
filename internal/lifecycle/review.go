@@ -235,7 +235,7 @@ func Review(root string, ids []string, reviewer, result, summary, kind, head str
 // ReviewFindings is Review with structured findings. When several tasks are
 // reviewed together each finding names its task.
 func ReviewFindings(root string, ids []string, reviewer, result, summary, kind, head string, findings []domain.Finding, expectRevision *int, in ...store.Scope) (*domain.Tracker, []string, error) {
-	root = filepath.Clean(root)
+	root, reviewer = filepath.Clean(root), strings.TrimSpace(reviewer)
 	if reviewer == "" || summary == "" || len(ids) == 0 {
 		return nil, nil, failf(KindInput, "review needs task ids, reviewer and summary")
 	}

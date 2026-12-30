@@ -975,6 +975,6 @@ func cmdMicroApprove(argv []string) int {
 		return mapTransitionError(err)
 	}
 	printJSON(envelope{SchemaVersion: 1, Command: "approve", Revision: t.Revision, Data: map[string]interface{}{
-		"approved_by": *by, "fingerprint": fp, "authorized_milestones": t.AuthorizedMilestones}})
+		"approved_by": *by, "identity": domain.IdentityDeclared, "fingerprint": fp, "authorized_milestones": t.AuthorizedMilestones}})
 	return exitOK
 }

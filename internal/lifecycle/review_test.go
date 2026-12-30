@@ -43,7 +43,7 @@ func chainRepo(t *testing.T) string {
 		SchemaVersion: 2, Project: "fixture", Revision: 1,
 		RequirementsSource: "docs/AXIOM-TASKS.md", RequirementsSHA256: hex.EncodeToString(sum[:]),
 		StateOwner: "coordinator", AllowedStatuses: []string{"TODO", "IN_PROGRESS", "REVIEW", "BLOCKED", "DONE"},
-		AuthorizedMilestones: []string{"M1"}, PostReleaseMilestones: []string{},
+		AuthorizedMilestones: []string{"M1"}, AuthorizedPeople: []string{"owner"}, PostReleaseMilestones: []string{},
 		ExecutionPolicy: domain.ExecutionPolicy{
 			InitialTask: strPtr("AXI-001"), PriorityOrder: []string{"P0"}, DependencyRequiredStatus: "DONE",
 			ReviewPolicy: map[string]string{}, ReleaseApprovalRequired: true, ReleaseTask: strPtr("AXI-023"),
@@ -440,5 +440,7 @@ func TestOwnerCannotReviewUnderAVariantOfTheName(t *testing.T) {
 		_, _, err := Review(root, []string{"AXI-001"}, name, "APPROVED", "ok", "", "", rev(t, root))
 		wantKind(t, err, KindGate, name)
 	}
+	_, _, err := Review(root, []string{"AXI-001"}, " ", "APPROVED", "ok", "", "", rev(t, root))
+	wantKind(t, err, KindInput, "nobody")
 	approve(t, root, "AXI-001")
 }

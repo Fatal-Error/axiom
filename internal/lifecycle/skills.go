@@ -63,28 +63,14 @@ func LockSkills(root string, q LockRequest, expectRevision *int, in ...store.Sco
 		}
 		if !sc.Micro {
 			by := strings.TrimSpace(q.By)
-			if by == "" {
-				return failf(KindInput, "who approved the lock is required")
-			}
 			if err := person(t, by, "approves the lock"); err != nil {
 				return err
-			}
-			agents := []string{t.StateOwner}
-			for _, task := range t.Tasks {
-				if task.Status != "DONE" {
-					agents = append(agents, deref(task.Owner))
-				}
-			}
-			for _, a := range agents {
-				if domain.SamePerson(by, a) {
-					return failf(KindGate, "%s works on the tasks: the owner of the project approves the lock", by)
-				}
 			}
 			fp := next.Fingerprint()
 			if len(q.Fingerprint) < 12 || !strings.HasPrefix(fp, q.Fingerprint) {
 				return failf(KindInput, "the lock differs from the one the owner approved (fingerprint mismatch; give at least the 12 characters printed by `axiom skills lock`)")
 			}
-			next.Approval = &domain.SkillApproval{By: by, At: now(), Fingerprint: fp}
+			next.Approval = &domain.SkillApproval{By: by, At: now(), Fingerprint: fp, Identity: domain.IdentityDeclared}
 		} else if reflect.DeepEqual(next, t.ExecutionPolicy.Skills) {
 			return failf(KindState, "the lock is already current")
 		}

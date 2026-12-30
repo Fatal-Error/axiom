@@ -30,6 +30,7 @@ type SkillApproval struct {
 	By          string `json:"by"`
 	At          string `json:"at"`
 	Fingerprint string `json:"fingerprint"`
+	Identity    string `json:"identity,omitempty"`
 }
 
 // SkillLock binds the plan to the skills and the workflow its tasks use.
@@ -134,6 +135,8 @@ func validateGovernance(t *Tracker, micro bool, err func(code, msg string)) {
 			}
 		}
 		switch a := lock.Approval; {
+		case a != nil && !knownIdentity(a.Identity):
+			err("lock.invalid", "the identity of who approved the lock is not one Axiom records")
 		case micro && a != nil:
 			err("lock.not_approved", "a Micro lock is approved with the plan, not on its own")
 		case !micro && (a == nil || a.By == "" || a.Fingerprint != lock.Fingerprint()):

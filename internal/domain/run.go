@@ -54,6 +54,7 @@ type Authorization struct {
 	Fingerprint        string      `json:"fingerprint"`
 	ApprovedBy         string      `json:"approved_by"`
 	ApprovedAt         string      `json:"approved_at"`
+	Identity           string      `json:"identity,omitempty"` // of who approved
 	Revoked            *Revocation `json:"revoked,omitempty"`
 }
 
@@ -81,12 +82,14 @@ type RunEvent struct {
 	By     string `json:"by"`
 	Reason string `json:"reason,omitempty"`
 	At     string `json:"at"`
+
+	Identity string `json:"identity,omitempty"` // of the person who ended it
 }
 
 // Digest is the fingerprint a person approves: everything the authorization
 // allows, its id included, so that an old approval cannot be used again.
 func (a Authorization) Digest() string {
-	a.Fingerprint, a.ApprovedBy, a.ApprovedAt, a.Revoked = "", "", "", nil
+	a.Fingerprint, a.ApprovedBy, a.ApprovedAt, a.Identity, a.Revoked = "", "", "", "", nil
 	raw, _ := json.Marshal(a) // strings always encode
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:])
@@ -120,6 +123,38 @@ func IsAgent(t *Tracker, name string) bool {
 		}
 	}
 	return false
+}
+
+// IdentityDeclared marks a decision of a person whose name was only declared by
+// who ran the command. Axiom verifies no identity, so it records nothing else.
+const IdentityDeclared = "declared"
+
+func knownIdentity(s string) bool { return s == "" || s == IdentityDeclared } // "" before 0.3.0
+
+// Listed reports whether the owner listed a name among the people who decide.
+func Listed(t *Tracker, name string) bool {
+	for _, p := range t.AuthorizedPeople {
+		if SamePerson(name, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// WorksHere says why a name cannot decide as a person, "" when nothing is known.
+func WorksHere(t *Tracker, name string) string {
+	if IsAgent(t, name) {
+		return "is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)"
+	}
+	if SamePerson(name, t.StateOwner) {
+		return "is the coordinator (state_owner)"
+	}
+	for _, task := range t.Tasks {
+		if task != nil && task.Status != "DONE" && task.Owner != nil && SamePerson(name, *task.Owner) {
+			return "works on " + task.ID + ", not finished yet"
+		}
+	}
+	return ""
 }
 
 // DeclareAgents remembers names as agents. Only the owner takes one away.
@@ -240,6 +275,17 @@ func within(list, all []string) bool {
 	return ok
 }
 
+func validatePeople(t *Tracker, micro bool, err func(code, msg string)) {
+	if micro && t.AuthorizedPeople != nil {
+		err("people.invalid", "authorized_people belongs to the Macro backlog")
+	}
+	for i, p := range t.AuthorizedPeople {
+		if strings.TrimSpace(p) == "" || Listed(&Tracker{AuthorizedPeople: t.AuthorizedPeople[:i]}, p) {
+			err("people.invalid", fmt.Sprintf("authorized_people: %q is empty or repeated", p))
+		}
+	}
+}
+
 func validateProcess(t *Tracker, micro bool, err func(code, msg string)) {
 	p := t.Process
 	if p == nil {
@@ -262,6 +308,9 @@ func validateProcess(t *Tracker, micro bool, err func(code, msg string)) {
 			a.Kind == AuthProcess && len(a.Changes) > 0 && len(a.Classes) > 0 && len(a.Criteria) > 0 && len(a.Modes) == 0 && within(a.Changes, ProcessChanges)
 		if !okKind || len(a.Milestones) == 0 || strings.TrimSpace(a.Agent) == "" || strings.TrimSpace(a.ApprovedBy) == "" || a.ApprovedAt == "" {
 			bad("authorization %s is incomplete, or allows something unknown", a.ID)
+		}
+		if !knownIdentity(a.Identity) {
+			bad("authorization %s: identity %q is not one Axiom records", a.ID, a.Identity)
 		}
 		if SamePerson(a.Agent, a.ApprovedBy) {
 			bad("authorization %s was approved by its own agent", a.ID)
@@ -293,6 +342,11 @@ func validateProcess(t *Tracker, micro bool, err func(code, msg string)) {
 		}
 		if len(r.History) == 0 || r.PolicyVersion < 1 {
 			bad("run %s is incomplete", r.ID)
+		}
+		for _, e := range r.History {
+			if !knownIdentity(e.Identity) {
+				bad("run %s: identity %q is not one Axiom records", r.ID, e.Identity)
+			}
 		}
 	}
 	if open > 1 {

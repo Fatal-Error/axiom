@@ -198,8 +198,8 @@ func running(t *domain.Tracker) bool {
 // Approve records the user's approval of the current Micro plan: the plan must
 // have microtasks and, per milestone, a DEEP gate depending (transitively) on
 // every other microtask; the fingerprint the user saw (12+ characters) must
-// match the plan on disk. It authorizes every microtask. An agent of the Macro
-// backlog does not approve: it would leave the scope of its run.
+// match the plan on disk. It authorizes every microtask. Who may
+// approve: see person.
 func Approve(root, by, fingerprint string, expectRevision *int, in ...store.Scope) (*domain.Tracker, string, error) {
 	root = filepath.Clean(root)
 	sc := scopeOf(in)
@@ -208,7 +208,7 @@ func Approve(root, by, fingerprint string, expectRevision *int, in ...store.Scop
 	tolerate := func(e domain.Error) bool { return e.Code == "baseline.fingerprint_mismatch" } // re-approval of a changed plan
 	tr, err := store.UpdateIn(root, sc, expectRevision, tolerate, func(t *domain.Tracker) error {
 		macro := macroTracker(root)
-		if err := person(macro, by, "approves a plan"); err != nil {
+		if err := person(macro, by, "approves a plan", t); err != nil {
 			return err
 		}
 		missingGate := len(t.Tasks) == 0

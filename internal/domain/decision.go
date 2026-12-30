@@ -152,8 +152,9 @@ type Decision struct {
 	PlanSHA256    string          `json:"plan_sha256"`
 	Change        string          `json:"change"`
 	Outcome       string          `json:"outcome"`
-	Option        string          `json:"option,omitempty"` // "" when postponed
-	By            string          `json:"by"`               // a person, or TeamName
+	Option        string          `json:"option,omitempty"`   // "" when postponed
+	By            string          `json:"by"`                 // a person, or TeamName
+	Identity      string          `json:"identity,omitempty"` // of the person
 	Reason        string          `json:"reason"`
 	At            string          `json:"at"`
 	Run           string          `json:"run,omitempty"` // decided by the team of a run
@@ -188,6 +189,7 @@ type Rollback struct {
 	Restored      []string `json:"restored"`
 	Kept          []string `json:"kept"` // started, or changed again since
 	PolicyVersion int      `json:"policy_version"`
+	Identity      string   `json:"identity,omitempty"` // of the person
 }
 
 // Started reports whether a task was ever claimed.
@@ -317,6 +319,9 @@ func validateDecisions(p *Process, bad func(format string, a ...interface{})) {
 			bad("decision %s: a run decides by the votes of a team, under its authorization", d.ID)
 		} else if team && d.Option != "" && d.Option != Winner(d.Rule, d.Votes) {
 			bad("decision %s is not what the team voted", d.ID)
+		}
+		if !knownIdentity(d.Identity) || d.Rollback != nil && !knownIdentity(d.Rollback.Identity) {
+			bad("decision %s: identity is not one Axiom records", d.ID)
 		}
 		if d.Rollback != nil && (d.Outcome != OutcomeApplied || len(d.Tasks) == 0) {
 			bad("decision %s has nothing to roll back", d.ID)

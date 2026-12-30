@@ -182,6 +182,9 @@ func (p *project) adopt() {
 	p.t.Helper()
 	p.axiom(exitOK, "init", "--root", p.root, "--plan", "--integration-branch", "main")
 	p.axiom(exitOK, "init", "--root", p.root, "--apply", "--integration-branch", "main", "--adapters", "claude")
+	if d := p.readJSON("tasks.json"); d["authorized_people"] != nil { // not in 0.2.2
+		p.people(d, "owner")
+	}
 	p.axiom(exitOK, "validate", "--root", p.root)
 	p.git("add", "-A")
 	p.git("commit", "-qm", "adopt axiom")
@@ -192,6 +195,12 @@ func (p *project) adopt() {
 		}
 	}
 	p.t.Fatal("neither AGENTS.md nor its proposal carries the Micro rules")
+}
+
+// people lists who decides as a person, as the owner does by hand.
+func (p *project) people(d map[string]interface{}, names ...interface{}) {
+	d["authorized_people"] = names
+	p.writeJSON("tasks.json", d)
 }
 
 // backlog adds an authorized milestone (owner decision, committed) with a

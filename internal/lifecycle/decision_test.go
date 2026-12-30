@@ -460,7 +460,7 @@ func TestRollbackLimits(t *testing.T) {
 	wantKind(t, back("C9", "owner", "x"), KindInput, "unknown")
 	wantText(t, back("C1", "owner", "x"), KindState, "nothing to restore")
 	wantText(t, back("C3", "owner", "x"), KindState, "changed no task")
-	wantText(t, back("C2", "coordinator", "x"), KindGate, "lowers reviews") // it recorded the proposal
+	wantText(t, back("C2", "coordinator", "x"), KindGate, "lighter reviews") // it recorded the proposal
 	claimNext(t, root, "AXI-002")
 	if err := back("C2", "owner", "x"); err != nil {
 		t.Fatal(err)

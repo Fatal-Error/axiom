@@ -330,6 +330,7 @@ func TestAgentsDoNotActAsPersons(t *testing.T) {
 			t.Fatal(tr.Process.Agents)
 		}
 		tr.Process.Agents = tr.Process.Agents[:1] // "Helper" was a person
+		tr.AuthorizedPeople = append(tr.AuthorizedPeople, "Helper")
 	})
 	if err := end(); err != nil {
 		t.Fatal(err)

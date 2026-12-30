@@ -44,7 +44,7 @@ func Choose(root, milestone, change string, c Choice, by, reason string, expectR
 		if err := person(t, by, "makes a final choice"); err != nil {
 			return err
 		}
-		d := &domain.Decision{By: by, Reason: reason}
+		d := &domain.Decision{By: by, Identity: domain.IdentityDeclared, Reason: reason}
 		if rec.Team != nil {
 			d.Votes = rec.Team.TakeVotes(change) // cast before the person stepped in
 		}
@@ -400,7 +400,8 @@ func recalibrate(t *domain.Tracker, d *domain.Decision, rc *process.Recalibratio
 }
 
 // RollbackChange restores the previous level of the tasks of a decision that have
-// not started. An agent may only go back to the stricter review.
+// not started. Who is not an authorized person may only go back to the stricter
+// review.
 func RollbackChange(root, id, by, reason string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root, by, reason = filepath.Clean(root), strings.TrimSpace(by), strings.TrimSpace(reason)
 	if by == "" || reason == "" {
@@ -421,10 +422,14 @@ func RollbackChange(root, id, by, reason string, expectRevision *int, in ...stor
 		if d.Rollback != nil || len(d.Tasks) == 0 {
 			return failf(KindState, "%s changed no task, or was already rolled back", id)
 		}
-		back := &domain.Rollback{By: by, Person: !domain.IsAgent(t, by), Reason: reason, At: now(), Restored: []string{}, Kept: []string{}}
+		notPerson := person(t, by, "rolls back to lighter reviews")
+		back := &domain.Rollback{By: by, Person: notPerson == nil, Reason: reason, At: now(), Restored: []string{}, Kept: []string{}}
+		if back.Person {
+			back.Identity = domain.IdentityDeclared
+		}
 		for _, c := range d.Tasks {
 			if c.From != "DEEP" && !back.Person {
-				return failf(KindGate, "rolling back %s lowers reviews: a person does it", id)
+				return notPerson
 			}
 			task := findTask(t, c.ID)
 			if task == nil || task.Started() || task.ModeRationale == nil || *task.ModeRationale != marked(c.Rationale, id, c.From, c.To) {

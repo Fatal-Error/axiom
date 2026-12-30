@@ -137,6 +137,7 @@ type Tracker struct {
 	StateOwner            string          `json:"state_owner"`
 	AllowedStatuses       []string        `json:"allowed_statuses"`
 	AuthorizedMilestones  []string        `json:"authorized_milestones"`
+	AuthorizedPeople      []string        `json:"authorized_people,omitzero"` // who decides as a person; nil before 0.3.0
 	PostReleaseMilestones []string        `json:"post_release_milestones"`
 	ExecutionPolicy       ExecutionPolicy `json:"execution_policy"`
 	Milestones            []Milestone     `json:"milestones"`
