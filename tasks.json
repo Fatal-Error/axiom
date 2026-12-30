@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 194,
+  "revision": 195,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1925,7 +1925,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Skill content and read-only resolution; reviewed in depth with its block",
       "review_block": "M7-SKILLS",
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "attempt": 3,
       "evidence": [
         {
@@ -1951,7 +1951,13 @@
       "claimed_at": "2026-12-30T09:00:11Z",
       "updated_at": "2026-12-30T09:03:19Z",
       "review": null,
-      "blocker": null,
+      "blocker": {
+        "reason": "No concrete progress (D007): review round 3 has as many blocking findings as round 2 (H1, H2)",
+        "owner": "product owner",
+        "unblock_condition": "Owner authorizes review round 4; fix ready in docs/evidence/M7-SKILLS/review-round3.md",
+        "continue_with": null,
+        "since": "2026-12-30T09:03:19Z"
+      },
       "previous_attempts": [
         {
           "attempt": 1,
