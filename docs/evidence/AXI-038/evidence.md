@@ -1,19 +1,19 @@
 # AXI-038 evidence — Axiom Skills gate
 
-Commit under test: `08c16c1` (branch axiom/m7-gate, from `main` at AXI-037 DONE). Linux amd64, Go 1.27.4, clean tree, temporary files in memory (TMPDIR on tmpfs). No push, no release.
+Commit under test: `a9f992d` (branch axiom/m7-gate, from `main` at AXI-037 DONE). Linux amd64, Go 1.27.4, clean tree, temporary files in memory (TMPDIR on tmpfs). No push, no release.
 
 | Check | Outcome |
 |---|---|
 | gofmt | exit=0 (0s) |
-| vet-linux | exit=0 (0s) |
-| vet-windows | exit=0 (1s) |
-| vet-darwin | exit=0 (1s) |
-| selftest | exit=0 (10s) |
-| race | exit=0 (19s) |
+| vet-linux | exit=0 (1s) |
+| vet-darwin | exit=0 (2s) |
+| vet-windows | exit=0 (2s) |
+| selftest | exit=0 (11s) |
+| race | exit=0 (24s) |
 | e2e-installed | exit=0 (6pass,0skip) |
-| test_dist | exit=0 (3s) |
-| test_guides | exit=0 (12s) |
-| test_init_gate | exit=0 (1s) |
+| test_dist | exit=0 (4s) |
+| test_guides | exit=0 (13s) |
+| test_init_gate | exit=0 (2s) |
 
 race = `go test -race ./...` (unchanged packages from the Go test cache); vet-* = `go vet ./...` with that GOOS; selftest = the checks of `scripts/verify.py` (Lite).
 
@@ -22,12 +22,12 @@ race = `go test -race ./...` (unchanged packages from the Go test cache); vet-* 
 `python3 scripts/dist.py --version 0.3.0`, six targets, built twice with the same `SHA256SUMS`; installed with `install.sh` in an isolated prefix. SHA-256:
 
 ```
-b59ff8edb4bb375294946a0d481f3bddf7af55e1ce54f705f6c2451daadd3053  linux-amd64/axiom
-1ad04f7b56f2bfe77b27d32a9ac56beda048133b078ba5d2fa996fe3e44adb33  linux-arm64/axiom
-94c1ce63543b71bb66dccf84956690ddfe805b8bc42140665e3aab26383776c3  darwin-amd64/axiom
-11efac085cba3fd781c6b378bd923d0bbbba11c7b0fbee4cdcbbecbc3f39b00b  darwin-arm64/axiom
-81d1a1c9e6bbf2dc6e07fa674e692cdddc460641208bfbb5fd1316c4841705e0  windows-amd64/axiom.exe
-c7de02fa820d41dd36c984a0411f2a284d7116bddf7a87b707ad1757ffd383a0  windows-arm64/axiom.exe
+6408aebaa4ed41755b21ba6b943dd0737c8d36a4cd8f0f46810d4c25045f76dd  linux-amd64/axiom
+e3603c4203c6c3446d14a7e6e6f82a9da16edda5a0c7e512298f50be50f29412  linux-arm64/axiom
+3d071c13f558c10270fb3a445fd416de32b17f623e60b487495ea050d54001ee  darwin-amd64/axiom
+86f8bd31133924d9fedb5ee24d1b6873b8d861512e5746e9c3b3cd53be6cb0ac  darwin-arm64/axiom
+b10db905b1ad5a918b9ace21f239c97eeb3f625b5c33a593ea0015698401869c  windows-amd64/axiom.exe
+3d6d2051820b5c8b9c8668f831de56ac7fbf93e0d1a2a0534d98604924e724d1  windows-arm64/axiom.exe
 ```
 
 ## AC01 — end to end
@@ -59,6 +59,15 @@ Checked by a script that fails on any difference:
 TestE2ENoWayAround: each attempt is refused with the documented exit code and leaves `tasks.json` as it was: approving one's own authorization, a mode or milestone not authorized, a claim outside the scope, an agent changing the settings of the teams or ending the run, resuming after the revocation; a skill that replaces a mandatory section, a skill changed after the approval of the lock, a lock with another fingerprint, or approved by the agent of the run; evidence of another type, untyped, or not in the submitted commit; self-review, a lighter review, closing without a review; a changed metric in a retrospective. The adversarial review itself is that of the independent reviewer.
 
 Round 1 (`docs/evidence/M7-GATE/review-round1.md`): G1, an agent could approve the skill lock. The name of a person decides in six commands: `run authorize`, `run stop --end`, `retrospective choose` and `retrospective config` refused agents already; `skills lock` (G1) and `--micro approve` (G2) did not, and now do. Names are compared without case and spacing also for the lock and the reviewer (G3); the scope of a run is tested with an authorized milestone (G4); `--findings` refuses repeated keys (G5). TestAnAgentApprovesNoLockAndNoPlan, TestOwnerCannotReviewUnderAVariantOfTheName, TestE2ENoWayAround (it fails with the binary of round 1). Eight mutations of these rules, all killed. The fingerprint of the skill lock does not change: the lock approved by the owner (D017) holds.
+
+Round 2 (`docs/evidence/M7-GATE/review-round2.md`), after the decision of the owner (D019):
+
+- H1: every decision reserved to a person goes through one function, `person` (`internal/lifecycle/people.go`): `run authorize`, `run stop --end`, `retrospective choose`, `config`, a `rollback` to lighter reviews, `skills lock --apply`, `--micro approve`. The name must be in `authorized_people` of `tasks.json`; agents, the coordinator and the owners of unfinished tasks are refused even if listed. Identities are recorded as `declared`; `validate` refuses any other value.
+- H2: the same for a Micro plan, looking at who works in both trackers. Without a Macro backlog, or with one that has no list (before 0.3.0), only who works there is refused.
+- H3: a blank name is refused (exit 2). H4: the owners of unfinished tasks are in the table of tests.
+- Tests: TestOnlyAuthorizedPeopleDecide (six commands by the agent of the run, the coordinator, a worker, unregistered aliases, a similar name, nobody; missing and empty list; then the authorized person), TestWhoApprovesAMicroPlan, TestWritesKeepTheListOfPeople, TestAnyoneRollsBackToStricterReviews, TestE2ENoWayAround (it fails with the binary of round 2), TestE2EFrom022 (a project of 0.2.2 is refused until it has a list). 24 mutations, all killed.
+- Limit: an agent that signs with a listed name, or edits `tasks.json`, is visible only in Git. A verified identity is outside M7: `docs/evidence/M7-GATE/verified-identity.md`. The Lite tracker does not know the list, and compares names literally.
+- The skills and the workflow did not change. This repository has no `authorized_people` yet: the owner adds it after the integration.
 
 ## AC03 — interim retrospective
 
