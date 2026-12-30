@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 254,
+  "revision": 258,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "2de6d1ea4aeb7424e58b8052a029e6aa6840c651c8f16b21fa1a8e28c37000e4",
   "state_owner": "coordinator",
@@ -2486,7 +2486,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Authorization boundary",
       "review_block": "M7-RUN",
-      "status": "REVIEW",
+      "status": "BLOCKED",
       "attempt": 1,
       "evidence": [
         {
@@ -2510,9 +2510,23 @@
       "head_sha": "f4a8a2cc59b97d9cfeb842317d0f75c2b38d4fbe",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T14:33:52Z",
-      "updated_at": "2026-12-30T15:05:40Z",
-      "review": null,
-      "blocker": null
+      "updated_at": "2026-12-30T15:20:40Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-RUN",
+        "reviewer": "block-reviewer-m7-run-2",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "f4a8a2cc59b97d9cfeb842317d0f75c2b38d4fbe",
+        "summary": "G6 blocking, G1 also affects authorize; docs/evidence/M7-RUN/review-round2.md",
+        "reviewed_at": "2026-12-30T15:20:40Z"
+      },
+      "blocker": {
+        "reason": "D007: round 1 corrections introduced blocking findings (G1-G3) and the open ones went from 5 to 6",
+        "owner": "product owner",
+        "unblock_condition": "The product owner decides on declared approvers and authorizes review round 3 of M7-RUN",
+        "continue_with": null,
+        "since": "2026-12-30T15:20:40Z"
+      }
     },
     {
       "id": "AXI-036",
@@ -2545,7 +2559,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes review levels under delegation",
       "review_block": "M7-RUN",
-      "status": "REVIEW",
+      "status": "BLOCKED",
       "attempt": 1,
       "evidence": [
         {
@@ -2581,9 +2595,23 @@
       "head_sha": "dac8791f6ba2404793637c66b81ab0f91e6512bb",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T14:39:59Z",
-      "updated_at": "2026-12-30T15:05:51Z",
-      "review": null,
-      "blocker": null
+      "updated_at": "2026-12-30T15:20:40Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-RUN",
+        "reviewer": "block-reviewer-m7-run-2",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "dac8791f6ba2404793637c66b81ab0f91e6512bb",
+        "summary": "G1-G5 blocking; docs/evidence/M7-RUN/review-round2.md",
+        "reviewed_at": "2026-12-30T15:20:40Z"
+      },
+      "blocker": {
+        "reason": "D007: round 1 corrections introduced blocking findings (G1-G3) and the open ones went from 5 to 6",
+        "owner": "product owner",
+        "unblock_condition": "The product owner decides on declared approvers and authorizes review round 3 of M7-RUN",
+        "continue_with": null,
+        "since": "2026-12-30T15:20:40Z"
+      }
     },
     {
       "id": "AXI-037",
