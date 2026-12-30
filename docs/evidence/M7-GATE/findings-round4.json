@@ -1,0 +1,7 @@
+[
+ {"id": "J1", "severity": "P2", "blocking": false, "category": "security", "phase": "design", "summary": "Axiom 0.2.2 still approves a Micro plan for anybody next to a backlog with authorized_people, and this version accepts it; the guide says 0.2.2 cannot read such a tracker, true for Macro only"},
+ {"id": "J2", "severity": "P3", "blocking": false, "category": "compatibility", "phase": "implementation", "summary": "Lite decodes the committed tasks.json with the code page of the system: with cp1252 some legitimate Lite projects cannot approve a Micro plan; a project named process is refused too"},
+ {"id": "J3", "severity": "P3", "blocking": false, "category": "contract", "phase": "implementation", "summary": "For a Micro plan an older commit with its own list wins over the list of the work's branch, against the contract"},
+ {"id": "J4", "severity": "P3", "blocking": false, "category": "usability", "phase": "design", "summary": "If an edit of the Micro plan makes a live task invalid, release and approve are refused and the error does not say to undo the edit first"},
+ {"id": "J5", "severity": "P3", "blocking": false, "category": "testing", "phase": "verification", "summary": "Three mutations survive: reopen on a changed plan, and the project in a subdirectory in Go and in Lite"}
+]
