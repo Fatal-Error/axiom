@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 293,
+  "revision": 294,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2987,18 +2987,18 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Milestone gate",
       "review_block": "M7-GATE",
-      "status": "TODO",
-      "attempt": 1,
+      "status": "IN_PROGRESS",
+      "attempt": 2,
       "evidence": [],
-      "owner": null,
-      "claim_id": null,
-      "branch": null,
+      "owner": "coordinator",
+      "claim_id": "618fc1f5-189e-496e-b95b-d34d90851669",
+      "branch": "axiom/m7-gate",
       "worktree": null,
-      "base_sha": null,
+      "base_sha": "66ad16dfd3648b7a81230ba5d985913db1405d59",
       "head_sha": null,
       "integrated_sha": null,
-      "claimed_at": null,
-      "updated_at": "2026-12-30T21:13:00Z",
+      "claimed_at": "2026-12-30T21:13:30Z",
+      "updated_at": "2026-12-30T21:13:30Z",
       "review": null,
       "blocker": null,
       "previous_attempts": [
@@ -3091,6 +3091,22 @@
               "reason": "specialization for stack go (skill lock)"
             }
           ]
+        }
+      ],
+      "skills": [
+        {
+          "role": "implement",
+          "id": "implement-go",
+          "version": "1.0.0",
+          "sha256": "3de2e557f3e093c20291b9d85871c98d60e0de15bd3693b739120d888d85288f",
+          "reason": "specialization for stack go (skill lock)"
+        },
+        {
+          "role": "review",
+          "id": "review-go",
+          "version": "1.0.0",
+          "sha256": "3ad68478d126e30f18027c8b9d0ff34a9775cc3b49a8903fcd3c13dc0a1b2898",
+          "reason": "specialization for stack go (skill lock)"
         }
       ]
     }
