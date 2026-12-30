@@ -93,6 +93,9 @@ func RecordRetrospective(root, milestone, by string, expectRevision *int, in ...
 		for _, c := range p.Proposals() {
 			changes = append(changes, c.ID)
 		}
+		if len(changes) > 0 {
+			domain.DeclareAgents(t, by)
+		}
 		r.Recorded = append(r.Recorded, domain.RetroRecord{Milestone: milestone, Plan: process.PlanPath(milestone, false),
 			SHA256: hex.EncodeToString(sum[:]), By: by, At: now(), Changes: changes})
 		return nil

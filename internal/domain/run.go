@@ -32,6 +32,7 @@ var (
 // Process holds the delegations and the runs of the Macro backlog.
 type Process struct {
 	PolicyVersion  int              `json:"policy_version"`
+	Agents         []string         `json:"agents,omitempty"` // names given as agents: they do not act as a person
 	Authorizations []*Authorization `json:"authorizations,omitempty"`
 	Runs           []*Run           `json:"runs,omitempty"`
 	Decisions      []*Decision      `json:"decisions,omitempty"`
@@ -107,6 +108,30 @@ func (a *Authorization) Problem(t *Tracker, now time.Time) string {
 // SamePerson compares declared names, ignoring case and spacing.
 func SamePerson(a, b string) bool {
 	return strings.EqualFold(strings.Join(strings.Fields(a), " "), strings.Join(strings.Fields(b), " "))
+}
+
+// IsAgent reports whether a name was given as the one of an agent.
+func IsAgent(t *Tracker, name string) bool {
+	if t.Process != nil {
+		for _, a := range t.Process.Agents {
+			if SamePerson(name, a) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// DeclareAgents remembers names as agents. Only the owner takes one away.
+func DeclareAgents(t *Tracker, names ...string) {
+	if t.Process == nil {
+		t.Process = &Process{PolicyVersion: 1}
+	}
+	for _, n := range names {
+		if !IsAgent(t, n) {
+			t.Process.Agents = append(t.Process.Agents, n)
+		}
+	}
 }
 
 // AuthorizationByID returns nil when there is none.

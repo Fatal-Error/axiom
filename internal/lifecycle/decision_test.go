@@ -411,7 +411,7 @@ func TestAgentsAreNotPersons(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err = Authorize(root, a, by, p.Fingerprint, rev(t, root))
-		wantText(t, err, KindGate, "is an agent of this project")
+		wantText(t, err, KindGate, "is in process.agents")
 	}
 }
 

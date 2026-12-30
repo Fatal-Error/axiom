@@ -295,3 +295,35 @@ func TestProcessStateIsValidated(t *testing.T) {
 		t.Error(errs)
 	}
 }
+
+// Review M7-RUN G1, G6: no agent of the project acts as a person, also after its
+// authorization was revoked, until the owner corrects the list.
+func TestAgentsDoNotActAsPersons(t *testing.T) {
+	root := retroRepo(t, false)
+	id := grant(t, root, dev("M0"))
+	helper := dev("M0")
+	helper.Agent = "Helper"
+	wrong := grant(t, root, helper)
+	if err := start(t, root, domain.Run{Mode: domain.ModeAutopilot, Development: id}); err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []string{id, wrong} {
+		if _, err := Revoke(root, x, "owner", "no", rev(t, root)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	end := func() error {
+		_, err := StopRun(root, "helper", "done", true, rev(t, root))
+		return err
+	}
+	wantText(t, end(), KindGate, "is in process.agents")
+	edit(t, root, func(tr *domain.Tracker) {
+		if strings.Join(tr.Process.Agents, " ") != "coordinator Helper" {
+			t.Fatal(tr.Process.Agents)
+		}
+		tr.Process.Agents = tr.Process.Agents[:1] // "Helper" was a person
+	})
+	if err := end(); err != nil {
+		t.Fatal(err)
+	}
+}

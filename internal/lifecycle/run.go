@@ -63,19 +63,25 @@ func Authorize(root string, a domain.Authorization, by, fingerprint string, expe
 		if domain.SamePerson(by, a.Agent) {
 			return failf(KindGate, "%s cannot approve its own authorization", a.Agent)
 		}
-		if domain.IsAgent(t, by) {
-			return failf(KindGate, "%s is an agent of this project: a person approves", by)
+		if err := person(t, by, "approves an authorization"); err != nil {
+			return err
 		}
 		if len(fingerprint) < 12 || !strings.HasPrefix(a.Fingerprint, fingerprint) {
 			return failf(KindInput, "this is not the authorization that was approved (fingerprint mismatch; give at least the 12 characters printed without --fingerprint)")
 		}
 		a.ApprovedBy, a.ApprovedAt = by, now()
-		if t.Process == nil {
-			t.Process = &domain.Process{PolicyVersion: 1}
-		}
+		domain.DeclareAgents(t, a.Agent)
 		t.Process.Authorizations = append(t.Process.Authorizations, &a)
 		return nil
 	})
+}
+
+// person refuses the names of agents where a person must act.
+func person(t *domain.Tracker, name, does string) error {
+	if domain.IsAgent(t, name) {
+		return failf(KindGate, "only a person %s, and %s is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)", does, name)
+	}
+	return nil
 }
 
 // Revoke withdraws an authorization. A run that needs it for its work stops.
@@ -173,7 +179,7 @@ func StartRun(root string, r domain.Run, expectRevision *int, in ...store.Scope)
 }
 
 // StopRun suspends the current run, or ends it. A stopped run still holds the
-// claims, so its agent cannot leave its own limits: only somebody else ends it.
+// claims, so agents cannot leave the limits of a run: only a person ends it.
 func StopRun(root, by, reason string, end bool, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	by, reason = strings.TrimSpace(by), strings.TrimSpace(reason)
 	if by == "" || reason == "" {
@@ -187,6 +193,9 @@ func StopRun(root, by, reason string, end bool, expectRevision *int, in ...store
 		case end && domain.SamePerson(by, r.Agent):
 			return failf(KindGate, "%s cannot end its own run: stop it, a person ends it", r.Agent)
 		case end:
+			if err := person(t, by, "ends a run"); err != nil {
+				return err
+			}
 			move(r, domain.RunEnded, "end", by, reason)
 		case r.State != domain.RunActive:
 			return failf(KindState, "run %s is already stopped", r.ID)

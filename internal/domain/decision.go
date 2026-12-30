@@ -122,32 +122,6 @@ func NewPlansHeld(t *Tracker) string {
 	return ""
 }
 
-// IsAgent reports whether a name belongs to somebody who works under an
-// authorization or proposed a process change: they decide nothing in the place
-// of a person, not even for each other.
-func IsAgent(t *Tracker, name string) bool {
-	if r := t.ExecutionPolicy.Retrospective; r != nil {
-		for _, rec := range r.Recorded {
-			if SamePerson(name, rec.By) {
-				return true
-			}
-		}
-	}
-	if t.Process != nil {
-		for _, a := range t.Process.Authorizations {
-			if a != nil && SamePerson(name, a.Agent) {
-				return true
-			}
-		}
-		for _, d := range t.Process.Decisions {
-			if d != nil && SamePerson(name, d.ProposedBy) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 func validateDecisions(p *Process, bad func(format string, a ...interface{})) {
 	for i, d := range p.Decisions {
 		if d == nil || d.ID != fmt.Sprintf("C%d", i+1) {
