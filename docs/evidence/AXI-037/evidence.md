@@ -1,18 +1,20 @@
 # AXI-037 evidence
 
-Code commit: `ba4d66f` (branch axiom/m7-docs). Linux amd64, Go 1.27.4. Commands run on a clean tree, temporary files in memory (TMPDIR on tmpfs).
+Code commit: `53f890f` (branch axiom/m7-docs). Linux amd64, Go 1.27.4. Commands run on a clean tree, temporary files in memory (TMPDIR on tmpfs).
 
 | Check | Outcome |
 |---|---|
 | gofmt | exit=0 (0s) |
-| vet-windows | exit=0 (0s) |
 | vet-darwin | exit=0 (0s) |
+| vet-windows | exit=0 (0s) |
 | vet-linux | exit=0 (0s) |
-| race | exit=0 (2s) |
-| selftest | exit=0 (7s) |
+| selftest | exit=0 (9s) |
+| race | exit=0 (9s) |
 | test_dist | exit=0 (2s) |
-| test_guides | exit=0 (7s) |
+| test_guides | exit=0 (8s) |
 | test_init_gate | exit=0 (1s) |
+
+race: packages without changes since the previous run come from the Go test cache.
 
 ## AC01 — documented commands, new and existing projects
 
@@ -25,12 +27,12 @@ Code commit: `ba4d66f` (branch axiom/m7-docs). Linux amd64, Go 1.27.4. Commands 
 
 ## AC02 — this task under the skills
 
-- Claimed at revision 276 by the CLI built from `c5996a2` (integrated code), SHA-256 of the binary `6d086307880497ee6dc44c1996cb19836c7cf348334f179cdac2b0dfd15b35a4`. The skill lock `e85db1209721` was approved by the owner (D017).
+- Claimed at revision 277 by the CLI built from `c5996a2` (integrated code), SHA-256 of the binary `6d086307880497ee6dc44c1996cb19836c7cf348334f179cdac2b0dfd15b35a4`. The skill lock `e85db1209721` was approved by the owner (D017). Submitted at revision 278 and taken back before any review, because the command log had a local path; claimed again with the same skills.
 - Skills recorded by the claim in `tasks.json`:
   - implement: `implement-go` 1.0.0, sha256 `3de2e557f3e093c20291b9d85871c98d60e0de15bd3693b739120d888d85288f`, specialization for stack go (skill lock)
   - review: `review-go` 1.0.0, sha256 `3ad68478d126e30f18027c8b9d0ff34a9775cc3b49a8903fcd3c13dc0a1b2898`, specialization for stack go (skill lock)
 - Compiled in `.agents/skills` and `.claude/skills` (`.axiom/skills.manifest.json`); `skills resolve` says `compiled: current`.
-- Phases measured in `.axiom/journal.jsonl`: implementation start 2026-12-30T16:59:23Z, implementation start 2026-12-30T16:59:41Z, implementation end 2026-12-30T17:04:21Z, verification start 2026-12-30T17:04:21Z, verification end 2026-12-30T17:06:34Z. The phase `review` is measured while the review runs. Tokens of the implementation are not known to the agent, so they are not declared.
+- Phases measured in `.axiom/journal.jsonl`: implementation start 16:59:23, implementation start 16:59:41, implementation end 17:04:21, verification start 17:04:21, verification end 17:06:34, review start 17:06:34, review end 17:06:48, verification start 17:07:01, verification end 17:07:10 (2026-12-30, UTC; the first start preceded the claim, the short review one measured nothing). The phase `review` is measured while the review runs. Tokens of the implementation are not known to the agent, so they are not declared.
 - Evidence of this submission is typed (`integration-test`, `inspection`). The independent review with the compiled `review-go` follows this submission: its record completes this criterion.
 
 Limitations: no native Windows or macOS run. The Lite tracker can no longer write this repository's tracker (D017): its tests use a copy without the fields of the Go CLI.
