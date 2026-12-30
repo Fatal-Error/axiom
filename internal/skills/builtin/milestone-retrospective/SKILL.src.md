@@ -34,6 +34,7 @@
 ## final: Proposals {#proposals}
 
 - Each change names its bottlenecks and gives current and proposed configuration, rationale, risks, benefit and impact on quality.
+- To let Axiom carry out a change of review level, `proposed` is `{"kind": "review_recalibration", "category": ..., "risk": ..., "from": "DEEP", "to": "STANDARD", "tasks": [...]}` (or back), with tasks of that class never claimed. A person carries out any other change.
 - Never propose fewer mandatory checks, weaker acceptance criteria, a lighter gate, self-review, wider authorizations or edits to closed work.
 - `acceptance` lists the metrics, with operator and value, that decide whether the changes stay. `rollback` says how to go back and when: at least if regressions, missing checks or blocking findings at the gate increase.
 - When times improved and quality got worse, the core adds the change that restores the previous policy. Discuss it in the summary, do not remove it.
@@ -45,4 +46,4 @@ Compare review rounds with the kind of defect found, waiting with the order of t
 ## final: Closing {#closing}
 
 - Run `axiom retrospective check --milestone M` until it passes, commit the plan and the journal, then `axiom retrospective record --milestone M --by NAME --expect-revision N`.
-- Recording approves nothing. Proposals wait for whoever the run mode allows to decide, and work goes on with the policy in force.
+- Recording approves nothing. No new plan starts before every proposal has a decision: ask the person for `axiom retrospective approve|refuse|postpone`, or use `apply` in an adaptive run whose process authorization covers it. Never decide in the name of a person. Plans already running go on with the policy in force.

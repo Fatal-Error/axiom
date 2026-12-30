@@ -172,16 +172,26 @@ func checkLocalEvidence(root string, task *domain.Task, micro bool) error {
 	return nil
 }
 
-// macroRetrospectiveDue is the first milestone of the Macro backlog with a due
-// retrospective. Micro needs no Macro backlog: a tasks.json that is absent or
-// of something else holds nothing.
-func macroRetrospectiveDue(root string) string {
+// macroHold says why the Macro backlog lets no new plan start. Micro needs no
+// Macro backlog: a tasks.json that is absent or of something else holds nothing.
+func macroHold(root string) string {
 	raw, _ := os.ReadFile(filepath.Join(root, "tasks.json"))
 	var t domain.Tracker
-	if json.Unmarshal(raw, &t) != nil || len(domain.RetrospectivesDue(&t)) == 0 {
+	if json.Unmarshal(raw, &t) != nil {
 		return ""
 	}
-	return domain.RetrospectivesDue(&t)[0]
+	return domain.NewPlansHeld(&t)
+}
+
+// running reports whether an approved work has started: until then, another plan
+// approved in its place is a new one.
+func running(t *domain.Tracker) bool {
+	for _, task := range t.Tasks {
+		if len(t.AuthorizedMilestones) > 0 && task.Started() {
+			return true
+		}
+	}
+	return false
 }
 
 // Approve records the user's approval of the current Micro plan: the plan must
@@ -232,8 +242,8 @@ func Approve(root, fingerprint string, expectRevision *int, in ...store.Scope) (
 		if fp, err = domain.Fingerprint(t, root); err != nil {
 			return err
 		}
-		if due := macroRetrospectiveDue(root); due != "" && len(t.AuthorizedMilestones) == 0 { // a running plan may be approved again
-			return failf(KindGate, "the retrospective of milestone %s is due: no new plan starts before it is recorded", due)
+		if why := macroHold(root); why != "" && !running(t) { // a running plan may be approved again
+			return failf(KindGate, "no new plan starts now: %s", why)
 		}
 		if len(fingerprint) < 12 || !strings.HasPrefix(fp, fingerprint) {
 			return failf(KindInput, "the plan on disk differs from the one the user approved (fingerprint mismatch; give at least the 12 characters printed by `axiom --micro validate`)")

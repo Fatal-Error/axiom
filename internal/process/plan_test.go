@@ -257,7 +257,7 @@ func complete(p *ProcessImprovementPlan) {
 		p.Bottlenecks[i].Cause = "review of A-001"
 	}
 	p.Changes = []Change{{ID: "C1", Bottlenecks: []string{"B1"}, Current: raw("a"), Proposed: raw("b"), Rationale: "r", Risks: []string{"x"}, Benefit: "b", QualityImpact: "none"}}
-	p.Acceptance = []Target{{"time.in_review", "<=", &v}}
+	p.Acceptance = []Target{{Metric: "time.in_review", Op: "<=", Value: &v}}
 }
 
 // AXI-034-AC01: a complete plan passes; altered metrics, causes on missing data

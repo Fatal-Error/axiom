@@ -34,7 +34,8 @@ func clearRetrospective(t *domain.Tracker, milestone string) {
 }
 
 // RecordRetrospective checks the plan of a closed milestone and binds it to the
-// tracker, which lets new plans start. It applies no proposal.
+// tracker, which lets new plans start once each
+// proposal has a decision. It applies none.
 func RecordRetrospective(root, milestone, by string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if by = strings.TrimSpace(by); by == "" {
@@ -47,7 +48,7 @@ func RecordRetrospective(root, milestone, by string, expectRevision *int, in ...
 		if gate := findTask(t, t.ExecutionPolicy.Gates[milestone]); gate == nil || gate.Status != "DONE" {
 			return failf(KindState, "the gate of milestone %q is not DONE: an interim retrospective is checked, not recorded", milestone)
 		}
-		_, raw, errs, err := process.Check(root, milestone, false)
+		p, raw, errs, err := process.Check(root, milestone, false)
 		if errors.Is(err, process.ErrInput) {
 			return failf(KindInput, "%v", err)
 		}
@@ -60,8 +61,12 @@ func RecordRetrospective(root, milestone, by string, expectRevision *int, in ...
 		sum := sha256.Sum256(raw)
 		clearRetrospective(t, milestone)
 		r := t.ExecutionPolicy.Retrospective
+		changes := []string{}
+		for _, c := range append(p.Changes, p.Required...) {
+			changes = append(changes, c.ID)
+		}
 		r.Recorded = append(r.Recorded, domain.RetroRecord{Milestone: milestone, Plan: process.PlanPath(milestone, false),
-			SHA256: hex.EncodeToString(sum[:]), By: by, At: now()})
+			SHA256: hex.EncodeToString(sum[:]), By: by, At: now(), Changes: changes})
 		return nil
 	})
 }

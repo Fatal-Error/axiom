@@ -60,6 +60,8 @@ type Task struct {
 	ExecutionMode      *string               `json:"execution_mode"`
 	ModeRationale      *string               `json:"mode_rationale"`
 	ReviewBlock        *string               `json:"review_block"`
+	Category           string                `json:"category,omitempty"` // with risk: the class a process change is about
+	Risk               string                `json:"risk,omitempty"`     // low, medium or high
 	Status             string                `json:"status"`
 	Attempt            int                   `json:"attempt"`
 	Evidence           []Evidence            `json:"evidence"`
@@ -115,6 +117,8 @@ type RetroRecord struct {
 	SHA256    string `json:"sha256"`
 	By        string `json:"by"`
 	At        string `json:"at"`
+
+	Changes []string `json:"changes,omitempty"` // proposed: each needs a decision (D014)
 }
 
 type Tracker struct {

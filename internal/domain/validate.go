@@ -142,6 +142,9 @@ func validate(t *Tracker, root string, micro bool) Errors {
 			if !modes[mode] {
 				err("schema.mode_invalid", fmt.Sprintf("%s: execution_mode must be one of FAST, STANDARD, DEEP", tid))
 			}
+			if (task.Category == "") != (task.Risk == "") || strings.Contains(task.Category, "/") || task.Risk != "" && task.Risk != "low" && task.Risk != "medium" && task.Risk != "high" {
+				err("schema.class", fmt.Sprintf("%s: category (without /) and risk (low, medium, high) go together", tid))
+			}
 			if task.ModeRationale == nil || *task.ModeRationale == "" {
 				err("schema.mode_rationale_missing", fmt.Sprintf("%s: missing mode_rationale", tid))
 			}

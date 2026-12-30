@@ -37,8 +37,8 @@ func closableProject(t *testing.T, first string) (*microRepo, func(want int, arg
 		full := append([]string{}, args...)
 		full = append(full, "--root", r.root)
 		switch args[0] {
-		case "import", "claim", "submit", "review", "done", "reopen", "retrospective":
-			if args[0] != "retrospective" || args[1] == "record" {
+		case "import", "claim", "submit", "review", "done", "reopen", "retrospective", "run":
+			if args[0] != "retrospective" || args[1] != "plan" && args[1] != "check" {
 				now, _ := domain.Load(r.path("tasks.json"))
 				full = append(full, "--expect-revision", fmt.Sprint(now.Revision))
 			}
@@ -119,7 +119,7 @@ func TestRetrospectiveStartsWhenAGateCloses(t *testing.T) {
 		t.Error(out)
 	}
 	run(0, "claim", "PRJ-002", "--owner", "dev")
-	for _, bad := range [][]string{{"retrospective"}, {"retrospective", "plan"}, {"retrospective", "approve", "--milestone", "M1"}, {"retrospective", "check", "--milestone", "M9"}, {"skills", "resolve", "--role", "retrospective", "--task", "PRJ-009"}} {
+	for _, bad := range [][]string{{"retrospective"}, {"retrospective", "plan"}, {"retrospective", "apply-all", "--milestone", "M1"}, {"retrospective", "approve", "--milestone", "M1", "--expect-revision", "1"}, {"retrospective", "check", "--milestone", "M9"}, {"skills", "resolve", "--role", "retrospective", "--task", "PRJ-009"}} {
 		if code, _ := cli(t, append(bad, "--root", r.root)...); code != exitBadInput {
 			t.Errorf("%v: exit %d", bad, code)
 		}
@@ -219,5 +219,91 @@ func TestDueRetrospectiveHoldsANewMicroPlan(t *testing.T) {
 		r.approve() // not a Macro backlog, or nothing due
 	}
 	mustWrite(t, r.path("tasks.json"), macro)
-	r.approve() // already running
+	r.micro(exitReviewGate, "approve", "--by", "u", "--summary", "x", "--fingerprint", r.fingerprint()[:12]) // approved, never started (K3)
+	r.micro(0, "claim", "MT-001", "--owner", "dev")
+	r.approve() // running
+}
+
+// AXI-036 from the command line: a proposal holds the next milestone until it is
+// decided, by a person or by an adaptive run, and can be rolled back.
+func TestDecisionsFromTheCommandLine(t *testing.T) {
+	r, run := closableProject(t, "M1")
+	raw, _ := os.ReadFile(r.path("tasks.json"))
+	var tr domain.Tracker
+	_ = json.Unmarshal(raw, &tr)
+	// a second task in M2, besides its gate
+	extra := *tr.Tasks[1]
+	extra.ID, extra.Category, extra.Risk = "PRJ-003", "docs", "low"
+	extra.Specification = strings.Replace(extra.Specification, "prj-002", "prj-003", 1)
+	spec, _ := os.ReadFile(r.path(tr.RequirementsSource))
+	spec = append(spec, "\n<a id=\"prj-003\"></a>\nz\n"...)
+	mustWrite(t, r.path(tr.RequirementsSource), spec)
+	tr.RequirementsSHA256 = fmt.Sprintf("%x", sha256.Sum256(spec))
+	extra.AcceptanceCriteria = []domain.AcceptanceCriterion{{ID: "PRJ-003-AC01", Description: "x"}}
+	block := "B"
+	extra.ReviewBlock = &block
+	tr.Tasks = append(tr.Tasks, &extra)
+	for i := range tr.Milestones {
+		if tr.Milestones[i].ID == "M2" {
+			tr.Milestones[i].TaskCount++
+		}
+	}
+	raw, _ = json.MarshalIndent(&tr, "", "  ")
+	mustWrite(t, r.path("tasks.json"), raw)
+	run(0, "done", "PRJ-001")
+	raw, _ = os.ReadFile(r.path(".axiom/retrospectives/M1.json"))
+	var p map[string]interface{}
+	_ = json.Unmarshal(raw, &p)
+	p["summary"], p["rollback"] = "s", "r"
+	p["bottlenecks"] = []interface{}{map[string]interface{}{"id": "B1", "metrics": []string{"tasks.reopened"}, "evidence": "e", "cause": "c"}}
+	p["acceptance"] = []interface{}{map[string]interface{}{"metric": "tasks.reopened", "op": "<=", "value": 0}}
+	change := func(id string, proposed interface{}) map[string]interface{} {
+		return map[string]interface{}{"id": id, "bottlenecks": []string{"B1"}, "current": "DEEP", "proposed": proposed, "rationale": "r", "risks": []string{"r"}, "benefit": "b", "quality_impact": "q"}
+	}
+	recal := map[string]interface{}{"kind": "review_recalibration", "category": "docs", "risk": "low", "from": "DEEP", "to": "FAST", "tasks": []string{"PRJ-003"}}
+	p["changes"] = []interface{}{change("CH-1", recal), change("CH-2", "a note")}
+	save := func() {
+		raw, _ := json.Marshal(p)
+		mustWrite(t, r.path(".axiom/retrospectives/M1.json"), raw)
+	}
+	save()
+	run(exitReviewGate, "retrospective", "check", "--milestone", "M1") // FAST
+	recal["to"] = "STANDARD"
+	save()
+	if out := run(0, "retrospective", "record", "--milestone", "M1", "--by", "dev"); !strings.Contains(out, `"change": "CH-2"`) {
+		t.Fatal(out)
+	}
+	for _, cmd := range []string{"status", "ready", "handoff"} {
+		if out := run(0, cmd); !strings.Contains(out, `"decisions_due": [`) {
+			t.Error(cmd, out)
+		}
+	}
+	if out := run(0, "handoff", "--markdown"); !strings.Contains(out, "## Proposals to decide\n\n- M1 CH-1:") {
+		t.Error(out)
+	}
+	authorize := func(args ...string) {
+		t.Helper()
+		args = append([]string{"run", "authorize", "--agent", "dev", "--milestone", "M2"}, args...)
+		out := run(0, args...)
+		i := strings.Index(out, `"fingerprint": "`) + len(`"fingerprint": "`)
+		run(0, append(args, "--by", "user", "--fingerprint", out[i:i+12])...)
+	}
+	authorize("--kind", "development", "--mode", "ADAPTIVE_AUTOPILOT")
+	run(exitBadInput, "run", "authorize", "--agent", "dev", "--milestone", "M2", "--kind", "process", "--change", "review_recalibration", "--class", "docs/low", "--criterion", "tasks.reopened<=NaN")
+	authorize("--kind", "process", "--change", "review_recalibration", "--class", "docs/low", "--criterion", "tasks.reopened<=0")
+	run(0, "run", "start", "--agent", "dev", "--mode", "ADAPTIVE_AUTOPILOT", "--authorization", "A1", "--process-authorization", "A2")
+	if out := run(0, "retrospective", "apply", "--milestone", "M1", "--change", "CH-1", "--agent", "dev", "--reason", "criteria met"); !strings.Contains(out, `"run": "R1"`) || !strings.Contains(out, `"to": "STANDARD"`) {
+		t.Fatal(out)
+	}
+	run(exitReviewGate, "retrospective", "apply", "--milestone", "M1", "--change", "CH-2", "--agent", "dev", "--reason", "x")
+	run(exitReviewGate, "claim", "PRJ-003", "--owner", "dev")
+	run(exitReviewGate, "retrospective", "refuse", "--milestone", "M1", "--change", "CH-2", "--by", "dev", "--reason", "x")
+	if out := run(0, "retrospective", "refuse", "--milestone", "M1", "--change", "CH-2", "--by", "user", "--reason", "x"); !strings.Contains(out, `"decisions_due": []`) {
+		t.Fatal(out)
+	}
+	if out := run(0, "retrospective", "rollback", "C1", "--by", "dev", "--reason", "worse"); !strings.Contains(out, `"restored": [`) || !strings.Contains(out, `"policy_version": 3`) {
+		t.Fatal(out)
+	}
+	run(0, "claim", "PRJ-003", "--owner", "dev")
+	run(0, "validate")
 }

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"axiom/internal/domain"
@@ -151,7 +152,20 @@ func TestDueRetrospectiveHoldsWhatHasNotStarted(t *testing.T) {
 		t.Fatal(held)
 	}
 	tr.ExecutionPolicy.Retrospective.Due = []string{"closed"}
-	if held := domain.HeldByRetrospective(tr); !reflect.DeepEqual(held, map[string]string{"new": "closed", "next": "closed"}) {
-		t.Fatal(held)
+	for _, text := range []string{"retrospective of milestone closed is due", "proposes X"} {
+		if held := domain.HeldByRetrospective(tr); len(held) != 2 || !strings.Contains(held["new"], text) || !strings.Contains(held["next"], text) {
+			t.Fatal(held)
+		}
+		*tr.ExecutionPolicy.Retrospective = domain.Retrospectives{Recorded: []domain.RetroRecord{{Milestone: "closed", SHA256: "s", Changes: []string{"X"}}}}
+	}
+	for outcome, held := range map[string]int{domain.OutcomeRefused: 0, domain.OutcomePostponed: 0, "": 2} {
+		d := &domain.Decision{Milestone: "closed", PlanSHA256: "s", Change: "X", Outcome: outcome}
+		if outcome == "" {
+			d.PlanSHA256 = "of an earlier plan"
+		}
+		tr.Process = &domain.Process{Decisions: []*domain.Decision{d}}
+		if got := domain.HeldByRetrospective(tr); len(got) != held {
+			t.Fatal(outcome, got)
+		}
 	}
 }

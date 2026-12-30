@@ -101,11 +101,7 @@ type Change struct {
 }
 
 // Target is an acceptance metric: the change is kept only if it holds.
-type Target struct {
-	Metric string   `json:"metric"`
-	Op     string   `json:"op"` // <= or >=
-	Value  *float64 `json:"value"`
-}
+type Target = domain.Criterion
 
 // RestoreID is the change the core proposes when speed was paid with quality.
 const RestoreID = "RESTORE-PREVIOUS-POLICY"
@@ -404,30 +400,39 @@ func exactKeys(dec *json.Decoder, fields bool) error {
 	return err
 }
 
+// ReadPlan reads the plan of a milestone and returns its bytes, not checked.
+func ReadPlan(root, milestone string, interim bool) (*ProcessImprovementPlan, []byte, error) {
+	path := PlanPath(milestone, interim)
+	if err := domain.CheckMicroDir(root); err != nil {
+		return nil, nil, err
+	}
+	if err := realDir(filepath.Join(root, ".axiom", "retrospectives")); err != nil {
+		return nil, nil, err
+	}
+	data, err := store.ReadMicroFile(root, strings.TrimPrefix(path, ".axiom/"))
+	if err != nil {
+		return nil, nil, err
+	}
+	if data == nil {
+		return nil, nil, fmt.Errorf("%w: no %s: run `axiom retrospective plan --milestone %s`", ErrInput, path, milestone)
+	}
+	p, err := decode(data)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%w: %s: %v", ErrInput, path, err)
+	}
+	if p.Milestone != milestone || p.Interim != interim {
+		return nil, nil, fmt.Errorf("%w: %s holds another retrospective (milestone %s, interim %v)", ErrInput, path, p.Milestone, p.Interim)
+	}
+	return p, data, nil
+}
+
 // Check reads the plan of a milestone, computes its measured part again and
 // verifies what the agent wrote. It returns the bytes it checked.
 func Check(root, milestone string, interim bool) (*ProcessImprovementPlan, []byte, domain.Errors, error) {
 	root = filepath.Clean(root)
-	path := PlanPath(milestone, interim)
-	if err := domain.CheckMicroDir(root); err != nil {
-		return nil, nil, nil, err
-	}
-	if err := realDir(filepath.Join(root, ".axiom", "retrospectives")); err != nil {
-		return nil, nil, nil, err
-	}
-	data, err := store.ReadMicroFile(root, strings.TrimPrefix(path, ".axiom/"))
+	p, data, err := ReadPlan(root, milestone, interim)
 	if err != nil {
 		return nil, nil, nil, err
-	}
-	if data == nil {
-		return nil, nil, nil, fmt.Errorf("%w: no %s: run `axiom retrospective plan --milestone %s`", ErrInput, path, milestone)
-	}
-	p, err := decode(data)
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("%w: %s: %v", ErrInput, path, err)
-	}
-	if p.Milestone != milestone || p.Interim != interim {
-		return nil, nil, nil, fmt.Errorf("%w: %s holds another retrospective (milestone %s, interim %v)", ErrInput, path, p.Milestone, p.Interim)
 	}
 	journal, err := store.ReadMicroFile(root, store.JournalFile)
 	if err != nil {
@@ -543,6 +548,9 @@ func written(p *ProcessImprovementPlan) domain.Errors {
 			if !found[b] {
 				bad("incomplete", "change %s refers to unknown bottleneck %s", c.ID, b)
 			}
+		}
+		if _, err := c.Recalibration(); err != nil {
+			bad("incomplete", "change %s: %s: %v", c.ID, RecalibrationKind, err)
 		}
 		risks := len(c.Risks) > 0
 		for _, r := range c.Risks {

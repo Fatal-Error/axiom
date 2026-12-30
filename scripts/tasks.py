@@ -226,6 +226,8 @@ def governed(d):
     found = ["execution_policy.skills"] if "skills" in policy else []
     if (policy.get("retrospective") or {}).get("due"):
         found.append("execution_policy.retrospective.due")
+    if any(r.get("changes") for r in rows(policy.get("retrospective") or {}, "recorded")):
+        found.append("execution_policy.retrospective.recorded.changes")
     if "process" in d:
         found.append("process")
     for t in rows(d, "tasks"):
@@ -694,12 +696,21 @@ def ancestors(b, tid):
     return seen
 
 
-def macro_retrospective_due(root):
-    """First due retrospective of the Macro backlog; a tasks.json that is absent or of something else holds nothing."""
+def macro_hold(root):
+    """Why the Macro backlog lets no new plan start; a tasks.json that is absent or of something else holds nothing."""
     try:
-        return json.loads((Path(root) / "tasks.json").read_text(encoding="utf-8"))["execution_policy"]["retrospective"]["due"][0]
-    except (OSError, ValueError, LookupError, TypeError):
-        return None
+        d = json.loads((Path(root) / "tasks.json").read_text(encoding="utf-8"))
+        retro = d["execution_policy"]["retrospective"]
+        if retro.get("due"):
+            return f"the retrospective of milestone {retro['due'][0]} is due"
+        decided = {(x["milestone"], x["plan_sha256"], x["change"]) for x in (d.get("process") or {}).get("decisions") or []}
+        for r in retro.get("recorded") or []:
+            for change in r.get("changes") or []:
+                if (r["milestone"], r["sha256"], change) not in decided:
+                    return f"the retrospective of milestone {r['milestone']} proposes {change}, which has no decision yet"
+    except (OSError, ValueError, LookupError, TypeError, AttributeError):
+        pass
+    return None
 
 
 def do_approve(b, args):
@@ -717,9 +728,10 @@ def do_approve(b, args):
     if len(args.fingerprint) < 12 or not fingerprint(b).startswith(args.fingerprint):
         fail("the plan on disk differs from the one the user approved (fingerprint mismatch; "
              "give at least the 12 characters printed by `--micro validate`)")
-    due = macro_retrospective_due(args.root)
-    if due and not d["authorized_milestones"]:  # a running plan may be approved again
-        fail(f"the retrospective of milestone {due} is due: no new plan starts before it is recorded")
+    held = macro_hold(args.root)
+    running = d["authorized_milestones"] and any(t["status"] != "TODO" or t["attempt"] or t.get("previous_attempts") for t in d["tasks"])
+    if held and not running:  # a running plan may be approved again; another one in place of a plan never started is new
+        fail(f"no new plan starts now: {held}")
     d["authorized_milestones"] = [m["id"] for m in d["milestones"]]
     d["requirements_sha256"] = fingerprint(b)
     return f"plan approved by {args.by}: {args.summary} (fingerprint {d['requirements_sha256'][:12]})"

@@ -247,6 +247,9 @@ func cmdReady(argv []string) int {
 	if due := domain.RetrospectivesDue(t); len(due) > 0 {
 		data["retrospectives_due"] = due // before anything else
 	}
+	if due := domain.DecisionsDue(t); len(due) > 0 {
+		data["decisions_due"] = due
+	}
 	if r := domain.SummarizeRun(t, time.Now()); r != nil {
 		data["run"] = r
 	}

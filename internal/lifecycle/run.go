@@ -26,12 +26,15 @@ func ProposeAuthorization(t *domain.Tracker, a domain.Authorization) (domain.Aut
 	}
 	switch a.Kind {
 	case domain.AuthDevelopment:
-		if _, ok := domain.Within(a.Modes, domain.RunModes); !ok || len(a.Modes) == 0 || len(a.Changes) > 0 {
-			return a, failf(KindInput, "a development authorization names one or more modes (%s) and no change", strings.Join(domain.RunModes, ", "))
+		if _, ok := domain.Within(a.Modes, domain.RunModes); !ok || len(a.Modes) == 0 || len(a.Changes)+len(a.Classes)+len(a.Criteria) > 0 {
+			return a, failf(KindInput, "a development authorization names one or more modes (%s) and no change, class or criterion", strings.Join(domain.RunModes, ", "))
 		}
 	case domain.AuthProcess:
 		if _, ok := domain.Within(a.Changes, domain.ProcessChanges); !ok || len(a.Changes) == 0 || len(a.Modes) > 0 {
 			return a, failf(KindInput, "a process authorization names one or more changes (%s) and no mode", strings.Join(domain.ProcessChanges, ", "))
+		}
+		if len(a.Classes) == 0 || len(a.Criteria) == 0 {
+			return a, failf(KindInput, "a process authorization names the classes of tasks (category/risk) and the criteria that a change needs")
 		}
 	default:
 		return a, failf(KindInput, "kind must be %s or %s", domain.AuthDevelopment, domain.AuthProcess)

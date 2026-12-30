@@ -91,6 +91,8 @@ type PlanTask struct {
 	AcceptanceCriteria []domain.AcceptanceCriterion `json:"acceptance_criteria"`
 	ExecutionMode      string                       `json:"execution_mode"`
 	ModeRationale      string                       `json:"mode_rationale"`
+	Category           string                       `json:"category"`
+	Risk               string                       `json:"risk"`
 	ReviewBlock        string                       `json:"review_block,omitempty"`
 }
 
@@ -331,7 +333,7 @@ func addPlan(t *domain.Tracker, p *Plan) {
 		task := &domain.Task{ID: pt.ID, Milestone: pt.Milestone, Title: pt.Title, Priority: pt.Priority,
 			Dependencies: append([]string{}, pt.Dependencies...), Specification: pt.Specification,
 			Deliverable: pt.Deliverable, AcceptanceCriteria: append([]domain.AcceptanceCriterion{}, pt.AcceptanceCriteria...),
-			ExecutionMode: optional(pt.ExecutionMode), ModeRationale: optional(pt.ModeRationale), ReviewBlock: optional(pt.ReviewBlock),
+			ExecutionMode: optional(pt.ExecutionMode), ModeRationale: optional(pt.ModeRationale), Category: pt.Category, Risk: pt.Risk, ReviewBlock: optional(pt.ReviewBlock),
 			Status: "TODO", Evidence: []domain.Evidence{}, PreviousAttempts: []domain.PreviousAttempt{}}
 		t.Tasks = append(t.Tasks, task)
 		for i := range t.Milestones {

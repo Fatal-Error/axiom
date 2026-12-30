@@ -12,12 +12,16 @@ import (
 )
 
 // cmdRetrospective: plan computes and writes the draft, check verifies the
-// completed plan, record binds it to the tracker. None applies a proposal.
+// completed plan, record binds it to the tracker. Then a person decides on each
+// proposal (approve, refuse, postpone), or an adaptive run applies it.
 func cmdRetrospective(argv []string) int {
 	usage := func() int {
 		fmt.Fprintln(os.Stderr, "usage: axiom retrospective plan --milestone M [--replace] [--root DIR]")
 		fmt.Fprintln(os.Stderr, "       axiom retrospective check --milestone M [--interim] [--root DIR]")
 		fmt.Fprintln(os.Stderr, "       axiom retrospective record --milestone M --by NAME --expect-revision N [--root DIR]")
+		fmt.Fprintln(os.Stderr, "       axiom retrospective approve|refuse|postpone --milestone M --change ID --by NAME --reason R --expect-revision N [--root DIR]")
+		fmt.Fprintln(os.Stderr, "       axiom retrospective apply --milestone M --change ID --agent NAME --reason R --expect-revision N [--root DIR]")
+		fmt.Fprintln(os.Stderr, "       axiom retrospective rollback DECISION --by NAME --reason R --expect-revision N [--root DIR]")
 		return exitBadInput
 	}
 	if len(argv) == 0 {
@@ -82,7 +86,48 @@ func cmdRetrospective(argv []string) int {
 		}
 		recorded := t.ExecutionPolicy.Retrospective.Recorded
 		printJSON(envelope{SchemaVersion: 1, Command: "retrospective", Revision: t.Revision, Data: map[string]interface{}{
-			"recorded": recorded[len(recorded)-1], "retrospectives_due": append([]string{}, domain.RetrospectivesDue(t)...)}})
+			"recorded": recorded[len(recorded)-1], "retrospectives_due": append([]string{}, domain.RetrospectivesDue(t)...), "decisions_due": append([]domain.Undecided{}, domain.DecisionsDue(t)...)}})
+		return exitOK
+	case "approve", "refuse", "postpone", "apply", "rollback":
+		change, by := new(string), new(string)
+		if action != "rollback" {
+			change = fs.String("change", "", "change of the recorded plan (required)")
+		}
+		if action == "apply" {
+			by = fs.String("agent", "", "the agent of the adaptive run (required)")
+		} else {
+			by = fs.String("by", "", "who decides (required)")
+		}
+		reason := fs.String("reason", "", "why (required)")
+		args, rev, err := parseFlags(fs, argv)
+		if err != nil {
+			return exitBadInput
+		}
+		if action == "rollback" && len(args) != 1 || action != "rollback" && (len(args) != 0 || *milestone == "" || *change == "") {
+			return usage()
+		}
+		sc := scope("retrospective "+action, argv)
+		var t *domain.Tracker
+		switch action {
+		case "rollback":
+			t, err = lifecycle.RollbackChange(*root, args[0], *by, *reason, rev, sc)
+		case "apply":
+			t, err = lifecycle.ApplyChange(*root, *milestone, *change, *by, *reason, rev, sc)
+		default:
+			outcome := map[string]string{"approve": domain.OutcomeApplied, "refuse": domain.OutcomeRefused, "postpone": domain.OutcomePostponed}[action]
+			t, err = lifecycle.Decide(*root, *milestone, *change, outcome, *by, *reason, rev, sc)
+		}
+		if err != nil {
+			return mapTransitionError(err)
+		}
+		d := t.Process.Decisions[len(t.Process.Decisions)-1]
+		for _, x := range t.Process.Decisions {
+			if action == "rollback" && x.ID == args[0] {
+				d = x
+			}
+		}
+		printJSON(envelope{SchemaVersion: 1, Command: "retrospective", Revision: t.Revision, Data: map[string]interface{}{
+			"decision": d, "decisions_due": append([]domain.Undecided{}, domain.DecisionsDue(t)...)}})
 		return exitOK
 	}
 	return usage()

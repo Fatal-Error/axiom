@@ -261,7 +261,8 @@ class TasksTool(unittest.TestCase):
         def past(d): d["tasks"][0]["previous_attempts"] = [{"evidence": [], "review": {"findings": []}}]
         def due(d): d["execution_policy"]["retrospective"] = {"due": ["M1"]}
         def runs(d): d["process"] = {"policy_version": 1}
-        for change in (policy, criterion, recorded, typed, findings, past, due, runs):
+        def proposals(d): d["execution_policy"]["retrospective"] = {"recorded": [{"changes": ["X"]}]}
+        for change in (policy, criterion, recorded, typed, findings, past, due, runs, proposals):
             data = json.loads(original)
             change(data)
             path.write_text(json.dumps(data), encoding="utf-8")
@@ -806,6 +807,17 @@ class MicroMode(unittest.TestCase):
         self.assertIn("no new plan starts", self.micro(*approve, ok=False))
         path.write_text("[]", encoding="utf-8")
         self.micro(*approve)
+        data["execution_policy"]["retrospective"] = {"recorded": [{"milestone": "M1", "sha256": "s", "changes": ["X"]}]}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.assertIn("proposes X", self.micro(*approve, ok=False))  # approved, never started: another plan is new
+        micro = self.data()
+        micro["tasks"][0]["attempt"] = 1
+        (self.root / ".axiom" / "tasks.json").write_text(json.dumps(micro), encoding="utf-8")
+        self.micro(*approve)
+        micro = self.data()
+        micro["tasks"][0]["attempt"] = 0
+        (self.root / ".axiom" / "tasks.json").write_text(json.dumps(micro), encoding="utf-8")
+        data["process"] = {"decisions": [{"milestone": "M1", "plan_sha256": "s", "change": "X"}]}
         path.write_text(json.dumps(data), encoding="utf-8")
         self.micro(*approve)
 

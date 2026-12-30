@@ -3,7 +3,10 @@ package main
 import (
 	"flag"
 	"fmt"
+	"math"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"axiom/internal/domain"
@@ -15,7 +18,7 @@ import (
 func cmdRun(argv []string) int {
 	usage := func() int {
 		fmt.Fprintln(os.Stderr, "usage: axiom run authorize --kind development --agent NAME --milestone M... --mode MODE... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]")
-		fmt.Fprintln(os.Stderr, "       axiom run authorize --kind process --agent NAME --milestone M... --change review_recalibration [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]")
+		fmt.Fprintln(os.Stderr, "       axiom run authorize --kind process --agent NAME --milestone M... --change review_recalibration --class CATEGORY/RISK... --criterion 'METRIC<=VALUE'... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]")
 		fmt.Fprintln(os.Stderr, "       axiom run revoke ID --by NAME --reason R --expect-revision N")
 		fmt.Fprintln(os.Stderr, "       axiom run start --agent NAME --mode MODE --authorization ID [--process-authorization ID] [--milestone M...] --expect-revision N")
 		fmt.Fprintln(os.Stderr, "       axiom run stop --by NAME --reason R [--end] --expect-revision N")
@@ -52,7 +55,7 @@ func cmdRun(argv []string) int {
 		}
 		return show(t)
 	}
-	var milestones, modes, changes listFlag
+	var milestones, modes, changes, classes, criteria listFlag
 	switch action {
 	case "authorize":
 		kind := fs.String("kind", "", "development or process (required)")
@@ -63,6 +66,8 @@ func cmdRun(argv []string) int {
 		fs.Var(&milestones, "milestone", "milestone (repeatable)")
 		fs.Var(&modes, "mode", "allowed run mode (development, repeatable)")
 		fs.Var(&changes, "change", "allowed process change (process, repeatable)")
+		fs.Var(&classes, "class", "category/risk of the tasks that may change (process, repeatable)")
+		fs.Var(&criteria, "criterion", "METRIC<=VALUE or METRIC>=VALUE that the retrospective must show (process, repeatable)")
 		fs.String("expect-revision", "", "compare-and-set guard, to record")
 		args, err := parsePositional(fs, argv)
 		if err != nil {
@@ -71,7 +76,15 @@ func cmdRun(argv []string) int {
 		if len(args) != 0 {
 			return usage()
 		}
-		a := domain.Authorization{Kind: *kind, Agent: *agent, Milestones: milestones, Modes: modes, Changes: changes, ExpiresAt: *expires}
+		a := domain.Authorization{Kind: *kind, Agent: *agent, Milestones: milestones, Modes: modes, Changes: changes, Classes: classes, ExpiresAt: *expires}
+		for _, c := range criteria {
+			x, err := criterion(c)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "ERROR:", err)
+				return exitBadInput
+			}
+			a.Criteria = append(a.Criteria, x)
+		}
 		if *by == "" && *fingerprint == "" { // nothing recorded: what to show to the person who decides
 			t, err := domain.LoadIn(*root, false)
 			if err != nil {
@@ -129,4 +142,15 @@ func cmdRun(argv []string) int {
 		}
 	}
 	return usage()
+}
+
+func criterion(s string) (domain.Criterion, error) {
+	for _, op := range []string{"<=", ">="} {
+		if metric, value, ok := strings.Cut(s, op); ok && strings.TrimSpace(metric) != "" {
+			if v, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil && !math.IsNaN(v) && !math.IsInf(v, 0) {
+				return domain.Criterion{Metric: strings.TrimSpace(metric), Op: op, Value: &v}, nil
+			}
+		}
+	}
+	return domain.Criterion{}, fmt.Errorf("criterion %q must be METRIC<=VALUE or METRIC>=VALUE", s)
 }

@@ -27,8 +27,11 @@ func dev(milestones ...string) domain.Authorization {
 }
 
 func proc(milestones ...string) domain.Authorization {
-	return domain.Authorization{Kind: domain.AuthProcess, Agent: "coordinator", Milestones: milestones, Changes: domain.ProcessChanges}
+	return domain.Authorization{Kind: domain.AuthProcess, Agent: "coordinator", Milestones: milestones, Changes: domain.ProcessChanges,
+		Classes: []string{"docs/low", "docs/high"}, Criteria: []domain.Criterion{{Metric: "tasks.reopened", Op: "<=", Value: number(0)}}}
 }
+
+func number(v float64) *float64 { return &v }
 
 func start(t *testing.T, root string, r domain.Run) error {
 	t.Helper()
@@ -73,6 +76,7 @@ func TestAuthorizationIsApprovedByAnotherPerson(t *testing.T) {
 	for i, bad := range []domain.Authorization{{}, dev(), dev(""), dev("M0", ""), {Kind: "x", Agent: "a", Milestones: []string{"M0"}}, {Kind: domain.AuthDevelopment, Agent: "a", Milestones: []string{"M0"}},
 		{Kind: domain.AuthDevelopment, Agent: "a", Milestones: []string{"M0"}, Modes: []string{"autopilot"}}, {Kind: domain.AuthProcess, Agent: "a", Milestones: []string{"M0"}},
 		{Kind: domain.AuthProcess, Agent: "a", Milestones: []string{"M0"}, Changes: []string{"skip_checks"}},
+		{Kind: domain.AuthProcess, Agent: "a", Milestones: []string{"M0"}, Changes: domain.ProcessChanges},
 		{Kind: domain.AuthDevelopment, Agent: "a", Milestones: []string{"M0"}, Modes: domain.RunModes, ExpiresAt: "2001-01-01T00:00:00Z"},
 		{Kind: domain.AuthDevelopment, Agent: "a", Milestones: []string{"M0"}, Modes: domain.RunModes, ExpiresAt: "tomorrow"}} {
 		if _, err := ProposeAuthorization(mustLoad(t, root), bad); err == nil {

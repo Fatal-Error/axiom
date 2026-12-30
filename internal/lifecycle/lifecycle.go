@@ -160,8 +160,8 @@ func claimAt(root, taskID, owner, branch, worktree, head string, capabilities []
 		if task.Status != "TODO" {
 			return fmt.Errorf("%s is %s, expected TODO", taskID, task.Status)
 		}
-		if due := domain.HeldByRetrospective(t)[task.Milestone]; due != "" {
-			return failf(KindGate, "%s: the retrospective of milestone %s is due: run the milestone-retrospective skill and `axiom retrospective record` it first", taskID, due)
+		if why := domain.HeldByRetrospective(t)[task.Milestone]; why != "" {
+			return failf(KindGate, "%s: %s", taskID, why)
 		}
 		if err := checkRun(t, task, owner); err != nil {
 			return err

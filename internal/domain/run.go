@@ -34,6 +34,7 @@ type Process struct {
 	PolicyVersion  int              `json:"policy_version"`
 	Authorizations []*Authorization `json:"authorizations,omitempty"`
 	Runs           []*Run           `json:"runs,omitempty"`
+	Decisions      []*Decision      `json:"decisions,omitempty"`
 }
 
 // Authorization is a delegation from a person to an agent. It never widens
@@ -43,8 +44,10 @@ type Authorization struct {
 	Kind               string      `json:"kind"`
 	Agent              string      `json:"agent"`
 	Milestones         []string    `json:"milestones"`
-	Modes              []string    `json:"modes,omitempty"`   // development
-	Changes            []string    `json:"changes,omitempty"` // process
+	Modes              []string    `json:"modes,omitempty"`    // development
+	Changes            []string    `json:"changes,omitempty"`  // process
+	Classes            []string    `json:"classes,omitempty"`  // process: category/risk
+	Criteria           []Criterion `json:"criteria,omitempty"` // process: what the retrospective must show
 	ExpiresAt          string      `json:"expires_at,omitempty"`
 	RequirementsSHA256 string      `json:"requirements_sha256"` // the plan it was given for
 	Fingerprint        string      `json:"fingerprint"`
@@ -218,8 +221,8 @@ func validateProcess(t *Tracker, micro bool, err func(code, msg string)) {
 			bad("authorization %d must have id A%d", i+1, i+1)
 			continue
 		}
-		okKind := a.Kind == AuthDevelopment && len(a.Modes) > 0 && len(a.Changes) == 0 && within(a.Modes, RunModes) ||
-			a.Kind == AuthProcess && len(a.Changes) > 0 && len(a.Modes) == 0 && within(a.Changes, ProcessChanges)
+		okKind := a.Kind == AuthDevelopment && len(a.Modes) > 0 && len(a.Changes)+len(a.Classes)+len(a.Criteria) == 0 && within(a.Modes, RunModes) ||
+			a.Kind == AuthProcess && len(a.Changes) > 0 && len(a.Classes) > 0 && len(a.Criteria) > 0 && len(a.Modes) == 0 && within(a.Changes, ProcessChanges)
 		if !okKind || len(a.Milestones) == 0 || strings.TrimSpace(a.Agent) == "" || strings.TrimSpace(a.ApprovedBy) == "" || a.ApprovedAt == "" {
 			bad("authorization %s is incomplete, or allows something unknown", a.ID)
 		}
@@ -230,6 +233,7 @@ func validateProcess(t *Tracker, micro bool, err func(code, msg string)) {
 			bad("authorization %s is not the one that was approved (fingerprint mismatch)", a.ID)
 		}
 	}
+	validateDecisions(p, bad)
 	open := 0
 	for i, r := range p.Runs {
 		if r == nil || r.ID != fmt.Sprintf("R%d", i+1) {

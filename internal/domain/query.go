@@ -155,6 +155,7 @@ type StatusData struct {
 	Ready      []ReadyItem         `json:"ready"`
 	Micro      *MicroSummary       `json:"micro,omitempty"`
 	RetroDue   []string            `json:"retrospectives_due,omitempty"` // closed milestones to run the milestone-retrospective skill on, now
+	Undecided  []Undecided         `json:"decisions_due,omitempty"`      // proposals of recorded retrospectives
 	Run        *RunSummary         `json:"run,omitempty"`                // the open run
 }
 
@@ -220,7 +221,7 @@ func Status(t *Tracker) StatusData {
 	if len(ready) > 5 {
 		ready = ready[:5]
 	}
-	return StatusData{Revision: t.Revision, Counts: counts, Milestones: milestones, Active: active, Ready: ready, RetroDue: RetrospectivesDue(t), Run: SummarizeRun(t, time.Now())}
+	return StatusData{Revision: t.Revision, Counts: counts, Milestones: milestones, Active: active, Ready: ready, RetroDue: RetrospectivesDue(t), Undecided: DecisionsDue(t), Run: SummarizeRun(t, time.Now())}
 }
 
 // RetrospectivesDue lists the closed milestones whose retrospective is not recorded.
@@ -231,23 +232,23 @@ func RetrospectivesDue(t *Tracker) []string {
 	return nil
 }
 
-// HeldByRetrospective maps each milestone that has not started to the first one
-// with a due retrospective: its tasks cannot be claimed before the retrospective
-// is recorded. Running milestones go on (D014).
+// HeldByRetrospective maps each milestone that has not started to why it may not:
+// a retrospective to record, or proposals to decide on. Running milestones go
+// on (D014).
 func HeldByRetrospective(t *Tracker) map[string]string {
-	held, due := map[string]string{}, RetrospectivesDue(t)
-	if len(due) == 0 {
+	held, why := map[string]string{}, NewPlansHeld(t)
+	if why == "" {
 		return held
 	}
 	started := map[string]bool{}
 	for _, task := range t.Tasks {
-		if task.Status != "TODO" || task.Attempt > 0 {
+		if task.Started() {
 			started[task.Milestone] = true
 		}
 	}
 	for _, m := range t.Milestones {
 		if !started[m.ID] {
-			held[m.ID] = due[0]
+			held[m.ID] = why
 		}
 	}
 	return held
