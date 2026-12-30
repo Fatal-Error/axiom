@@ -75,7 +75,7 @@ func run(argv []string) int {
 	}
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom [--micro] <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify doctor handoff claim submit review done block unblock release reopen; with --micro also new approve")
+		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify doctor handoff skills claim submit review done block unblock release reopen; with --micro also new approve")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -105,6 +105,8 @@ func run(argv []string) int {
 		return cmdImport(rest)
 	case "verify":
 		return cmdVerify(rest)
+	case "skills":
+		return cmdSkills(rest)
 	case "doctor":
 		return cmdDoctor(rest)
 	case "handoff":

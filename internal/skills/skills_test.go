@@ -1,0 +1,189 @@
+package skills
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"axiom/internal/domain"
+)
+
+const ioImpl = `"inputs":[{"contract":"TaskBrief","fields":["task_id"]}],"outputs":[{"contract":"ChangeSet","fields":["task_id","branch","base_sha","head_sha"]},{"contract":"EvidenceBundle","fields":["task_id","head_sha","entries"]}]`
+
+func src(meta, body string) string { return "---\n{" + meta + "}\n---\n" + body }
+
+func m(id, extra string) string {
+	s := `"id":"` + id + `","version":"1.0.0","description":"d"`
+	if extra != "" {
+		s += "," + extra
+	}
+	return s
+}
+
+const baseBody = "## final: Claim {#claim}\nClaim first.\n\n## abstract: Tools {#tools}\nChild: name the tools.\n\n## default: Style {#style}\nKeep it small.\n"
+
+var base = src(m("base", `"role":"implement","capabilities":["git"],"evidence":["unit-test"],"review_levels":["FAST","STANDARD","DEEP"],`+ioImpl), baseBody)
+
+const fill = "## default: Tools {#tools}\nUse go.\n"
+
+// project writes sources (id -> text) as project skills and loads them.
+func project(t *testing.T, sources map[string]string) (*Set, domain.Errors) {
+	t.Helper()
+	root := t.TempDir()
+	for id, text := range sources {
+		dir := filepath.Join(root, filepath.FromSlash(SourceDir), id)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, SourceFile), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set, errs, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return set, errs
+}
+
+func has(errs domain.Errors, code, text string) bool {
+	for _, x := range errs {
+		if x.Code == code && strings.Contains(x.Message, text) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestInheritance(t *testing.T) {
+	set, errs := project(t, map[string]string{"base": base,
+		"child": src(m("child", `"extends":"base","stack":"go","capabilities":["git","go"]`), fill+"\n## final: Lock {#lock}\nNew rule.\n")})
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	infos, errs := set.Validate()
+	if len(errs) > 0 || len(infos) != 2 || !infos[0].Abstract || infos[1].Abstract {
+		t.Fatalf("%v %+v", errs, infos)
+	}
+	r, errs := set.Resolve("child")
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	got := ""
+	for _, s := range r.Sections {
+		got += s.Kind + ":" + s.ID + "@" + s.From + " "
+	}
+	if got != "final:claim@base default:tools@child default:style@base final:lock@child " {
+		t.Fatal(got)
+	}
+	if r.Role != "implement" || strings.Join(r.Capabilities, ",") != "git,go" || strings.Join(r.Evidence, ",") != "unit-test" || strings.Join(r.Chain, " ") != "base@1.0.0 child@1.0.0" {
+		t.Fatalf("%+v", r)
+	}
+	if _, errs := set.Resolve("base"); !has(errs, "section.abstract_unfilled", "tools") {
+		t.Fatal(errs)
+	}
+}
+
+func TestRefused(t *testing.T) {
+	child := func(extra, body string) map[string]string {
+		if extra != "" {
+			extra = "," + extra
+		}
+		return map[string]string{"base": base, "child": src(m("child", `"extends":"base"`+extra), body)}
+	}
+	for name, c := range map[string]struct {
+		sources    map[string]string
+		code, text string
+	}{
+		"final overridden":       {child("", fill+"## final: Claim {#claim}\nSkip it.\n"), "section.final_override", "claim"},
+		"final turned default":   {child("", fill+"## default: Claim {#claim}\nOptional.\n"), "section.final_override", "claim"},
+		"final emptied":          {child("", fill+"## final: Claim {#claim}\n"), "section.empty", "claim"},
+		"abstract again":         {child("", fill+"## abstract: Style {#style}\nx\n"), "section.abstract_again", "style"},
+		"capability dropped":     {child(`"capabilities":["go"]`, fill), "inherit.dropped", `"git"`},
+		"level dropped":          {child(`"review_levels":["FAST"]`, fill), "inherit.dropped", `"DEEP"`},
+		"output dropped":         {child(`"outputs":[{"contract":"ChangeSet","fields":["head_sha"]}]`, fill), "inherit.dropped", "EvidenceBundle.entries"},
+		"role changed":           {child(`"role":"review"`, fill), "inherit.role", "review"},
+		"unknown key":            {child(`"lower_review":true`, fill), "skill.front_matter", "lower_review"},
+		"unknown evidence":       {child(`"evidence":["unit-test","vibes"]`, fill), "skill.evidence", "vibes"},
+		"unknown contract field": {child(`"inputs":[{"contract":"TaskBrief","fields":["mood"]}]`, fill), "contract.fields", "mood"},
+		"plain heading":          {child("", fill+"## Notes\nx\n"), "section.heading", "line 3"},
+		"loose text":             {child("", "hello\n"+fill), "section.outside", "line 1"},
+		"unclosed fence":         {child("", fill+"```\n## x\n"), "section.fence", "child"},
+		"duplicate section":      {child("", fill+fill), "section.duplicate", "tools"},
+		"unknown parent":         {map[string]string{"a": src(m("a", `"extends":"nope"`), fill)}, "skill.unknown", "a -> nope"},
+		"wrong directory":        {map[string]string{"a": src(m("b", `"role":"review"`), fill)}, "skill.id", `"b"`},
+		"extends cycle": {map[string]string{"a": src(m("a", `"extends":"b"`), fill), "b": src(m("b", `"extends":"a"`), fill)},
+			"extends.cycle", "a -> b -> a"},
+		"requires cycle": {map[string]string{"a": src(m("a", `"role":"review","requires":["b"]`), fill), "b": src(m("b", `"role":"review","requires":["a"]`), fill)},
+			"requires.cycle", "a -> b -> a"},
+		"mixed cycle": {map[string]string{"a": src(m("a", `"role":"review","requires":["b"]`), fill), "b": src(m("b", `"extends":"a"`), "")},
+			"extends.cycle", "a -> b -> a"},
+		"requires a base": {map[string]string{"base": base, "a": src(m("a", `"role":"implement","requires":["base"],`+ioImpl), fill)},
+			"section.abstract_unfilled", "a requires base"},
+	} {
+		set, errs := project(t, c.sources)
+		_, verrs := set.Validate()
+		if errs = append(errs, verrs...); !has(errs, c.code, c.text) {
+			t.Errorf("%s: want %s (%s), got %v", name, c.code, c.text, errs)
+		}
+	}
+}
+
+func TestContractsBeforeExecution(t *testing.T) {
+	impl := src(m("impl", `"role":"implement","evidence":["unit-test"],`+ioImpl), fill)
+	verdict := `"outputs":[{"contract":"ReviewVerdict","fields":["task_id","head_sha","reviewer","result","summary"]}]`
+	set, errs := project(t, map[string]string{"impl": impl,
+		"ok":    src(m("ok", `"role":"review","inputs":[{"contract":"ChangeSet","fields":["head_sha"]}],`+verdict), fill),
+		"needs": src(m("needs", `"role":"review","inputs":[{"contract":"ChangeSet","fields":["files"]}],`+verdict), fill),
+		"mute":  src(m("mute", `"role":"review","outputs":[{"contract":"ReviewVerdict","fields":["result"]}]`), fill)})
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	_, errs = set.Validate()
+	if len(errs) != 2 || !has(errs, "contract.input_unavailable", "needs needs ChangeSet.files, not produced by the core or impl") ||
+		!has(errs, "contract.output_missing", "mute does not produce ReviewVerdict.head_sha") {
+		t.Fatal(errs)
+	}
+	r, _ := set.Resolve("impl")
+	if errs := CheckEvidence(r, []string{"browser", "unit-test", ""}); len(errs) != 1 || !has(errs, "contract.evidence_type", "impl cannot produce browser") {
+		t.Fatal(errs)
+	}
+}
+
+func TestSourceSafetyAndHash(t *testing.T) {
+	old := builtin
+	defer func() { builtin = old }()
+	builtin = fstest.MapFS{"base/" + SourceFile: {Data: []byte(base)}}
+	_, errs := project(t, map[string]string{"base": base})
+	if !has(errs, "skill.id_reserved", "base") {
+		t.Fatal(errs)
+	}
+	builtin = nil
+	hash := func(text string) string {
+		set, errs := project(t, map[string]string{"base": base, "child": text})
+		r, rerr := set.Resolve("child")
+		if len(errs)+len(rerr) > 0 {
+			t.Fatal(errs, rerr)
+		}
+		return r.SHA256
+	}
+	child := src(m("child", `"extends":"base"`), fill)
+	if hash(child) != hash(strings.ReplaceAll(child, "\n", "\r\n")) {
+		t.Fatal("hash depends on line endings")
+	}
+	if hash(child) == hash(strings.Replace(child, "Use go", "Use rust", 1)) {
+		t.Fatal("hash ignores content")
+	}
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, ".axiom"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(t.TempDir(), filepath.Join(root, ".axiom", "skills")); err != nil {
+		t.Skip("symlinks unavailable")
+	}
+	if _, _, err := Load(root); err == nil {
+		t.Fatal("symlinked source directory accepted")
+	}
+}

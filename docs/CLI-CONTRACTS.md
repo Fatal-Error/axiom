@@ -278,3 +278,27 @@ Exit: 0 without `fail`; 1 with at least one `fail`; 4 outside Git. Warnings also
 - `problems` (the doctor `warn` and `fail` checks).
 
 `--markdown` prints the same content in brief. Exit: 0; 1 if `tasks.json` is missing or not readable (JSON or schema), because without state there is no resumption point; 4 outside Git. A `tasks.json` that can be read but does not pass validation (for example requirements drift) still produces the handoff with exit 0, and the errors appear in `problems` with level `fail`: it is exactly the state to resume from.
+
+## Skills (M7)
+
+### `axiom skills validate [--root DIR]` (AXI-029)
+
+Reads the built-in skills and the project skills in `.axiom/skills/<id>/SKILL.src.md`. It writes nothing and does not need `axiom init` or a tracker. `data` contains `valid`, `skills[{id, version, origin, role, stack, extends, abstract, sha256}]` and `errors[{code, message}]`; `abstract: true` marks a base skill, usable only through a child. The report is printed on errors too. Exit: 0 valid; 1 at least one error, or unreadable or symlinked source directory; 2 invalid arguments.
+
+**Source format.** A JSON object between `---` lines (unknown keys refused), then sections `## final|abstract|default: Title {#id}`. Headings of level 1-2 are reserved for sections, except inside code fences. CRLF and LF give the same hash.
+
+| Key | Meaning |
+|---|---|
+| `id`, `version`, `description` | required; `id` equals the directory name; version `MAJOR.MINOR.PATCH` |
+| `purpose` | free text |
+| `role` | `implement`, `review` or `retrospective`; required without `extends` |
+| `stack` | stack the skill specializes in |
+| `extends`, `requires` | single parent; other skills it depends on |
+| `inputs`, `outputs` | `[{"contract": "ChangeSet", "fields": ["head_sha"]}]` |
+| `prerequisites`, `capabilities`, `evidence`, `review_levels` | lists; evidence types and levels are closed sets |
+
+**Inheritance.** An omitted list is inherited; a declared list must contain everything the parent declares. A `final` section cannot be redefined; an `abstract` one must be filled; a `default` one can be replaced.
+
+**Contracts.** `TaskBrief`, `ChangeSet`, `EvidenceBundle`, `ReviewVerdict`, `ProcessData`, `ProcessImprovementPlan`; fields and types are in `internal/skills/contracts.go`. Validation checks every implementation/review pair: an input that nothing earlier supplies, or a missing output the core needs, is an error.
+
+Error codes: `skill.*` (source and metadata), `section.*` (`final_override`, `abstract_unfilled`, `abstract_again`, `heading`, `outside`, `fence`, `duplicate`, `empty`), `inherit.*` (`dropped`, `role`, `stack`), `extends.cycle`, `requires.cycle`, `contract.*` (`unknown`, `fields`, `duplicate`, `input_unavailable`, `output_missing`, `evidence_type`).

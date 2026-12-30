@@ -1,0 +1,217 @@
+// Package skills defines, validates and resolves Axiom skills: Markdown sources
+// with typed metadata, single inheritance and final/abstract/default sections.
+// Skills describe how to work; they never decide a tracker transition.
+package skills
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"regexp"
+	"strings"
+
+	"axiom/internal/domain"
+)
+
+// Section kinds.
+const (
+	Final    = "final"    // mandatory rule: a child cannot redefine it
+	Abstract = "abstract" // a child must fill it before the skill can be resolved
+	Default  = "default"  // a child may replace it
+)
+
+// Skill origins.
+const (
+	OriginBuiltin = "builtin"
+	OriginProject = "project"
+)
+
+// ContractRef names the fields of a contract a skill consumes or produces.
+type ContractRef struct {
+	Contract string   `json:"contract"`
+	Fields   []string `json:"fields"`
+}
+
+// Meta is the JSON front matter. In a child an omitted list is inherited; a
+// declared list must contain everything the parent declares.
+type Meta struct {
+	ID            string        `json:"id"`
+	Version       string        `json:"version"`
+	Description   string        `json:"description"`
+	Purpose       string        `json:"purpose,omitempty"`
+	Role          string        `json:"role,omitempty"`
+	Stack         string        `json:"stack,omitempty"`
+	Extends       string        `json:"extends,omitempty"`
+	Requires      []string      `json:"requires,omitempty"`
+	Inputs        []ContractRef `json:"inputs,omitempty"`
+	Outputs       []ContractRef `json:"outputs,omitempty"`
+	Prerequisites []string      `json:"prerequisites,omitempty"`
+	Capabilities  []string      `json:"capabilities,omitempty"`
+	Evidence      []string      `json:"evidence,omitempty"`
+	ReviewLevels  []string      `json:"review_levels,omitempty"`
+}
+
+type Section struct {
+	Kind  string `json:"kind"`
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Body  string `json:"body"`
+	From  string `json:"from"` // skill that wrote this version of the section
+}
+
+// Skill is one parsed source, before inheritance.
+type Skill struct {
+	Meta
+	Sections     []Section
+	Origin       string
+	SourceSHA256 string
+}
+
+var (
+	idRe      = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+	versionRe = regexp.MustCompile(`^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$`)
+	sectionRe = regexp.MustCompile(`^## (final|abstract|default): (\S.*?) \{#([a-z0-9]+(?:-[a-z0-9]+)*)\}$`)
+	roles     = map[string]bool{"implement": true, "review": true, "retrospective": true}
+)
+
+func e(code, format string, a ...interface{}) domain.Error {
+	return domain.Error{Code: code, Message: fmt.Sprintf(format, a...)}
+}
+
+// Parse reads one source strictly. CRLF is accepted and normalized, so the hash
+// does not depend on the checkout's line endings.
+func Parse(raw []byte, origin string) (*Skill, domain.Errors) {
+	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	sum := sha256.Sum256([]byte(text))
+	s := &Skill{Origin: origin, SourceSHA256: hex.EncodeToString(sum[:])}
+	rest, ok := strings.CutPrefix(text, "---\n")
+	front, body, ok2 := strings.Cut(rest, "\n---\n")
+	if !ok || !ok2 {
+		return nil, domain.Errors{e("skill.front_matter", "the source must start with a JSON object between --- lines")}
+	}
+	dec := json.NewDecoder(bytes.NewReader([]byte(front)))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&s.Meta); err != nil {
+		return nil, domain.Errors{e("skill.front_matter", "%v", err)}
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, domain.Errors{e("skill.front_matter", "trailing data after the JSON object")}
+	}
+	errs := s.checkMeta()
+	fence := ""
+	var cur *Section
+	for n, line := range strings.Split(body, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if fence != "" {
+			if strings.HasPrefix(trimmed, fence) && strings.Trim(trimmed, fence[:1]) == "" {
+				fence = ""
+			}
+		} else if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
+			fence = trimmed[:len(trimmed)-len(strings.TrimLeft(trimmed, trimmed[:1]))]
+		} else if strings.HasPrefix(line, "# ") || strings.HasPrefix(line, "## ") {
+			m := sectionRe.FindStringSubmatch(line)
+			if m == nil {
+				errs = append(errs, e("section.heading", "%s: body line %d: headings of level 1-2 must be `## final|abstract|default: Title {#id}`", s.ID, n+1))
+				continue
+			}
+			s.Sections = append(s.Sections, Section{Kind: m[1], Title: m[2], ID: m[3], From: s.ID})
+			cur = &s.Sections[len(s.Sections)-1]
+			continue
+		}
+		if cur != nil {
+			cur.Body += line + "\n"
+		} else if trimmed != "" {
+			errs = append(errs, e("section.outside", "%s: body line %d: text before the first section", s.ID, n+1))
+		}
+	}
+	if fence != "" {
+		errs = append(errs, e("section.fence", "%s: unclosed code fence", s.ID))
+	}
+	seen := map[string]bool{}
+	for i := range s.Sections {
+		x := &s.Sections[i]
+		x.Body = strings.TrimSpace(x.Body)
+		if seen[x.ID] {
+			errs = append(errs, e("section.duplicate", "%s: duplicate section %s", s.ID, x.ID))
+		}
+		seen[x.ID] = true
+		if x.Body == "" {
+			errs = append(errs, e("section.empty", "%s: section %s has no text", s.ID, x.ID))
+		}
+	}
+	if len(errs) > 0 {
+		return nil, errs
+	}
+	return s, nil
+}
+
+func (s *Skill) checkMeta() domain.Errors {
+	var errs domain.Errors
+	bad := func(code, format string, a ...interface{}) {
+		errs = append(errs, e(code, "%s: "+format, append([]interface{}{s.ID}, a...)...))
+	}
+	if !idRe.MatchString(s.ID) || len(s.ID) > 64 {
+		bad("skill.id", "id %q must be lowercase words joined by hyphens, at most 64 characters", s.ID)
+	}
+	if !versionRe.MatchString(s.Version) {
+		bad("skill.version", "version %q must be MAJOR.MINOR.PATCH", s.Version)
+	}
+	if strings.TrimSpace(s.Description) == "" || strings.ContainsAny(s.Description, "\n\r") || len(s.Description) > 1024 {
+		bad("skill.description", "description must be one line of 1-1024 bytes")
+	}
+	if s.Role != "" && !roles[s.Role] || s.Role == "" && s.Extends == "" {
+		bad("skill.role", "role %q must be implement, review or retrospective", s.Role)
+	}
+	if s.Stack != "" && !idRe.MatchString(s.Stack) {
+		bad("skill.stack", "invalid stack %q", s.Stack)
+	}
+	for name, list := range map[string][]string{"requires": s.Requires, "prerequisites": s.Prerequisites,
+		"capabilities": s.Capabilities, "evidence": s.Evidence, "review_levels": s.ReviewLevels} {
+		seen := map[string]bool{}
+		for _, v := range list {
+			ok := strings.TrimSpace(v) != ""
+			switch name {
+			case "requires", "capabilities":
+				ok = idRe.MatchString(v)
+			case "evidence":
+				ok = domain.ValidEvidenceType(v)
+			case "review_levels":
+				ok = domain.ValidMode(v)
+			}
+			if !ok {
+				bad("skill."+name, "%s: invalid value %q", name, v)
+			}
+			if seen[v] {
+				bad("skill."+name, "%s: duplicate value %q", name, v)
+			}
+			seen[v] = true
+		}
+	}
+	for name, refs := range map[string][]ContractRef{"inputs": s.Inputs, "outputs": s.Outputs} {
+		seen := map[string]bool{}
+		for _, r := range refs {
+			fields, known := Contracts[r.Contract]
+			if !known {
+				bad("contract.unknown", "%s: unknown contract %q", name, r.Contract)
+				continue
+			}
+			if seen[r.Contract] {
+				bad("contract.duplicate", "%s: contract %s listed twice", name, r.Contract)
+			}
+			seen[r.Contract] = true
+			if len(r.Fields) == 0 {
+				bad("contract.fields", "%s: contract %s lists no field", name, r.Contract)
+			}
+			for _, f := range r.Fields {
+				if _, ok := fields[f]; !ok {
+					bad("contract.fields", "%s: contract %s has no field %q", name, r.Contract, f)
+				}
+			}
+		}
+	}
+	sortErrors(errs) // map iteration above: keep the report deterministic
+	return errs
+}
