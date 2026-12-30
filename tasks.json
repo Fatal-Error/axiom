@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 283,
+  "revision": 284,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2821,21 +2821,21 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Documentation and adoption of reviewed code",
       "review_block": "M7-DOCS",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 2,
       "evidence": [
         {
           "acceptance_id": "AXI-037-AC01",
           "artifact": "docs/evidence/AXI-037/evidence.md",
           "result": "PASS",
-          "head_sha": "3e846e452ed75b44ccad7968c923295042c703b3",
+          "head_sha": "54c80f5da88a2569357dd1f9bb2c93b69f399964",
           "type": "integration-test"
         },
         {
           "acceptance_id": "AXI-037-AC02",
           "artifact": "docs/evidence/AXI-037/evidence.md",
           "result": "PASS",
-          "head_sha": "3e846e452ed75b44ccad7968c923295042c703b3",
+          "head_sha": "54c80f5da88a2569357dd1f9bb2c93b69f399964",
           "type": "inspection"
         }
       ],
@@ -2844,69 +2844,11 @@
       "branch": "axiom/m7-docs",
       "worktree": null,
       "base_sha": "3dd1e0d16be7d32f0f2220f31caa88cfe8ec32fb",
-      "head_sha": "3e846e452ed75b44ccad7968c923295042c703b3",
+      "head_sha": "54c80f5da88a2569357dd1f9bb2c93b69f399964",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T17:06:48Z",
-      "updated_at": "2026-12-30T17:12:23Z",
-      "review": {
-        "type": "block",
-        "block": "M7-DOCS",
-        "reviewer": "reviewer-docs-1",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "3e846e452ed75b44ccad7968c923295042c703b3",
-        "summary": "K1, K2 blocking: documented commands not all proved, home path in a local commit",
-        "reviewed_at": "2026-12-30T17:12:23Z",
-        "findings": [
-          {
-            "id": "K1",
-            "severity": "P2",
-            "blocking": true,
-            "category": "documentation",
-            "phase": "verification",
-            "summary": "AC01: the test does not prove every documented command; the inline init command of SKILLS-GUIDE is wrong and the four-target build is not recorded"
-          },
-          {
-            "id": "K2",
-            "severity": "P2",
-            "blocking": true,
-            "category": "privacy",
-            "phase": "implementation",
-            "summary": "Commit 09dc87b, about to be integrated, holds a home path with the local username"
-          },
-          {
-            "id": "K3",
-            "severity": "P2",
-            "blocking": false,
-            "category": "documentation",
-            "phase": "documentation",
-            "summary": "The documented cycle commits neither the journal nor the retrospective"
-          },
-          {
-            "id": "K4",
-            "severity": "P3",
-            "blocking": false,
-            "category": "documentation",
-            "phase": "documentation",
-            "summary": "The upgrade note does not say that the first Macro write creates the journal"
-          },
-          {
-            "id": "K5",
-            "severity": "P3",
-            "blocking": false,
-            "category": "documentation",
-            "phase": "documentation",
-            "summary": "Leftovers of the old governance in HANDOFF, CLI-CONTRACTS and AGENTS"
-          },
-          {
-            "id": "K6",
-            "severity": "P3",
-            "blocking": false,
-            "category": "documentation",
-            "phase": "documentation",
-            "summary": "N is not defined for the --micro commands of SKILLS-GUIDE"
-          }
-        ]
-      },
+      "updated_at": "2026-12-30T17:38:12Z",
+      "review": null,
       "blocker": null,
       "previous_attempts": [
         {
