@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 216,
+  "revision": 217,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -2153,8 +2153,16 @@
       "head_sha": "a767464191e4a26e6fb589f11168215432819da8",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:14:59Z",
-      "updated_at": "2026-12-30T09:42:43Z",
-      "review": null,
+      "updated_at": "2026-12-30T09:55:48Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-CONTRACTS",
+        "reviewer": "block-reviewer-m7-contracts-3",
+        "result": "APPROVED",
+        "head_sha": "a767464191e4a26e6fb589f11168215432819da8",
+        "summary": "No blocking findings; R1, R2 are P3 follow-ups; docs/evidence/M7-CONTRACTS/review-round3.md",
+        "reviewed_at": "2026-12-30T09:55:48Z"
+      },
       "blocker": null
     },
     {
