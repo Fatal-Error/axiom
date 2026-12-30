@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 211,
+  "revision": 212,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -2123,18 +2123,37 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes state invariants and approvals",
       "review_block": "M7-CONTRACTS",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-032-AC01",
+          "artifact": "docs/evidence/AXI-032/evidence.md",
+          "result": "PASS",
+          "head_sha": "2751c073790c9e5e636b8e4b635afd8642c2910c"
+        },
+        {
+          "acceptance_id": "AXI-032-AC02",
+          "artifact": "docs/evidence/AXI-032/evidence.md",
+          "result": "PASS",
+          "head_sha": "2751c073790c9e5e636b8e4b635afd8642c2910c"
+        },
+        {
+          "acceptance_id": "AXI-032-AC03",
+          "artifact": "docs/evidence/AXI-032/evidence.md",
+          "result": "PASS",
+          "head_sha": "2751c073790c9e5e636b8e4b635afd8642c2910c"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "d038190a-161c-4ea9-9ec3-4890ed08f14a",
       "branch": "axiom/m7-contracts",
       "worktree": null,
       "base_sha": "5ca2e260e984f0ef6f99fd65f4c87966650b4d4d",
-      "head_sha": null,
+      "head_sha": "2751c073790c9e5e636b8e4b635afd8642c2910c",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:14:59Z",
-      "updated_at": "2026-12-30T09:14:59Z",
+      "updated_at": "2026-12-30T09:26:58Z",
       "review": null,
       "blocker": null
     },
