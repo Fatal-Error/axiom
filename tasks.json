@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 217,
+  "revision": 218,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -2123,7 +2123,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes state invariants and approvals",
       "review_block": "M7-CONTRACTS",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 1,
       "evidence": [
         {
@@ -2151,9 +2151,9 @@
       "worktree": null,
       "base_sha": "5ca2e260e984f0ef6f99fd65f4c87966650b4d4d",
       "head_sha": "a767464191e4a26e6fb589f11168215432819da8",
-      "integrated_sha": null,
+      "integrated_sha": "76874bd6fff2c88eb7bfa2b1cd1e1533356444b0",
       "claimed_at": "2026-12-30T09:14:59Z",
-      "updated_at": "2026-12-30T09:55:48Z",
+      "updated_at": "2026-12-30T09:56:00Z",
       "review": {
         "type": "deep",
         "block": "M7-CONTRACTS",
