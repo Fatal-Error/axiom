@@ -277,3 +277,12 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - When the gate closes, its retrospective is due at once and the owner chooses among the options of each proposal (D015).
 - Open P3 follow-ups: `docs/evidence/M7-SKILLS/review-round4.md`, `docs/evidence/M7-CONTRACTS/review-round3.md`, `docs/evidence/M7-RETRO/followups.md`, `docs/evidence/M7-RUN/review-round4.md`, `docs/evidence/M7-DOCS/review-round2.md`.
 - Not authorized: push, release, M4, M5, Gatling cutover.
+
+## 2026-12-30 M7 closed (supersedes the M7 entries above)
+
+- AXI-029..AXI-038 DONE on local `main`, not pushed. 0.3.0 is not published. Retrospective of M7 concluded: rules in `docs/DEVELOPMENT-PROTOCOL.md`, Rules adopted from retrospectives (D021).
+- `authorized_people` lists "owner" (D020). An agent never decides under that name without the owner's explicit answer.
+- `.build/axiom` must be built from `main` at or after the closure: older binaries cannot read the tracker.
+- Follow-ups of the gate, none blocking: `docs/evidence/M7-GATE/review-round4.md`. J1 (P2) first: Axiom 0.2.2 still approves a Micro plan for anybody, and the guide does not say so. The P3 of the other blocks are listed above.
+- Proposed, not authorized: verified identity (`docs/evidence/M7-GATE/verified-identity.md`).
+- Nothing is ready. Not authorized: push, release, M4, M5, Gatling cutover, the follow-ups. NOT_RUN: native Windows and macOS for 0.3.0.

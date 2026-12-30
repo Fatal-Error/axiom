@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 303,
+  "revision": 307,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -3477,9 +3477,143 @@
     }
   ],
   "process": {
-    "policy_version": 1,
+    "policy_version": 5,
     "agents": [
       "coordinator"
+    ],
+    "decisions": [
+      {
+        "id": "C1",
+        "milestone": "M7",
+        "plan_sha256": "a8afd98f9181c26940d2162a6a28957e8626d3ab851046113b19587f7fa574c9",
+        "change": "CH-1",
+        "outcome": "applied",
+        "option": "proposed",
+        "by": "owner",
+        "identity": "declared",
+        "reason": "Chosen by the owner among the options shown; the rule is in docs/DEVELOPMENT-PROTOCOL.md, Rules adopted from retrospectives (D021)",
+        "at": "2026-12-30T22:56:49Z",
+        "before": "A DEEP task goes from its specification to the code. The first independent look is at the finished change.",
+        "after": "Before the code of a DEEP task that adds permissions or states, write in its evidence a table of actors, states and allowed actions, refusals included. A fresh agent tries to break the table before the code is written; its cases become tests.",
+        "metrics": [
+          {
+            "id": "findings.gate_only",
+            "value": 4
+          },
+          {
+            "id": "checks.missing",
+            "value": 0
+          },
+          {
+            "id": "tasks.reopened",
+            "value": null
+          },
+          {
+            "id": "rounds.correction",
+            "value": null
+          }
+        ],
+        "policy_version": 2
+      },
+      {
+        "id": "C2",
+        "milestone": "M7",
+        "plan_sha256": "a8afd98f9181c26940d2162a6a28957e8626d3ab851046113b19587f7fa574c9",
+        "change": "CH-2",
+        "outcome": "applied",
+        "option": "proposed",
+        "by": "owner",
+        "identity": "declared",
+        "reason": "Chosen by the owner among the options shown; the rule is in docs/DEVELOPMENT-PROTOCOL.md, Rules adopted from retrospectives (D021)",
+        "at": "2026-12-30T22:56:50Z",
+        "before": "A correction is submitted with a test for the reported case and the full suite.",
+        "after": "For every blocking finding, before submitting again: name the class of the defect, list where else it can occur, and add a test for each place and a mutation that the tests must catch. If a finding of the same class comes back, change the design instead of patching again.",
+        "metrics": [
+          {
+            "id": "findings.gate_only",
+            "value": 4
+          },
+          {
+            "id": "checks.missing",
+            "value": 0
+          },
+          {
+            "id": "tasks.reopened",
+            "value": null
+          },
+          {
+            "id": "rounds.correction",
+            "value": null
+          }
+        ],
+        "policy_version": 3
+      },
+      {
+        "id": "C3",
+        "milestone": "M7",
+        "plan_sha256": "a8afd98f9181c26940d2162a6a28957e8626d3ab851046113b19587f7fa574c9",
+        "change": "CH-3",
+        "outcome": "applied",
+        "option": "proposed",
+        "by": "owner",
+        "identity": "declared",
+        "reason": "Chosen by the owner among the options shown; the rule is in docs/DEVELOPMENT-PROTOCOL.md, Rules adopted from retrospectives (D021)",
+        "at": "2026-12-30T22:56:50Z",
+        "before": "A block is reviewed on its own range. The whole product is tested end to end only at the gate.",
+        "after": "Before a block is integrated, run the end-to-end tests with an installed binary, and when the block adds a rule about who may do what, list every command of the product where the rule applies, those of earlier blocks included, with a test for each.",
+        "metrics": [
+          {
+            "id": "findings.gate_only",
+            "value": 4
+          },
+          {
+            "id": "checks.missing",
+            "value": 0
+          },
+          {
+            "id": "tasks.reopened",
+            "value": null
+          },
+          {
+            "id": "rounds.correction",
+            "value": null
+          }
+        ],
+        "policy_version": 4
+      },
+      {
+        "id": "C4",
+        "milestone": "M7",
+        "plan_sha256": "a8afd98f9181c26940d2162a6a28957e8626d3ab851046113b19587f7fa574c9",
+        "change": "CH-4",
+        "outcome": "applied",
+        "option": "proposed",
+        "by": "owner",
+        "identity": "declared",
+        "reason": "Chosen by the owner among the options shown; the rule is in docs/DEVELOPMENT-PROTOCOL.md, Rules adopted from retrospectives (D021)",
+        "at": "2026-12-30T22:56:50Z",
+        "before": "D007: when a round makes no progress, or a correction brings a new blocking defect, the block stops and the owner decides on every further round.",
+        "after": "When a milestone is authorized, the owner may also authorize its further rounds within limits: go on while no resolved finding returns, no correction brings a new blocking defect and no choice of the owner is needed; at most 6 rounds for a block. Outside the limits D007 applies as now.",
+        "metrics": [
+          {
+            "id": "findings.gate_only",
+            "value": 4
+          },
+          {
+            "id": "checks.missing",
+            "value": 0
+          },
+          {
+            "id": "tasks.reopened",
+            "value": null
+          },
+          {
+            "id": "rounds.correction",
+            "value": null
+          }
+        ],
+        "policy_version": 5
+      }
     ]
   }
 }

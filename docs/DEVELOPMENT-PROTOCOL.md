@@ -46,6 +46,19 @@ P0/P1 — fix mandatory. P2 — fix mandatory if the finding compromises require
 
 The review cycle ends when an independent review returns APPROVED with only non-blocking findings: do not start further reviewers for P3 observations; proceed with integration checks, merge and closure according to the tracker rules. Do not deliberately invalidate a positive review through cosmetic changes or optional improvements. Integrated code must still match the commit actually approved.
 
+## Rules adopted from retrospectives
+
+They add to the rules above, for tasks claimed after their adoption. A later retrospective may change them (D016).
+
+From M7 (D021, decisions C1-C4 in `tasks.json`):
+
+1. **Permissions and states before the code.** Before the code of a DEEP task that adds permissions or states, write in its evidence a table of actors, states and allowed actions, refusals included. A fresh agent tries to break the table before the code is written; its cases become tests.
+2. **Correct the class.** For every blocking finding, before submitting again: name the class of the defect, list where else it can occur, and add a test for each place and a mutation that the tests must catch. If a finding of the same class comes back, change the design instead of patching again.
+3. **The whole product at every block.** Before a block is integrated, run the end-to-end tests with an installed binary. When the block adds a rule about who may do what, list every command of the product where the rule applies, those of earlier blocks included, with a test for each.
+4. **Further rounds authorized in advance.** When a milestone is authorized, the owner may also authorize its further review rounds: go on while no resolved finding returns, no correction brings a new blocking defect and no choice of the owner is needed; at most 6 rounds for a block. Outside these limits, or without that authorization, D007 applies as it is.
+
+**Going back.** At the retrospective of the next milestone, if a DONE task was reopened, a mandatory check is missing or the gate found a blocking defect that the reviews missed, drop rule 4 first; drop 1, 2 or 3 if the correction rounds did not go down.
+
 ## Micro mode (single request)
 For one request (issue tracker key or user text) without touching the Macro backlog. One Micro work per project, local to this checkout, ignored by Git, no history: `.axiom/request.md` (requirements source), `.axiom/tasks.json` (backlog schema), `.axiom/events.jsonl`, `.axiom/evidence/`. Put `--micro` before every tracker command (`axiom --micro status`); `--expect-revision` and `--claim` as in Macro.
 1. Check out the branch the work runs on, as the project's Git policies require (for example a feature branch), then `axiom --micro new` starts a draft (from the second work on it needs `--expect-revision` too). `new` records the current branch as the work's branch: `execution_policy.integration_branch` of `.axiom/tasks.json`, covered by the plan fingerprint. It is not the Macro integration branch, which Micro never reads, and there is no fallback: a detached HEAD is refused. A project adopted with `axiom init --micro` has no integration branch and no Macro backlog at all. Refused while the current work is active (an empty draft included) unless `--cancel REASON`, and refused while tasks hold claims (release IN_PROGRESS, block then unblock REVIEW, unblock BLOCKED). It wipes the previous work; if interrupted, run it again.
