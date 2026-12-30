@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 177,
+  "revision": 178,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1789,7 +1789,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Core model without writes to user files; reviewed in depth with its block",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -1813,8 +1813,16 @@
       "head_sha": "ef21ae4d7835c5d860b6079a0c3845fbcc27272c",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T08:38:06Z",
-      "updated_at": "2026-12-30T08:39:15Z",
-      "review": null,
+      "updated_at": "2026-12-30T08:51:19Z",
+      "review": {
+        "type": "block",
+        "block": "M7-SKILLS",
+        "reviewer": "block-reviewer-m7-skills-1",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "ef21ae4d7835c5d860b6079a0c3845fbcc27272c",
+        "summary": "F1 (final sections can be hidden or forged) and F2 (manifest paths outside the repository) blocking; docs/evidence/M7-SKILLS/review-round1.md",
+        "reviewed_at": "2026-12-30T08:51:19Z"
+      },
       "blocker": null
     },
     {
@@ -1840,7 +1848,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Writes files in user repositories",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -1864,7 +1872,7 @@
       "head_sha": "191cd16406014a8090482b1eb3a0d350f79947e0",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T08:40:36Z",
-      "updated_at": "2026-12-30T08:41:42Z",
+      "updated_at": "2026-12-30T08:51:19Z",
       "review": null,
       "blocker": null
     },
