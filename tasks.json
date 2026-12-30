@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 213,
+  "revision": 214,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -2123,26 +2123,26 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes state invariants and approvals",
       "review_block": "M7-CONTRACTS",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
       "evidence": [
         {
           "acceptance_id": "AXI-032-AC01",
           "artifact": "docs/evidence/AXI-032/evidence.md",
           "result": "PASS",
-          "head_sha": "2751c073790c9e5e636b8e4b635afd8642c2910c"
+          "head_sha": "b9959ae6683fea276355344684f3882166cd88ad"
         },
         {
           "acceptance_id": "AXI-032-AC02",
           "artifact": "docs/evidence/AXI-032/evidence.md",
           "result": "PASS",
-          "head_sha": "2751c073790c9e5e636b8e4b635afd8642c2910c"
+          "head_sha": "b9959ae6683fea276355344684f3882166cd88ad"
         },
         {
           "acceptance_id": "AXI-032-AC03",
           "artifact": "docs/evidence/AXI-032/evidence.md",
           "result": "PASS",
-          "head_sha": "2751c073790c9e5e636b8e4b635afd8642c2910c"
+          "head_sha": "b9959ae6683fea276355344684f3882166cd88ad"
         }
       ],
       "owner": "coordinator",
@@ -2150,19 +2150,11 @@
       "branch": "axiom/m7-contracts",
       "worktree": null,
       "base_sha": "5ca2e260e984f0ef6f99fd65f4c87966650b4d4d",
-      "head_sha": "2751c073790c9e5e636b8e4b635afd8642c2910c",
+      "head_sha": "b9959ae6683fea276355344684f3882166cd88ad",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:14:59Z",
-      "updated_at": "2026-12-30T09:33:56Z",
-      "review": {
-        "type": "deep",
-        "block": "M7-CONTRACTS",
-        "reviewer": "block-reviewer-m7-contracts-1",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "2751c073790c9e5e636b8e4b635afd8642c2910c",
-        "summary": "F1, F2: the lock does not bind each task to its skills; docs/evidence/M7-CONTRACTS/review-round1.md",
-        "reviewed_at": "2026-12-30T09:33:56Z"
-      },
+      "updated_at": "2026-12-30T09:35:31Z",
+      "review": null,
       "blocker": null
     },
     {
