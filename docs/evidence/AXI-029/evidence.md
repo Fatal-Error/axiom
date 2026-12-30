@@ -34,3 +34,20 @@ Code commit: `5e6a9c4`. Checks run once for the whole block on a clean tree.
 - F15: the seven mutations named by the review were applied one at a time: each now makes a test fail (the cache one by timeout).
 
 selftest = the checks of `scripts/verify.py` (tracker validate and every test of `scripts/test_tasks.py`), one process per test.
+
+## Round 3
+
+Code commit: `4a5f6af`. Checks run once for the whole block on a clean tree.
+
+| Check | Outcome |
+|---|---|
+| gofmt | exit=0 (0s) |
+| vet-linux | exit=0 (0s) |
+| vet-windows | exit=0 (0s) |
+| vet-darwin | exit=0 (0s) |
+| selftest | exit=0 (6s) |
+| race | exit=0 (37s) |
+
+- G1, G2: `hidden` refuses every character Go trims but Markdown keeps; open fences in metadata and HTML outside inline code are refused (new cases in `TestRefused`). G4: repeated titles. G5: nested keys. G6: autolinks and comments in inline code allowed (`TestAllowedMarkdown`).
+
+selftest = the checks of `scripts/verify.py` (tracker validate and every test of `scripts/test_tasks.py`), one process per test.

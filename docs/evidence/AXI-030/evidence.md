@@ -33,3 +33,21 @@ Code commit: `5e6a9c4`. Checks run once for the whole block on a clean tree.
 - F5: CRLF checkout neither rewritten nor treated as customized (same test). F8: `TestSkillsDrift`. F9: `TestCompileAdaptersFollowConfig`. F10: repository root resolved as `init` does.
 
 selftest = the checks of `scripts/verify.py` (tracker validate and every test of `scripts/test_tasks.py`), one process per test.
+
+## Round 3
+
+Code commit: `4a5f6af`. Checks run once for the whole block on a clean tree.
+
+| Check | Outcome |
+|---|---|
+| gofmt | exit=0 (0s) |
+| vet-linux | exit=0 (0s) |
+| vet-windows | exit=0 (0s) |
+| vet-darwin | exit=0 (0s) |
+| selftest | exit=0 (6s) |
+| race | exit=0 (37s) |
+
+- G1, G2, root cause: `Render` lists the `final` sections and puts them first, base before child, before any text of a child (`TestFinalSectionsComeFirst` renders an open fence and checks the order).
+- An explicit `--root` is taken as given.
+
+selftest = the checks of `scripts/verify.py` (tracker validate and every test of `scripts/test_tasks.py`), one process per test.
