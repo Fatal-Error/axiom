@@ -1,6 +1,8 @@
-# Axiom 0.2.2 — Operating guide (internal use)
+# Axiom 0.3.0 — Operating guide (internal use)
 
 Axiom keeps rules, backlog, task status and evidence inside the repository. Agents (Claude Code, Codex) work by following `AGENTS.md` and the `axiom` CLI. Only Git is required: no Go, no Python, no network.
+
+Skills, milestone retrospectives and autonomous runs have their own guide: [SKILLS-GUIDE.md](SKILLS-GUIDE.md).
 
 Two modes:
 - **Macro** governs the project backlog: versioned `tasks.json`, milestones, gates.
@@ -8,32 +10,32 @@ Two modes:
 
 ## 1. Installation
 
-The `axiom-0.2.2` distribution contains:
+The `axiom-0.3.0` distribution contains:
 - the `linux-{amd64,arm64}/axiom` and `windows-{amd64,arm64}/axiom.exe` binaries;
 - `SHA256SUMS`, `VERSION`, `install.sh`, `install.ps1`.
 
-Download `axiom-0.2.2.tar.gz` (Linux) or `axiom-0.2.2.zip` (Windows) with its `.sha256` from the release page, https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2. Both archives have the same content. Verify the archive before extracting.
+Version 0.3.0 is not published yet: build it from source (below), or take the archives from whoever built them. The last [published release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2) is 0.2.2, without skills, retrospectives and runs. `axiom-0.3.0.tar.gz` (Linux) and `axiom-0.3.0.zip` (Windows) have the same content, each with its `.sha256`. Verify the archive before extracting.
 
 **Linux** (per user, without root):
 ```sh
-sha256sum -c axiom-0.2.2.tar.gz.sha256
-tar -xzf axiom-0.2.2.tar.gz
-sh axiom-0.2.2/install.sh            # installs into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change it
+sha256sum -c axiom-0.3.0.tar.gz.sha256
+tar -xzf axiom-0.3.0.tar.gz
+sh axiom-0.3.0/install.sh            # installs into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change it
 axiom version                        # if "command not found": add the prefix to PATH
 ```
 
 **Windows** (user PowerShell, not elevated):
 ```powershell
-(Get-FileHash axiom-0.2.2.zip -Algorithm SHA256).Hash   # compare with axiom-0.2.2.zip.sha256
-Expand-Archive axiom-0.2.2.zip -DestinationPath .
-powershell -ExecutionPolicy Bypass -File .\axiom-0.2.2\install.ps1 -AddToPath   # %LOCALAPPDATA%\Programs\Axiom
+(Get-FileHash axiom-0.3.0.zip -Algorithm SHA256).Hash   # compare with axiom-0.3.0.zip.sha256
+Expand-Archive axiom-0.3.0.zip -DestinationPath .
+powershell -ExecutionPolicy Bypass -File .\axiom-0.3.0\install.ps1 -AddToPath   # %LOCALAPPDATA%\Programs\Axiom
 # open a new terminal
 axiom version
 ```
 
-**From source** (Go 1.27.4 toolchain and Python 3; nothing is downloaded and the build is reproducible), then install from `dist/axiom-0.2.2/` as above:
+**From source** (Go 1.27.4 toolchain and Python 3; nothing is downloaded and the build is reproducible), then install from `dist/axiom-0.3.0/` as above:
 ```sh
-python3 scripts/dist.py --version 0.2.2 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.2
+python3 scripts/dist.py --version 0.3.0 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.3.0
 ```
 
 The installer offers three guarantees:
@@ -105,9 +107,10 @@ This writes `.axiom/config.toml` without `integration_branch`, `AGENTS.md` with 
 
 **Memento/Lite state to migrate into a project without `tasks.json`:**
 ```sh
-axiom import --format memento-v2 --from /path/to/old/tasks.json             # dry-run
-axiom import --format memento-v2 --from /path/to/old/tasks.json --apply
+axiom import --format memento-v2 --from /path/to/old/tasks.json --integration-branch main            # dry-run
+axiom import --format memento-v2 --from /path/to/old/tasks.json --integration-branch main --apply
 ```
+`--integration-branch` is needed only when the old state does not declare its own. First copy into the project the requirements file the old state names (`requirements_source`), unchanged: without it nothing is written.
 
 ## 4. Macro use (project backlog)
 
@@ -220,6 +223,8 @@ There is no automatic update command (M5 not implemented). Updating is done by h
    Then run `axiom init --apply && axiom validate` and commit the changed files.
 
    From 0.2.1 to 0.2.2 the managed instructions change (Micro branch rules): unmodified files are updated with a backup, customized ones get a proposal. A Micro work started with 0.2.1 keeps the branch it recorded then (the Macro integration branch or `main`) and closes there; to run it on another branch, cancel it (`axiom --micro new --cancel "reason" --expect-revision N` on that branch) and plan again.
+
+   From 0.2.2 to 0.3.0 the managed instructions mention skills, retrospectives and runs. Nothing else changes until you ask for it: a project without a skill lock, `retrospective` in `execution_policy`, runs or `evidence_type` works as before and can still be read by 0.2.2. See [SKILLS-GUIDE.md](SKILLS-GUIDE.md) to turn them on.
 3. **Lite projects.** See §3.
 4. **`verify` approvals.** If a profile's commands change, the approval lapses: rerun `axiom verify --approve`.
 
@@ -229,7 +234,7 @@ They are known and documented, but will not be worked on.
 
 **Platforms**
 - **macOS** is not natively validated (no machine available) and is not included in the distribution.
-- **Windows** is natively validated at commit `bb7cec5` (`176378e` after the history rewrite, see `docs/evidence/HISTORY-REWRITE-20261210.tsv`); 0.2.1 differs from it only in the `axiom handoff` section titles, translated into English. 0.2.2 changes only which branch Micro reads from Git, the files `init --micro` selects and doctor's handling of a Micro-only project: no platform-specific code (locks, atomic replacement, processes), so it was not revalidated natively; the Windows binaries are cross-built and covered by the same Go tests. The outcome is PARTIAL, accepted: the only SKIP is the POSIX test `TestDetectReadsNoContentAndRunsNoCode`.
+- **Windows** is natively validated at commit `bb7cec5` (`176378e` after the history rewrite, see `docs/evidence/HISTORY-REWRITE-20261210.tsv`); 0.2.1 differs from it only in the `axiom handoff` section titles, translated into English. 0.2.2 changes only which branch Micro reads from Git, the files `init --micro` selects and doctor's handling of a Micro-only project: no platform-specific code (locks, atomic replacement, processes), so it was not revalidated natively; the Windows binaries are cross-built and covered by the same Go tests. The outcome is PARTIAL, accepted: the only SKIP is the POSIX test `TestDetectReadsNoContentAndRunsNoCode`. 0.3.0 was not run natively on Windows either: cross-built, `go vet` for Windows and the same Go tests on Linux.
   - The binary is not signed: Smart App Control may block it.
   - Tests with symlinks require Developer Mode.
 - **Robustness on Windows**
@@ -238,7 +243,8 @@ They are known and documented, but will not be worked on.
   - Every lock error is reported as "another writer holds the lock".
 
 **Features**
-- Not available: interactive interface (M4), automatic update and published releases (M5), plugins.
+- Not available: interactive interface (M4), automatic update (M5), plugins.
+- Skills, retrospectives and runs: see [SKILLS-GUIDE.md](SKILLS-GUIDE.md), section 11.
 - Axiom neither starts nor orchestrates agents: the instructions in the repository guide them.
 - It is not a security sandbox: an agent with filesystem access can ignore the rules.
 - **Macro authorization:** done by editing `authorized_milestones` by hand; there is no dedicated command.
@@ -256,6 +262,5 @@ They are known and documented, but will not be worked on.
 
 **Other**
 - **Gatling:** the cutover (AXI-017, M3) has not been executed and is outside this release.
-- **Axiom repository:** the Git history contains personal data and must be sanitized before any push (`docs/evidence/PRIVACY-HISTORY.md`).
 
-References: `docs/CLI-CONTRACTS.md` (full contracts and exit codes) and the `docs/DEVELOPMENT-PROTOCOL.md` generated in the project.
+References: `docs/SKILLS-GUIDE.md`, `docs/CLI-CONTRACTS.md` (full contracts and exit codes) and the `docs/DEVELOPMENT-PROTOCOL.md` generated in the project.

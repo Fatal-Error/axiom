@@ -7,7 +7,7 @@ import (
 )
 
 // Version identifies the template set; recorded in .axiom/manifest.json.
-const Version = "0.2.2" // 0.2.2: Micro work on its own branch; Micro-only adoption
+const Version = "0.3.0" // 0.3.0: skills, retrospectives and runs
 
 //go:embed files/*
 var files embed.FS

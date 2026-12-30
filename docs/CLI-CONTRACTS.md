@@ -1,6 +1,6 @@
 # Axiom — CLI contracts and schema (AXI-002)
 
-Status: M0 bootstrap contract. The complete Go CLI is M1; this document fixes the contracts it will implement. Not a final specification: any changes require explicit review.
+Contracts of the `axiom` CLI, version 0.3.0. How to use the commands: [OPERATING-GUIDE.md](OPERATING-GUIDE.md) and [SKILLS-GUIDE.md](SKILLS-GUIDE.md). Any change requires explicit review.
 
 ## Exit codes (stable, machine-readable)
 

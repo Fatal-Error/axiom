@@ -3,3 +3,6 @@
 {"v":1,"kind":"write","at":"2026-12-30T16:59:23Z","revision":276,"command":"skills lock"}
 {"v":1,"kind":"measure","at":"2026-12-30T16:59:23Z","revision":276,"tasks":["AXI-037"],"phase":"implementation","mark":"start"}
 {"v":1,"kind":"write","at":"2026-12-30T16:59:41Z","revision":277,"command":"claim","changed":[{"id":"AXI-037","milestone":"M7","execution_mode":"STANDARD","review_block":"M7-DOCS","status":"IN_PROGRESS","attempt":1,"claimed_at":"2026-12-30T16:59:41Z","updated_at":"2026-12-30T16:59:41Z"}]}
+{"v":1,"kind":"measure","at":"2026-12-30T16:59:41Z","revision":277,"tasks":["AXI-037"],"phase":"implementation","mark":"start"}
+{"v":1,"kind":"measure","at":"2026-12-30T17:04:21Z","revision":277,"tasks":["AXI-037"],"phase":"implementation","mark":"end"}
+{"v":1,"kind":"measure","at":"2026-12-30T17:04:21Z","revision":277,"tasks":["AXI-037"],"phase":"verification","mark":"start"}

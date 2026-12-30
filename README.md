@@ -4,7 +4,7 @@
 
 A lightweight, agent-agnostic governance toolkit for AI-assisted software development.
 
-![Version](https://img.shields.io/badge/version-0.2.2-blue)
+![Version](https://img.shields.io/badge/version-0.3.0-blue)
 ![Status](https://img.shields.io/badge/status-complete%20for%20internal%20use-brightgreen)
 ![Go](https://img.shields.io/badge/Go-single%20binary-00ADD8)
 ![Dependencies](https://img.shields.io/badge/runtime%20dependencies-Git%20only-brightgreen)
@@ -31,11 +31,14 @@ The goal: **make the development process persistent, explicit and independent of
   - A task closes only with recorded evidence and an independent review at the submitted commit.
   - The work must be integrated on the integration branch (Macro) or on the Micro work's own branch (Micro).
 - **Project verification.** Build and test profiles run only after you approve the exact commands, with timeouts and a minimal environment.
+- **Skills.** Built-in instructions to implement, review and run retrospectives, for any agent. Projects can extend them. Axiom picks the one for the stack, says when it falls back to the generic one, and refuses to go on when a requirement is missing.
+- **Retrospectives.** Every closed milestone gets one, from measured data. Each proposal is a choice between options: yours, or of a team of agents that votes.
+- **Autonomous runs.** You delegate milestones to an agent with an authorization that is explicit, recorded and revocable.
 - **Agent interoperability.** `AGENTS.md`, plus adapters for Claude Code (`CLAUDE.md`), Gemini and Copilot. Codex reads `AGENTS.md` directly.
 
 ## Quick start
 
-The full operating guide is [docs/OPERATING-GUIDE.md](docs/OPERATING-GUIDE.md). It covers installation, adoption, Macro, Micro, Claude Code and Codex, updates and known limitations.
+The full operating guide is [docs/OPERATING-GUIDE.md](docs/OPERATING-GUIDE.md). It covers installation, adoption, Macro, Micro, Claude Code and Codex, updates and known limitations. Skills, retrospectives and autonomous runs are in [docs/SKILLS-GUIDE.md](docs/SKILLS-GUIDE.md).
 
 ### Requirements
 
@@ -44,18 +47,18 @@ The full operating guide is [docs/OPERATING-GUIDE.md](docs/OPERATING-GUIDE.md). 
 
 ### Install
 
-Download the archive for your system from the [v0.2.2 release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2): `axiom-0.2.2.tar.gz` for Linux, `axiom-0.2.2.zip` for Windows, each with its `.sha256`. Install per user, with no administrator rights:
+Version 0.3.0 is not published yet: [build it from source](#build-from-source). The last [published release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2) is 0.2.2, without skills, retrospectives and runs. With the archive for your system (`.tar.gz` for Linux, `.zip` for Windows, each with its `.sha256`), install per user, with no administrator rights:
 
 ```sh
-sha256sum -c axiom-0.2.2.tar.gz.sha256
-tar -xzf axiom-0.2.2.tar.gz
-sh axiom-0.2.2/install.sh          # into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change
+sha256sum -c axiom-0.3.0.tar.gz.sha256
+tar -xzf axiom-0.3.0.tar.gz
+sh axiom-0.3.0/install.sh          # into ${XDG_BIN_HOME:-$HOME/.local/bin}; --prefix DIR to change
 axiom version
 ```
 
 ```powershell
-Expand-Archive axiom-0.2.2.zip -DestinationPath .
-powershell -ExecutionPolicy Bypass -File .\axiom-0.2.2\install.ps1 -AddToPath
+Expand-Archive axiom-0.3.0.zip -DestinationPath .
+powershell -ExecutionPolicy Bypass -File .\axiom-0.3.0\install.ps1 -AddToPath
 axiom version                      # in a new terminal
 ```
 
@@ -66,10 +69,10 @@ The installers check each binary against `SHA256SUMS` and try it before replacin
 The build downloads nothing and is reproducible:
 
 ```sh
-python3 scripts/dist.py --version 0.2.2 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.2.2
+python3 scripts/dist.py --version 0.3.0 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out dist/axiom-0.3.0
 ```
 
-Then install from `dist/axiom-0.2.2/` with the same installers.
+Then install from `dist/axiom-0.3.0/` with the same installers.
 
 ### Initialize a project
 
@@ -98,6 +101,9 @@ my-project/
 ├── .axiom/
 │   ├── config.toml                # project settings and verify profiles (managed)
 │   ├── manifest.json              # hashes of managed files
+│   ├── skills/                    # skills of the project (optional)
+│   ├── journal.jsonl              # history of the tracker, for the retrospectives
+│   ├── retrospectives/            # one plan per closed milestone
 │   └── request.md, tasks.json, …  # current Micro work (ignored by Git)
 └── docs/
     ├── TASKS.md                   # requirements and acceptance criteria
@@ -225,20 +231,20 @@ Axiom is a workflow tool, not a security sandbox. Repository instructions guide 
 
 ## Project status
 
-**Axiom 0.2.2 is complete for internal use.** 0.2.2 fixes Micro mode: the work runs on its own branch instead of the Macro integration branch, and a project can adopt Axiom for Micro only. No further development is planned.
+**Axiom 0.3.0 adds skills, milestone retrospectives and autonomous runs** (milestone M7). It is built from source and not published yet.
 
-The CLI, with Macro and Micro mode, init, import, verify, doctor, handoff and the installers, has been validated end to end:
+Up to 0.2.x the CLI, with Macro and Micro mode, init, import, verify, doctor, handoff and the installers, was validated end to end:
 - on Linux, with the installed distribution binary, on new and existing projects, including concurrent microtasks from separate processes;
-- natively on Windows. The only skipped test is POSIX-only.
+- natively on Windows. The only skipped test is POSIX-only. 0.3.0 has not been run natively on Windows.
 
 Known limitations:
 - macOS isn't validated and isn't shipped.
 - Binaries aren't signed, so Windows Smart App Control may block them.
-- Not available: an interactive terminal interface, automatic updates or published releases, and plugins.
+- Not available: an interactive terminal interface, automatic updates and plugins.
 
 All residual limitations are listed in the [operating guide](docs/OPERATING-GUIDE.md#8-residual-limitations).
 
-This repository governs its own development with the earlier Python edition, Axiom Lite (`axiom.py`, `scripts/tasks.py`). Lite remains available but is superseded by the `axiom` CLI for projects.
+This repository governs its own development with the `axiom` CLI and its skills. The earlier Python edition, Axiom Lite (`axiom.py`, `scripts/tasks.py`), remains available but is superseded.
 
 No license has been chosen yet (see `docs/DECISIONS.md`).
 

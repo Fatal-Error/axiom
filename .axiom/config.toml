@@ -1,0 +1,10 @@
+# Axiom project configuration (versioned; never put secrets here).
+schema_version = 1
+project = "axiom"
+integration_branch = "main"
+tracker = "tasks.json"
+adapters = ["claude"]
+
+[[stacks]]
+kind = "go"
+path = "."

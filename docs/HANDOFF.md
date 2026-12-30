@@ -267,3 +267,12 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - Needed: the product owner authorizes round 5. Then unblock, claim, correct I1 (and I2-I4), submit, fresh DEEP review.
 - AXI-034 transitions use the tracker of its base (D009): `git show 6ebe2a9:scripts/tasks.py`. AXI-035..AXI-038 depend on it. Nothing else is ready.
 - Not authorized: push, release, M4, M5, Gatling cutover.
+
+## 2026-12-30 M7 — AXI-029..AXI-036 integrated, adoption in progress (supersedes the M7 entries above)
+
+- AXI-029..AXI-036 DONE on local `main`. AXI-037 on branch `axiom/m7-docs`, then the gate AXI-038 and the retrospective of M7.
+- This repository is governed by the `axiom` CLI (D017): build it on `main` as `docs/DEVELOPMENT-PROTOCOL.md` (Self-hosting) says. The Lite tracker cannot write `tasks.json` any more.
+- The skill lock (fingerprint `e85db1209721`) was approved by the owner: a change to `implement-go`, `review-go` or the workflow contracts needs a new approval.
+- When the gate closes, its retrospective is due at once and the owner chooses among the options of each proposal (D015).
+- Open P3 follow-ups: `docs/evidence/M7-SKILLS/review-round4.md`, `docs/evidence/M7-CONTRACTS/review-round3.md`, `docs/evidence/M7-RETRO/followups.md`, `docs/evidence/M7-RUN/review-round4.md`.
+- Not authorized: push, release, M4, M5, Gatling cutover.

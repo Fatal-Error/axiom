@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "adapters": [
+    "claude"
+  ],
+  "skills": [
+    {
+      "id": "implement-generic",
+      "version": "1.0.0",
+      "origin": "builtin",
+      "chain": [
+        "implement-task@1.0.0",
+        "implement-generic@1.0.0"
+      ],
+      "source_sha256": "cd45b0e14c879da661ba05be47c60736e5ef05bbf211494601ddb37e490a980a",
+      "sha256": "4b125011c19ada76a5b1aa70b6f4d0a50c0ed7fccfb9523b8e757a67408f6110"
+    },
+    {
+      "id": "implement-go",
+      "version": "1.0.0",
+      "origin": "builtin",
+      "chain": [
+        "implement-task@1.0.0",
+        "implement-go@1.0.0"
+      ],
+      "source_sha256": "75f835ae7101e5af4737c1e2e10e6401122368f28988294608060f21207c5332",
+      "sha256": "3de2e557f3e093c20291b9d85871c98d60e0de15bd3693b739120d888d85288f"
+    },
+    {
+      "id": "milestone-retrospective",
+      "version": "1.0.0",
+      "origin": "builtin",
+      "chain": [
+        "milestone-retrospective@1.0.0"
+      ],
+      "source_sha256": "54135330b1329fcb215f4c86ada6baa64863a43700753fde5bb8e823ea1dc580",
+      "sha256": "9377331e48478f6d5e5afae89c290be4ea02dbb661c0e56bedb001ddfc648160"
+    },
+    {
+      "id": "review-generic",
+      "version": "1.0.0",
+      "origin": "builtin",
+      "chain": [
+        "review-task@1.0.0",
+        "review-generic@1.0.0"
+      ],
+      "source_sha256": "3a8e4aabc798477990775a7c0df50d7a69512e363ad41b9fc207a3a30ca203bc",
+      "sha256": "51c648c78117f1452a513b2d2aa5fdb96bd0c6a2a9277395ca977f238cad041b"
+    },
+    {
+      "id": "review-go",
+      "version": "1.0.0",
+      "origin": "builtin",
+      "chain": [
+        "review-task@1.0.0",
+        "review-go@1.0.0"
+      ],
+      "source_sha256": "38e08ed152ab8f136413ee12913829a785f7714e883feba93c8a8961cb86584c",
+      "sha256": "3ad68478d126e30f18027c8b9d0ff34a9775cc3b49a8903fcd3c13dc0a1b2898"
+    }
+  ],
+  "files": [
+    {
+      "path": ".agents/skills/implement-generic/SKILL.md",
+      "skill": "implement-generic",
+      "sha256": "165fd41b206a312513861ecb4f98869bdc63b157d986d40f62c1cc4a00812a4d"
+    },
+    {
+      "path": ".agents/skills/implement-go/SKILL.md",
+      "skill": "implement-go",
+      "sha256": "70af79d2903c9d6cbe60c098fc52a928fff04d6ba2e76b3e00fa7710f9c492cd"
+    },
+    {
+      "path": ".agents/skills/milestone-retrospective/SKILL.md",
+      "skill": "milestone-retrospective",
+      "sha256": "cf7aa537f3e090a6874a27e6b92ed53525221bcbf7bf9d8928708fe146e1cb52"
+    },
+    {
+      "path": ".agents/skills/review-generic/SKILL.md",
+      "skill": "review-generic",
+      "sha256": "29b09ab80c4432314a93167e91d9a682c0bd2b1f200896bab3a0fa47cafd74fe"
+    },
+    {
+      "path": ".agents/skills/review-go/SKILL.md",
+      "skill": "review-go",
+      "sha256": "16e2b4ccf221c209c6334d7aa12820b6c4daccd0b4e10a53d37d46116394fd97"
+    },
+    {
+      "path": ".claude/skills/implement-generic/SKILL.md",
+      "skill": "implement-generic",
+      "sha256": "165fd41b206a312513861ecb4f98869bdc63b157d986d40f62c1cc4a00812a4d"
+    },
+    {
+      "path": ".claude/skills/implement-go/SKILL.md",
+      "skill": "implement-go",
+      "sha256": "70af79d2903c9d6cbe60c098fc52a928fff04d6ba2e76b3e00fa7710f9c492cd"
+    },
+    {
+      "path": ".claude/skills/milestone-retrospective/SKILL.md",
+      "skill": "milestone-retrospective",
+      "sha256": "cf7aa537f3e090a6874a27e6b92ed53525221bcbf7bf9d8928708fe146e1cb52"
+    },
+    {
+      "path": ".claude/skills/review-generic/SKILL.md",
+      "skill": "review-generic",
+      "sha256": "29b09ab80c4432314a93167e91d9a682c0bd2b1f200896bab3a0fa47cafd74fe"
+    },
+    {
+      "path": ".claude/skills/review-go/SKILL.md",
+      "skill": "review-go",
+      "sha256": "16e2b4ccf221c209c6334d7aa12820b6c4daccd0b4e10a53d37d46116394fd97"
+    }
+  ]
+}
