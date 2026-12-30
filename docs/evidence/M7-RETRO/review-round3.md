@@ -18,3 +18,5 @@ The reviewer ran every check (exit 0), 17 mutations (13 killed; the survivors ar
 ## Outcome
 
 D007: a correction introduced a new blocking finding (H1), so the task is blocked and the product owner decides on round 4. Blocking findings per round: 4, 2, 1.
+
+Decision (2026-12-30): the product owner proposed to keep track of the initial draft and authorized round 4 with that solution: the draft is recorded in the journal, and `as_of.journal_lines` goes away. It replaces the correction suggested above and also covers the measures added after the last write. Round 4 must cover the journal of AXI-033 again.

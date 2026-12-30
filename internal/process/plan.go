@@ -2,6 +2,8 @@ package process
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -152,7 +154,7 @@ func Compute(root, milestone string, at Point) (*Computed, error) {
 	if !known {
 		return nil, fmt.Errorf("%w: milestone %q has no tasks", ErrInput, milestone)
 	}
-	c := &Computed{Milestone: milestone, Interim: closed(milestone) == "", AsOf: Point{h.Revision, h.lines, at.At},
+	c := &Computed{Milestone: milestone, Interim: closed(milestone) == "", AsOf: Point{h.Revision, at.Lines, at.At},
 		Coverage:      Coverage{h.Revision, h.Observed, h.Unobserved, h.Malformed, len(h.Unmatched), h.Notes},
 		Configuration: h.config(milestone, h.Revision, all), Metrics: h.Metrics(milestone), Required: []Change{}}
 	limit, base := closed(milestone), ""
@@ -244,42 +246,59 @@ func byID(list []Metric) map[string]Metric {
 	return out
 }
 
+// sum identifies a measured part.
+func (c *Computed) sum() string {
+	s := sha256.Sum256(raw(c))
+	return hex.EncodeToString(s[:])
+}
+
 // Draft computes the plan of a milestone now and writes it for the agent to
-// complete. A plan somebody worked on is replaced only on request.
-func Draft(root, milestone string, replace bool) (*ProcessImprovementPlan, string, error) {
+// complete. A plan somebody worked on is replaced only on request. The journal
+// records what was drafted and when, out of reach of whoever edits the plan.
+func Draft(root, milestone string, replace bool) (p *ProcessImprovementPlan, path string, err error) {
 	root = filepath.Clean(root)
+	var text []byte
+	_, err = store.Log(root, func([]byte) (store.Event, error) {
+		if p, path, text, err = draft(root, milestone, replace); err != nil {
+			return store.Event{}, err
+		}
+		return store.Event{Kind: store.EventDraft, At: p.AsOf.At, Revision: p.AsOf.Revision, Milestone: milestone, Interim: p.Interim, SHA256: p.sum()}, nil
+	})
+	if err != nil {
+		return nil, path, err
+	}
+	return p, path, store.WriteMicroFile(root, strings.TrimPrefix(path, ".axiom/"), text)
+}
+
+func draft(root, milestone string, replace bool) (*ProcessImprovementPlan, string, []byte, error) {
 	c, err := Compute(root, milestone, Point{Lines: -1, At: time.Now().UTC().Format("2006-01-02T15:04:05Z")})
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	p := &ProcessImprovementPlan{Version: PlanVersion, Computed: *c, Bottlenecks: candidates(c.Metrics), Changes: []Change{}, Acceptance: []Target{}}
 	path := PlanPath(milestone, c.Interim)
-	if err := domain.CheckMicroDir(root); err != nil {
-		return nil, path, err
-	}
 	dir := filepath.Join(root, ".axiom", "retrospectives")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, path, err
+		return nil, path, nil, err
 	}
 	if err := realDir(dir); err != nil {
-		return nil, path, err
+		return nil, path, nil, err
 	}
-	name := strings.TrimPrefix(path, ".axiom/")
-	old, err := store.ReadMicroFile(root, name)
+	old, err := store.ReadMicroFile(root, strings.TrimPrefix(path, ".axiom/"))
 	if err != nil {
-		return nil, path, err
+		return nil, path, nil, err
 	}
 	if old != nil && !replace && !untouched(old) {
-		return nil, path, fmt.Errorf("%w: %s was already worked on: use --replace to start again", ErrInput, path)
+		return nil, path, nil, fmt.Errorf("%w: %s was already worked on: use --replace to start again", ErrInput, path)
 	}
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
 	enc.SetIndent("", "  ")
 	if err := enc.Encode(p); err != nil {
-		return nil, path, err
+		return nil, path, nil, err
 	}
-	return p, path, store.WriteMicroFile(root, name, buf.Bytes())
+	return p, path, buf.Bytes(), nil
 }
 
 func realDir(dir string) error {
@@ -410,14 +429,23 @@ func Check(root, milestone string, interim bool) (*ProcessImprovementPlan, []byt
 	if p.Milestone != milestone || p.Interim != interim {
 		return nil, nil, nil, fmt.Errorf("%w: %s holds another retrospective (milestone %s, interim %v)", ErrInput, path, p.Milestone, p.Interim)
 	}
-	if _, err := time.Parse(time.RFC3339, p.AsOf.At); err != nil || p.AsOf.Revision < 1 || p.AsOf.Lines < 0 {
-		return nil, nil, nil, fmt.Errorf("%w: %s: as_of is not valid", ErrInput, path)
-	}
-	c, err := Compute(root, milestone, p.AsOf)
+	journal, err := store.ReadMicroFile(root, store.JournalFile)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	return p, data, append(altered(&p.Computed, c), written(p)...), nil
+	rec, before, late := lastDraft(journal, milestone, interim)
+	if rec == nil {
+		return p, data, append(domain.Errors{{Code: "retrospective.unrecorded", Message: "the journal has no record of this draft: run `axiom retrospective plan` again"}}, written(p)...), nil
+	}
+	c, err := Compute(root, milestone, Point{Revision: rec.Revision, Lines: before, At: rec.At})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	errs := altered(&p.Computed, c)
+	if late || c.sum() != rec.SHA256 {
+		errs = append(errs, domain.Error{Code: "retrospective.history_changed", Message: "the history up to the draft is not the one the draft was computed from"})
+	}
+	return p, data, append(errs, written(p)...), nil
 }
 
 // altered compares the measured part with the one computed again, by field.

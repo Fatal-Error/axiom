@@ -205,3 +205,27 @@ func TestHistoryOfThisRepository(t *testing.T) {
 	want(t, []int{total, missing}, []int{9, 71}) // 97 of 168 were committed, besides revision 0
 	want(t, h.Malformed, []int{})
 }
+
+// Each milestone, interim or final, has its own last draft.
+func TestLastDraft(t *testing.T) {
+	draft := func(m string, interim bool, rev int) string {
+		raw, _ := json.Marshal(store.Event{Version: 1, Kind: store.EventDraft, Revision: rev, Milestone: m, Interim: interim})
+		return string(raw) + "\n"
+	}
+	raw := []byte(event(1, "x") + draft("M1", true, 1) + event(2, "x") + draft("M1", false, 2) + draft("M2", true, 2) + event(3, "x"))
+	for _, x := range []struct {
+		m           string
+		interim     bool
+		rev, before int
+	}{{"M1", true, 1, 1}, {"M1", false, 2, 3}, {"M2", true, 2, 4}} {
+		if ev, before, late := lastDraft(raw, x.m, x.interim); ev == nil || ev.Revision != x.rev || before != x.before || late {
+			t.Errorf("%+v: %+v %d %v", x, ev, before, late)
+		}
+	}
+	if ev, _, _ := lastDraft(raw, "M2", false); ev != nil {
+		t.Error(ev)
+	}
+	if _, _, late := lastDraft(append(raw, event(2, "x")...), "M2", true); !late {
+		t.Error("a write that belongs before the draft was not noticed")
+	}
+}

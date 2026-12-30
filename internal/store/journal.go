@@ -18,6 +18,7 @@ const JournalFile = "journal.jsonl"
 const (
 	EventWrite   = "write"   // a new revision of tasks.json
 	EventMeasure = "measure" // start or end of a phase, declared by the coordinator
+	EventDraft   = "draft"   // the measured part of a retrospective was computed from the lines before
 )
 
 // TaskState is the state of a task that the history follows.
@@ -43,7 +44,7 @@ type Event struct {
 	Version  int    `json:"v"`
 	Kind     string `json:"kind"`
 	At       string `json:"at"`
-	Revision int    `json:"revision"` // written, or current for a measure
+	Revision int    `json:"revision"` // written, or current for the other kinds
 
 	Command string      `json:"command,omitempty"`
 	Changed []TaskState `json:"changed,omitempty"`
@@ -52,6 +53,10 @@ type Event struct {
 	Phase  string   `json:"phase,omitempty"`
 	Mark   string   `json:"mark,omitempty"`   // start | end
 	Tokens *int     `json:"tokens,omitempty"` // declared, on end
+
+	Milestone string `json:"milestone,omitempty"`
+	Interim   bool   `json:"interim,omitempty"`
+	SHA256    string `json:"sha256,omitempty"` // of the measured part
 }
 
 // StateOf extracts the followed state of a task.
@@ -120,9 +125,9 @@ func appendJournal(root string, ev Event) error {
 	return WriteMicroFile(root, JournalFile, buf.Bytes())
 }
 
-// Measure logs the start or end of a phase under the lock. check sees the
-// tracker and the journal; the revision does not change.
-func Measure(root string, ev Event, check func(t *domain.Tracker, journal []byte) error) (_ Event, err error) {
+// Log appends to the journal, under the lock, the event that build makes from the
+// journal so far. The revision of the tracker does not change.
+func Log(root string, build func(journal []byte) (Event, error)) (ev Event, err error) {
 	root = filepath.Clean(root)
 	lock, err := AcquireLock(root)
 	if err != nil {
@@ -133,10 +138,6 @@ func Measure(root string, ev Event, check func(t *domain.Tracker, journal []byte
 			err = fmt.Errorf("release lock: %w", rErr)
 		}
 	}()
-	t, err := domain.LoadIn(root, false)
-	if err != nil {
-		return ev, err
-	}
 	if err := domain.CheckMicroDir(root); err != nil {
 		return ev, err
 	}
@@ -144,9 +145,24 @@ func Measure(root string, ev Event, check func(t *domain.Tracker, journal []byte
 	if err != nil {
 		return ev, err
 	}
-	if err := check(t, raw); err != nil {
+	if ev, err = build(raw); err != nil {
 		return ev, err
 	}
-	ev.Version, ev.Kind, ev.At, ev.Revision = 1, EventMeasure, stamp(), t.Revision
+	ev.Version = 1
 	return ev, appendJournal(root, ev)
+}
+
+// Measure logs the start or end of a phase. check sees the tracker and the journal.
+func Measure(root string, ev Event, check func(t *domain.Tracker, journal []byte) error) (Event, error) {
+	return Log(root, func(journal []byte) (Event, error) {
+		t, err := domain.LoadIn(filepath.Clean(root), false)
+		if err != nil {
+			return ev, err
+		}
+		if err := check(t, journal); err != nil {
+			return ev, err
+		}
+		ev.Kind, ev.At, ev.Revision = EventMeasure, stamp(), t.Revision
+		return ev, nil
+	})
 }

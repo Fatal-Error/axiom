@@ -17,6 +17,7 @@
 
 - Run it at once when `axiom done` closes a gate or `axiom status` lists `retrospectives_due`, in every run mode and without asking. Claims of later milestones wait for it.
 - `done` writes the draft in `.axiom/retrospectives/`. If it is missing or its data are old, run `axiom retrospective plan --milestone M`. Before the gate is closed the same command writes an interim plan, which is checked but never recorded.
+- Commit the draft and `.axiom/journal.jsonl`, which records it, before you write in the plan: Git then shows what was added. Every new draft adds its own record, and only the last one counts.
 
 ## final: Data {#data}
 
@@ -43,5 +44,5 @@ Compare review rounds with the kind of defect found, waiting with the order of t
 
 ## final: Closing {#closing}
 
-- Run `axiom retrospective check --milestone M` until it passes, commit the plan, then `axiom retrospective record --milestone M --by NAME --expect-revision N`.
+- Run `axiom retrospective check --milestone M` until it passes, commit the plan and the journal, then `axiom retrospective record --milestone M --by NAME --expect-revision N`.
 - Recording approves nothing. Proposals wait for whoever the run mode allows to decide, and work goes on with the policy in force.

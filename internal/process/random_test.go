@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/rand"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"axiom/internal/domain"
@@ -88,7 +90,7 @@ func randomHistory(t *testing.T, seed int64) {
 		git(t, root, "commit", "-q", "--allow-empty", "-m", "x")
 	}
 	commit()
-	var plans []*Computed
+	var drafted *ProcessImprovementPlan
 	total := 20 + r.Intn(30)
 	for i := 0; i < total; i++ {
 		min, from := 30+i, len(w.lines)
@@ -110,11 +112,13 @@ func randomHistory(t *testing.T, seed int64) {
 		put(t, root, ".axiom/journal.jsonl", part)
 		if i == total/2 && w.rev > shift {
 			commit()
-			c, err := Compute(root, "M1", Point{Lines: -1, At: at(min)})
+			p, _, err := Draft(root, "M1", false)
 			if err != nil {
 				t.Fatal(err)
 			}
-			plans = append(plans, c)
+			drafted = p
+			raw, _ := os.ReadFile(filepath.Join(root, ".axiom", "journal.jsonl"))
+			part = string(raw)
 		} else if r.Float64() < commits {
 			commit()
 		}
@@ -122,13 +126,15 @@ func randomHistory(t *testing.T, seed int64) {
 	put(t, root, "tasks.json", w.version(shift))
 	put(t, truth, "tasks.json", w.version(0))
 	put(t, truth, ".axiom/journal.jsonl", full)
-	for _, c := range plans {
-		again, err := Compute(root, "M1", c.AsOf)
+	if drafted != nil {
+		_, _, errs, err := Check(root, "M1", drafted.Interim)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if errs := altered(c, again); len(errs) > 0 {
-			t.Errorf("%v", errs)
+		for _, e := range errs {
+			if e.Code != "retrospective.incomplete" { // nobody wrote the causes
+				t.Errorf("%v", e)
+			}
 		}
 	}
 	h, all := read(t, root), read(t, truth)

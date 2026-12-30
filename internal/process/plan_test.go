@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"axiom/internal/domain"
 	"axiom/internal/store"
@@ -110,6 +111,12 @@ func (w *world) save(keep func(line int) bool) {
 		}
 	}
 	put(w.t, w.root, ".axiom/journal.jsonl", text)
+}
+
+// reload takes the lines that the code added to the journal.
+func (w *world) reload() {
+	raw, _ := os.ReadFile(filepath.Join(w.root, ".axiom", "journal.jsonl"))
+	w.lines = strings.Split(strings.TrimSpace(string(raw)), "\n")
 }
 
 func metric(t *testing.T, list []Metric, id string) Metric {
@@ -481,6 +488,71 @@ func TestPartialTimesAreNotCompared(t *testing.T) {
 	}
 }
 
+// A plan is bound to the record of its draft: one computed from a shortened
+// journal does not pass once the journal is whole again (review M7-RETRO H1).
+func TestPlanIsBoundToItsDraft(t *testing.T) {
+	w := sample(t)
+	w.save(nil)
+	journal := filepath.Join(w.root, ".axiom", "journal.jsonl")
+	whole, _ := os.ReadFile(journal)
+	lines := strings.SplitAfter(string(whole), "\n")
+	write := func(text string) {
+		t.Helper()
+		if err := os.WriteFile(journal, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(want string) {
+		t.Helper()
+		_, _, errs, err := Check(w.root, "M1", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want == "" && len(errs) > 0 || want != "" && (len(errs) == 0 || !strings.Contains(errs.Error(), want)) {
+			t.Errorf("want %q, got %v", want, errs)
+		}
+	}
+	draft := func() (event string) { // drafts, completes and returns the record
+		t.Helper()
+		if _, _, err := Draft(w.root, "M1", true); err != nil {
+			t.Fatal(err)
+		}
+		path, p := load(t, w, "M1")
+		complete(p)
+		text, _ := json.Marshal(p)
+		if err := os.WriteFile(path, text, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		now, _ := os.ReadFile(journal)
+		all := strings.SplitAfter(string(now), "\n")
+		return all[len(all)-2]
+	}
+	short, rest := strings.Join(lines[:9], ""), strings.Join(lines[9:], "")
+	write(short)
+	record := draft()
+	check("")
+	write(string(whole))
+	check("retrospective.unrecorded")
+	write(string(whole) + record)
+	check("retrospective.history_changed")
+	write(short + record + rest)
+	check("retrospective.history_changed")
+	write(string(whole))
+	first := draft()
+	check("")
+	path, _ := load(t, w, "M1")
+	old, _ := os.ReadFile(path)
+	time.Sleep(1100 * time.Millisecond) // another second, another draft
+	draft()
+	if now, _ := os.ReadFile(journal); !strings.Contains(string(now), first) {
+		t.Error("the record of the first draft is lost")
+	}
+	if err := os.WriteFile(path, old, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	check("as_of differs") // the last draft is the one that counts
+}
+
 // The measured part stays the same when the history goes on, and a plan somebody
 // worked on is not lost.
 func TestPlanIsStableAndNotOverwritten(t *testing.T) {
@@ -499,6 +571,7 @@ func TestPlanIsStableAndNotOverwritten(t *testing.T) {
 	if err := os.WriteFile(path, text, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	w.reload()
 	w.claim(100, "B-001")
 	w.measure("review", 1, 2, 5, "A-001")       // the clock went back before the draft
 	w.step(0, "B-001", func(x *domain.Task) {}) // a clock set back

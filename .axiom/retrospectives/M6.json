@@ -3,13 +3,12 @@
   "milestone": "M6",
   "interim": false,
   "as_of": {
-    "revision": 229,
-    "journal_lines": 0,
-    "at": "2026-12-30T10:44:50Z"
+    "revision": 234,
+    "at": "2026-12-30T11:36:35Z"
   },
   "coverage": {
-    "revisions": 229,
-    "observed": 156,
+    "revisions": 234,
+    "observed": 160,
     "unobserved": [
       {
         "from": 2,
@@ -102,6 +101,10 @@
       {
         "from": 228,
         "to": 228
+      },
+      {
+        "from": 233,
+        "to": 233
       }
     ],
     "malformed": [],

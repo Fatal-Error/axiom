@@ -63,15 +63,14 @@ type History struct {
 
 	now       *snapshot
 	snaps     map[int]*snapshot
-	lines     int             // of the journal, read
 	uncertain map[string]bool // tasks that unobserved revisions may have changed after their last step
 }
 
 // Point is a moment of the history.
 type Point struct {
-	Revision int    `json:"revision"`      // 0: the current one
-	Lines    int    `json:"journal_lines"` // of the journal, negative: all
-	At       string `json:"at"`            // for the reader: clocks may go back
+	Revision int    `json:"revision"` // 0: the current one
+	Lines    int    `json:"-"`        // of the journal that count, negative: all
+	At       string `json:"at"`       // for the reader: clocks may go back
 }
 
 // Now is the point with everything known.
@@ -107,7 +106,7 @@ func ReadAt(root string, at Point) (*History, error) {
 	if at.Revision > now.Revision {
 		return nil, fmt.Errorf("revision %d is in the future: tasks.json is at %d", at.Revision, now.Revision)
 	}
-	if at.Revision > 0 {
+	if at.Revision > 0 || at.Lines >= 0 {
 		h.Revision = at.Revision
 	}
 	snaps, unreadable, err := gitSnapshots(root, h)
@@ -138,7 +137,8 @@ func ParseJournal(raw []byte) (events []store.Event, malformed []int) {
 			continue
 		}
 		var ev store.Event
-		if json.Unmarshal(line, &ev) != nil || ev.Version != 1 || ev.Revision < 0 || !(ev.Kind == store.EventMeasure || ev.Kind == store.EventWrite && ev.Revision > 0) {
+		if json.Unmarshal(line, &ev) != nil || ev.Version != 1 || ev.Revision < 0 ||
+			!(ev.Kind == store.EventMeasure || ev.Kind == store.EventWrite && ev.Revision > 0 || ev.Kind == store.EventDraft && ev.Milestone != "") {
 			malformed = append(malformed, i+1)
 			continue
 		}
@@ -152,13 +152,9 @@ func ParseJournal(raw []byte) (events []store.Event, malformed []int) {
 // the end, so the same lines give the same result later, whatever the clock does.
 func (h *History) journal(raw []byte, limit int) map[int]store.Event {
 	lines := bytes.Split(raw, []byte("\n"))
-	if len(lines[len(lines)-1]) == 0 {
-		lines = lines[:len(lines)-1]
-	}
 	if limit >= 0 && limit < len(lines) {
 		lines = lines[:limit]
 	}
-	h.lines = len(lines)
 	events, malformed := ParseJournal(bytes.Join(lines, []byte("\n")))
 	h.Malformed = malformed
 	writes := map[int]store.Event{}
@@ -166,12 +162,30 @@ func (h *History) journal(raw []byte, limit int) map[int]store.Event {
 	for _, ev := range events {
 		if ev.Kind == store.EventMeasure {
 			marks = append(marks, ev)
-		} else if ev.Revision <= h.Revision { // a later one was logged but never written
+		} else if ev.Kind == store.EventWrite && ev.Revision <= h.Revision { // a later one was logged but never written
 			writes[ev.Revision] = ev // the last wins
 		}
 	}
 	h.Measures, h.Unmatched = Pair(marks)
 	return writes
+}
+
+// lastDraft finds the record of the last draft of a plan and the number of lines
+// before it. late: a write the draft should have seen comes after it.
+func lastDraft(raw []byte, milestone string, interim bool) (draft *store.Event, before int, late bool) {
+	for i, line := range bytes.Split(raw, []byte("\n")) {
+		events, _ := ParseJournal(line)
+		if len(events) == 0 {
+			continue
+		}
+		switch ev := events[0]; {
+		case ev.Kind == store.EventDraft && ev.Milestone == milestone && ev.Interim == interim:
+			draft, before, late = &ev, i, false
+		case ev.Kind == store.EventWrite && draft != nil && ev.Revision <= draft.Revision:
+			late = true
+		}
+	}
+	return draft, before, late
 }
 
 // Pair matches each end with the open start of the same tasks and phase. A
