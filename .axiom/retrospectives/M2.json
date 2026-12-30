@@ -3,12 +3,12 @@
   "milestone": "M2",
   "interim": false,
   "as_of": {
-    "revision": 221,
-    "at": "2026-12-30T10:12:58Z"
+    "revision": 224,
+    "at": "2026-12-30T10:27:36Z"
   },
   "coverage": {
-    "revisions": 221,
-    "observed": 150,
+    "revisions": 224,
+    "observed": 152,
     "unobserved": [
       {
         "from": 2,
@@ -93,6 +93,10 @@
       {
         "from": 164,
         "to": 164
+      },
+      {
+        "from": 223,
+        "to": 223
       }
     ],
     "malformed": [],
@@ -292,35 +296,18 @@
   ],
   "comparison": {
     "baseline": "M1",
-    "faster": [
-      {
-        "metric": "time.in_progress",
-        "before": 297,
-        "after": 101
-      },
-      {
-        "metric": "time.in_review",
-        "before": 397,
-        "after": 334
-      },
-      {
-        "metric": "time.start_delay",
-        "before": 14,
-        "after": 4
-      }
-    ],
-    "slower": [
-      {
-        "metric": "time.integration",
-        "before": 37,
-        "after": 39
-      }
-    ],
+    "faster": [],
+    "slower": [],
     "quality_worse": [],
     "not_comparable": [
       "time.implementation",
       "time.verification",
       "time.review",
+      "time.in_progress",
+      "time.in_review",
+      "time.start_delay",
+      "time.blocked",
+      "time.integration",
       "tasks.reopened"
     ]
   },
@@ -333,7 +320,7 @@
         "tasks.blocked",
         "time.elapsed"
       ],
-      "evidence": "AXI-012 blocked at rev 92 (2026-12-08) and again at rev 104, closed at rev 109 (2026-12-09, 15:20 UTC); previous_attempts of the task record a FAIL at 73882c7 and 18/18 PASS at 73a5de1.",
+      "evidence": "AXI-012 blocked at rev 92 (2026-12-08) and again at rev 104, closed at rev 109 (2026-12-09, 15:20 UTC); commit 73b3c96 records the FAIL of the first run, and the evidence of the second run (commit 1b22aae) 18/18 PASS.",
       "cause": "The installer was first executed on Windows only after it was finished: on Windows PowerShell 5.1 $PSScriptRoot is empty in the default value of a parameter, which no check on Linux could show. A second run by the owner was then needed."
     },
     {

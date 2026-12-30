@@ -70,7 +70,7 @@ type Comparison struct {
 	Faster        []Delta  `json:"faster"`
 	Slower        []Delta  `json:"slower"`
 	QualityWorse  []Delta  `json:"quality_worse"`
-	NotComparable []string `json:"not_comparable"` // missing or partial data
+	NotComparable []string `json:"not_comparable"` // missing or partial data in one of the two
 }
 
 type Delta struct {
@@ -111,10 +111,21 @@ const RestoreID = "RESTORE-PREVIOUS-POLICY"
 // ErrInput marks a request that cannot be satisfied as given.
 var ErrInput = errors.New("invalid retrospective request")
 
-var milestoneName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`)
+var (
+	unsafeName = regexp.MustCompile(`[^A-Za-z0-9_-]`)
+	fieldName  = regexp.MustCompile(`^[a-z0-9_]+$`)
+)
 
-// PlanPath is where the plan of a milestone lives, relative to root.
+// PlanPath is where the plan of a milestone lives, relative to root. An id may
+// be any text: the bytes that are not safe in a file name become %XX.
 func PlanPath(milestone string, interim bool) string {
+	milestone = unsafeName.ReplaceAllStringFunc(milestone, func(s string) string {
+		out := ""
+		for i := 0; i < len(s); i++ {
+			out += fmt.Sprintf("%%%02X", s[i])
+		}
+		return out
+	})
 	if interim {
 		milestone += ".interim"
 	}
@@ -123,9 +134,6 @@ func PlanPath(milestone string, interim bool) string {
 
 // Compute derives the measured part of the plan of a milestone at a point.
 func Compute(root, milestone string, at Point) (*Computed, error) {
-	if !milestoneName.MatchString(milestone) {
-		return nil, fmt.Errorf("%w: milestone %q cannot name a file", ErrInput, milestone)
-	}
 	h, err := ReadAt(root, at)
 	if err != nil {
 		return nil, err
@@ -208,7 +216,7 @@ func compare(baseline string, before, after []Metric) *Comparison {
 	for _, id := range timeMetrics {
 		a, b := old[id], now[id]
 		switch {
-		case a.Value == nil || b.Value == nil:
+		case !a.complete() || !b.complete():
 			c.NotComparable = append(c.NotComparable, id)
 		case *b.Value < *a.Value:
 			c.Faster = append(c.Faster, Delta{id, *a.Value, *b.Value})
@@ -253,8 +261,8 @@ func Draft(root, milestone string, replace bool) (*ProcessImprovementPlan, strin
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, path, err
 	}
-	if st, err := os.Lstat(dir); err != nil || !st.IsDir() {
-		return nil, path, errors.New(".axiom/retrospectives must be a real directory")
+	if err := realDir(dir); err != nil {
+		return nil, path, err
 	}
 	name := strings.TrimPrefix(path, ".axiom/")
 	old, err := store.ReadMicroFile(root, name)
@@ -272,6 +280,13 @@ func Draft(root, milestone string, replace bool) (*ProcessImprovementPlan, strin
 		return nil, path, err
 	}
 	return p, path, store.WriteMicroFile(root, name, buf.Bytes())
+}
+
+func realDir(dir string) error {
+	if st, err := os.Lstat(dir); err == nil && !st.IsDir() {
+		return errors.New(".axiom/retrospectives must be a real directory")
+	}
+	return nil // absent: there is no plan
 }
 
 func untouched(old []byte) bool {
@@ -309,6 +324,9 @@ func candidates(metrics []Metric) []Bottleneck {
 }
 
 func decode(raw []byte) (*ProcessImprovementPlan, error) {
+	if err := exactKeys(json.NewDecoder(bytes.NewReader(raw)), true); err != nil {
+		return nil, err
+	}
 	var p ProcessImprovementPlan
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
@@ -324,15 +342,58 @@ func decode(raw []byte) (*ProcessImprovementPlan, error) {
 	return &p, nil
 }
 
+// exactKeys reads one value and refuses repeated keys and, where the keys are the
+// fields of the plan, other spellings of them: the decoder takes both, so a reader
+// could see other values than the ones checked.
+func exactKeys(dec *json.Decoder, fields bool) error {
+	t, err := dec.Token()
+	if err != nil {
+		return err
+	}
+	switch t {
+	case json.Delim('['):
+		for dec.More() {
+			if err := exactKeys(dec, fields); err != nil {
+				return err
+			}
+		}
+	case json.Delim('{'):
+		seen := map[string]bool{}
+		for dec.More() {
+			k, err := dec.Token()
+			if err != nil {
+				return err
+			}
+			key, _ := k.(string)
+			if seen[key] || fields && !fieldName.MatchString(key) {
+				return fmt.Errorf("repeated or misspelled key %q", key)
+			}
+			seen[key] = true
+			free := false // keys that are data
+			switch key {
+			case "by", "levels", "review_policy", "current", "proposed":
+				free = true
+			}
+			if err := exactKeys(dec, fields && !free); err != nil {
+				return err
+			}
+		}
+	default:
+		return nil
+	}
+	_, err = dec.Token() // the closing bracket
+	return err
+}
+
 // Check reads the plan of a milestone, computes its measured part again and
 // verifies what the agent wrote. It returns the bytes it checked.
 func Check(root, milestone string, interim bool) (*ProcessImprovementPlan, []byte, domain.Errors, error) {
 	root = filepath.Clean(root)
-	if !milestoneName.MatchString(milestone) {
-		return nil, nil, nil, fmt.Errorf("%w: milestone %q cannot name a file", ErrInput, milestone)
-	}
 	path := PlanPath(milestone, interim)
 	if err := domain.CheckMicroDir(root); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := realDir(filepath.Join(root, ".axiom", "retrospectives")); err != nil {
 		return nil, nil, nil, err
 	}
 	data, err := store.ReadMicroFile(root, strings.TrimPrefix(path, ".axiom/"))

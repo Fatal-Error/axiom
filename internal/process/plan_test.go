@@ -317,6 +317,135 @@ func TestCheckPlan(t *testing.T) {
 	}
 }
 
+// What a reader sees is what was checked: a key repeated or spelled otherwise,
+// which the decoder accepts, is refused (review M7-RETRO F1).
+func TestCheckRefusesAmbiguousKeys(t *testing.T) {
+	w := sample(t)
+	w.save(nil)
+	if _, _, err := Draft(w.root, "M1", false); err != nil {
+		t.Fatal(err)
+	}
+	path, p := load(t, w, "M1")
+	complete(p)
+	p.Changes[0].Current = raw(map[string]string{"DEEP": "x", "Any key": "y"}) // data, not fields
+	good, _ := json.MarshalIndent(p, "", " ")
+	for from, to := range map[string]string{
+		"":                       "",
+		`"metrics": [`:           `"metrics": [], "METRICS": [`,
+		"\"metrics\": [\n  {":    `"metrics": [], "metrics": [{`,
+		`"id": "tasks.reopened"`: `"id": "tasks.reopened", "Value": 0`,
+		`"summary":`:             `"Summary":`,
+		`"DEEP": "x"`:            `"DEEP": "z", "DEEP": "x"`,
+		`"risks":`:               `"ri\u017fks":`, // folded to s by the decoder
+	} {
+		if !strings.Contains(string(good), from) {
+			t.Fatal("no", from)
+		}
+		if err := os.WriteFile(path, []byte(strings.Replace(string(good), from, to, 1)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		_, _, errs, err := Check(w.root, "M1", false)
+		if from == "" && (err != nil || len(errs) > 0) || from != "" && (!errors.Is(err, ErrInput) || !strings.Contains(err.Error(), "misspelled key")) {
+			t.Errorf("%s: %v %v", to, err, errs)
+		}
+	}
+}
+
+// Any milestone id has its own file (F2).
+func TestPlanPath(t *testing.T) {
+	seen := map[string]bool{}
+	for _, id := range []string{"M1", "v1.0", "v1%2E0", "M1.interim", "../x", "a b", "à", "a/b", `a\b`} {
+		for _, interim := range []bool{false, true} {
+			p := PlanPath(id, interim)
+			name := strings.TrimPrefix(p, ".axiom/retrospectives/")
+			if seen[p] || strings.ContainsAny(name, `/\ `) || strings.HasPrefix(name, ".") {
+				t.Errorf("%q: %s", id, p)
+			}
+			seen[p] = true
+		}
+	}
+	if !seen[".axiom/retrospectives/M1.json"] || !seen[".axiom/retrospectives/M1.interim.json"] || !seen[".axiom/retrospectives/v1%2E0.json"] {
+		t.Error(seen)
+	}
+}
+
+// Revisions 2-4 and the first claim are lost, and the first write after the gap
+// is of another task: nothing of A-009 is a zero (F3, F4).
+func TestGapHidesEveryTaskUntilSeenAgain(t *testing.T) {
+	w := newWorld(t)
+	w.add("A-009", "M1", "DEEP")
+	w.add("B-001", "M2", "STANDARD")
+	w.claim(0, "A-009")
+	w.step(1, "A-009", func(x *domain.Task) { x.Status = "BLOCKED" })
+	w.step(5, "A-009", func(x *domain.Task) { x.Status, x.ClaimedAt = "TODO", nil })
+	w.claim(6, "A-009")
+	w.claim(10, "B-001")
+	w.submit(11, "A-009")
+	w.review(12, "A-009", "APPROVED")
+	w.done(13, "A-009")
+	for name, keep := range map[string]func(int) bool{"known": func(i int) bool { return i == 0 || i > 3 }, "never seen": func(i int) bool { return i > 3 }} {
+		w.save(keep)
+		h := read(t, w.root)
+		m := h.Metrics("M1")
+		for _, id := range []string{"time.in_progress", "time.blocked", "tasks.blocked", "tasks.reopened", "rounds.correction"} {
+			if x := metric(t, m, id); x.Value != nil || x.Reason == "" {
+				t.Errorf("%s: %+v", name, x)
+			}
+		}
+		if x := metric(t, m, "time.elapsed"); name == "known" && show(x) != "780 1/1" || name != "known" && x.Value != nil {
+			t.Errorf("%s: %+v", name, x)
+		}
+		// a first claim proves that nothing happened before
+		if name == "known" && metric(t, h.Metrics("M2"), "tasks.blocked").Value == nil {
+			t.Error("B-001 lost nothing")
+		}
+	}
+	// drafted when the last thing known of A-009 precedes the gap
+	w.save(func(i int) bool { return i == 0 || i == 4 })
+	h, err := ReadAt(w.root, Point{Revision: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if x := metric(t, h.Metrics("M1"), "tasks.blocked"); x.Value != nil {
+		t.Errorf("%+v", x)
+	}
+}
+
+// F9 and F10: two verdicts in one second are two; one round over two tasks has
+// its findings on either of them.
+func TestReviewsOfOneRound(t *testing.T) {
+	w := newWorld(t)
+	w.add("A-001", "M1", "DEEP")
+	w.add("A-009", "M1", "DEEP")
+	block := "B"
+	w.tasks["A-001"].ReviewBlock, w.tasks["A-009"].ReviewBlock = &block, &block
+	w.claim(0, "A-001")
+	w.claim(0, "A-009")
+	w.submit(1, "A-001")
+	w.submit(1, "A-009")
+	w.review(2, "A-001", "CHANGES_REQUESTED")
+	w.review(2, "A-009", "CHANGES_REQUESTED", blocker)
+	w.submit(2, "A-009")
+	w.review(2, "A-009", "APPROVED")
+	w.save(nil)
+	m := read(t, w.root).Metrics("M1")
+	for id, exp := range map[string]string{"rounds.correction": "1 2/2", "findings.blocking": "1 3/3", "findings.gate_only": "1 2/2"} {
+		if got := show(metric(t, m, id)); got != exp {
+			t.Errorf("%s: %s, want %s", id, got, exp)
+		}
+	}
+}
+
+// Partial times are not compared (F5).
+func TestPartialTimesAreNotCompared(t *testing.T) {
+	five, three := 5.0, 3.0
+	c := compare("M1", []Metric{{ID: "time.review", Value: &five, Sample: 1, Expected: 2}, {ID: "time.blocked", Value: &five, Sample: 2, Expected: 2}},
+		[]Metric{{ID: "time.review", Value: &three, Sample: 2, Expected: 2}, {ID: "time.blocked", Value: &three, Sample: 2, Expected: 2}})
+	if len(c.Faster) != 1 || c.Faster[0].Metric != "time.blocked" {
+		t.Fatalf("%+v", c)
+	}
+}
+
 // The measured part stays the same when the history goes on, and a plan somebody
 // worked on is not lost.
 func TestPlanIsStableAndNotOverwritten(t *testing.T) {
@@ -338,13 +467,33 @@ func TestPlanIsStableAndNotOverwritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.claim(100, "B-001")
-	w.measure("review", 101, 102, 5, "A-001")
+	w.measure("review", 57, 102, 5, "A-001")    // starts in the second of the draft
+	w.step(0, "B-001", func(x *domain.Task) {}) // a clock set back
+	w.lines = append(w.lines, "not json")
 	w.save(nil)
+	good, _ := os.ReadFile(filepath.Join(w.root, "tasks.json"))
+	for _, text := range []string{"not json", string(good)} { // broken in one commit, fixed in the next
+		put(t, w.root, "tasks.json", text)
+		git(t, w.root, "commit", "-qam", "x")
+	}
 	if _, _, errs, err := Check(w.root, "M1", false); err != nil || len(errs) > 0 {
 		t.Fatal(err, errs)
 	}
 	if _, _, err := Draft(w.root, "M1", false); !errors.Is(err, ErrInput) {
 		t.Fatal("a completed plan was overwritten", err)
+	}
+	dir := filepath.Dir(path) // a plan outside the project is not read (F11)
+	if err := os.Rename(dir, dir+"-real"); err != nil {
+		t.Fatal(err)
+	}
+	if os.Symlink(dir+"-real", dir) == nil {
+		if _, _, _, err := Check(w.root, "M1", false); err == nil {
+			t.Error("symlink followed")
+		}
+		_ = os.Remove(dir)
+	}
+	if err := os.Rename(dir+"-real", dir); err != nil {
+		t.Fatal(err)
 	}
 	if now, _ := os.ReadFile(path); string(now) != string(text) {
 		t.Fatal("changed")
@@ -355,7 +504,7 @@ func TestPlanIsStableAndNotOverwritten(t *testing.T) {
 	if p, rel, err := Draft(w.root, "M2", false); err != nil || !p.Interim || rel != ".axiom/retrospectives/M2.interim.json" {
 		t.Fatal(rel, err)
 	}
-	for _, bad := range []string{"../M1", "", "M9", "a/b"} {
+	for _, bad := range []string{"../M1", "", "M9", "a/b", "v1.0"} { // no such milestones
 		if _, _, err := Draft(w.root, bad, false); !errors.Is(err, ErrInput) {
 			t.Errorf("%q: %v", bad, err)
 		}

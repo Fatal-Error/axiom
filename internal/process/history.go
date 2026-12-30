@@ -30,7 +30,7 @@ type Step struct {
 	At       string          `json:"at"` // "" when unknown
 	Source   string          `json:"source"`
 	Command  string          `json:"command,omitempty"` // journal only
-	Exact    bool            `json:"exact"`             // false: earlier revisions are unobserved, steps may be hidden
+	Exact    bool            `json:"exact"`             // false: unobserved revisions may hide earlier steps of this task
 	From     string          `json:"from"`              // "" for a new task
 	State    store.TaskState `json:"state"`
 }
@@ -61,8 +61,9 @@ type History struct {
 	Malformed  []int         `json:"malformed"` // journal lines that cannot be read
 	Notes      []string      `json:"notes"`
 
-	now   *snapshot
-	snaps map[int]*snapshot
+	now       *snapshot
+	snaps     map[int]*snapshot
+	uncertain map[string]bool // tasks that unobserved revisions may have changed after their last step
 }
 
 // Point is a moment of the history; the zero value is now.
@@ -104,7 +105,10 @@ func ReadAt(root string, at Point) (*History, error) {
 	if at.Revision > 0 {
 		h.Revision = at.Revision
 	}
-	snaps, err := gitSnapshots(root, h)
+	snaps, unreadable, err := gitSnapshots(root, h)
+	if unreadable > 0 && at.At == "" { // of now: a plan sees them as unobserved revisions
+		h.Notes = append(h.Notes, fmt.Sprintf("%d committed versions of tasks.json cannot be read", unreadable))
+	}
 	if err != nil {
 		h.Notes = append(h.Notes, "Git history of tasks.json not available: "+err.Error())
 	}
@@ -117,7 +121,7 @@ func ReadAt(root string, at Point) (*History, error) {
 		return nil, err
 	}
 	h.snaps = snaps
-	h.replay(snaps, h.journal(until(journal, at.At)))
+	h.replay(snaps, h.journal(journal, at.At))
 	return h, nil
 }
 
@@ -138,32 +142,40 @@ func ParseJournal(raw []byte) (events []store.Event, malformed []int) {
 	return events, malformed
 }
 
-// until cuts the journal, which is chronological, at the first later event.
-func until(raw []byte, at string) []byte {
-	if at == "" {
-		return raw
-	}
-	end := 0
-	for _, line := range bytes.SplitAfter(raw, []byte("\n")) {
-		if events, _ := ParseJournal(line); len(events) > 0 && events[0].At > at {
-			break
-		}
-		end += len(line)
-	}
-	return raw[:end]
-}
-
-func (h *History) journal(raw []byte) map[int]store.Event {
-	events, malformed := ParseJournal(raw)
-	h.Malformed = malformed
+// journal returns the writes up to the revision of the history and pairs the
+// measures made before at ("" for all). What is appended later changes neither:
+// a measure in the same second is out, and an unreadable line counts only when a
+// line that is in follows it.
+func (h *History) journal(raw []byte, at string) map[int]store.Event {
+	h.Malformed = []int{}
 	writes := map[int]store.Event{}
 	marks := []store.Event{}
-	for _, ev := range events {
+	pending := []int{}
+	for i, line := range bytes.Split(raw, []byte("\n")) {
+		events, malformed := ParseJournal(line)
+		if len(malformed) > 0 {
+			pending = append(pending, i+1)
+		}
+		if len(events) == 0 {
+			continue
+		}
+		ev := events[0]
 		if ev.Kind == store.EventMeasure {
+			if at != "" && ev.At >= at {
+				continue
+			}
 			marks = append(marks, ev)
-		} else if ev.Revision <= h.Revision { // a later one was logged but never written
+		} else {
+			if ev.Revision > h.Revision { // later, or logged but never written
+				continue
+			}
 			writes[ev.Revision] = ev // the last wins
 		}
+		h.Malformed = append(h.Malformed, pending...)
+		pending = nil
+	}
+	if at == "" {
+		h.Malformed = append(h.Malformed, pending...)
 	}
 	h.Measures, h.Unmatched = Pair(marks)
 	return writes
@@ -220,6 +232,8 @@ func ordered(start, end string) bool {
 func (h *History) replay(snaps map[int]*snapshot, writes map[int]store.Event) {
 	state := map[string]store.TaskState{}
 	last := 0
+	h.uncertain = map[string]bool{}
+	gap := false // since the last version of tasks.json: tasks never seen are uncertain too
 	seen := map[int]bool{}
 	for rev := range snaps {
 		seen[rev] = rev <= h.Revision
@@ -244,13 +258,18 @@ func (h *History) replay(snaps map[int]*snapshot, writes map[int]store.Event) {
 		if rev > 0 { // revision 0 is the state before the first write
 			h.Observed++
 		}
-		exact := rev <= last+1
-		if !exact {
+		if rev > last+1 {
 			h.Unobserved = append(h.Unobserved, Span{last + 1, rev - 1})
+			gap = true
+			for id := range state {
+				h.uncertain[id] = true
+			}
 		}
 		last = rev
 		add := func(source, command, at string, s store.TaskState) {
 			old, known := state[s.ID]
+			exact := !h.uncertain[s.ID] && (known || !gap)
+			delete(h.uncertain, s.ID) // this step tells its state again
 			if known && same(old, s) {
 				return
 			}
@@ -269,6 +288,7 @@ func (h *History) replay(snaps map[int]*snapshot, writes map[int]store.Event) {
 					add("git", "", "", store.StateOf(task))
 				}
 			}
+			gap = false
 		}
 	}
 }
@@ -299,31 +319,30 @@ func same(a, b store.TaskState) bool {
 
 // gitSnapshots reads every version of tasks.json reachable from HEAD; of two
 // with the same revision the later commit wins.
-func gitSnapshots(root string, h *History) (map[int]*snapshot, error) {
-	out := map[int]*snapshot{}
+func gitSnapshots(root string, h *History) (out map[int]*snapshot, unreadable int, err error) {
+	out = map[int]*snapshot{}
 	list, err := store.GitOut(root, "log", "--reverse", "--topo-order", "--format=%H", "--", "tasks.json")
 	if err != nil {
-		return out, err
+		return out, 0, err
 	}
 	if shallow, _ := store.GitOut(root, "rev-parse", "--is-shallow-repository"); shallow == "true" {
 		h.Notes = append(h.Notes, "shallow clone: older versions of tasks.json are not here")
 	}
 	commits := strings.Fields(list)
 	if len(commits) == 0 {
-		return out, nil
+		return out, 0, nil
 	}
 	cmd := store.GitCmd(root, "cat-file", "--batch")
 	cmd.Stdin = strings.NewReader(strings.Join(commits, ":./tasks.json\n") + ":./tasks.json\n")
 	raw, err := cmd.Output()
 	if err != nil {
-		return out, err
+		return out, 0, err
 	}
 	r := bufio.NewReader(bytes.NewReader(raw))
-	unreadable := 0
 	for range commits {
 		head, err := r.ReadString('\n')
 		if err != nil {
-			return out, fmt.Errorf("git cat-file: %w", err)
+			return out, 0, fmt.Errorf("git cat-file: %w", err)
 		}
 		if strings.HasSuffix(head, " missing\n") {
 			continue // removed in that commit
@@ -331,11 +350,11 @@ func gitSnapshots(root string, h *History) (map[int]*snapshot, error) {
 		var sha, kind string
 		var size int
 		if _, err := fmt.Sscanf(head, "%s %s %d", &sha, &kind, &size); err != nil {
-			return out, errors.New("git cat-file: unexpected output")
+			return out, 0, errors.New("git cat-file: unexpected output")
 		}
 		body := make([]byte, size+1)
 		if _, err := io.ReadFull(r, body); err != nil {
-			return out, fmt.Errorf("git cat-file: %w", err)
+			return out, 0, fmt.Errorf("git cat-file: %w", err)
 		}
 		var s snapshot
 		if json.Unmarshal(body[:size], &s) != nil || s.Tasks == nil || s.Revision < 0 {
@@ -344,8 +363,5 @@ func gitSnapshots(root string, h *History) (map[int]*snapshot, error) {
 		}
 		out[s.Revision] = &s
 	}
-	if unreadable > 0 {
-		h.Notes = append(h.Notes, fmt.Sprintf("%d committed versions of tasks.json cannot be read", unreadable))
-	}
-	return out, nil
+	return out, unreadable, nil
 }

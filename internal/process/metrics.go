@@ -46,7 +46,8 @@ type track struct {
 	spec     *domain.Task // criteria and dependencies
 	hidden   bool         // some of its changes were not observed
 	spent    map[string]float64
-	claimed  string // first claim
+	claimed  string // first claim seen
+	first    bool   // it is the first there was
 	reviews  []review
 	blocked  bool
 	reopened int
@@ -83,13 +84,16 @@ func (h *History) tracks() map[string]*track {
 	out, since := map[string]*track{}, map[string]string{}
 	for _, s := range h.Steps {
 		id := s.State.ID
-		t := out[id]
+		t, isNew := out[id], false
 		if t == nil {
-			t = &track{spent: map[string]float64{}, spec: spec[id]}
+			t, isNew = &track{spent: map[string]float64{}, spec: spec[id]}, true
 			out[id] = t
-			t.hidden = !s.Exact && s.State.Attempt > 0
-		} else if !s.Exact && s.State.UpdatedAt != t.last.UpdatedAt {
-			t.hidden = true // every write stamps the task, so an equal stamp hides nothing
+		}
+		switch x := s.State; {
+		case s.Exact, isNew && x.Attempt == 0, !isNew && x.UpdatedAt == t.last.UpdatedAt: // every write stamps the task
+		case x.Status == "IN_PROGRESS" && x.Attempt == 1 && x.ClaimedAt == x.UpdatedAt && t.last.Status != "DONE": // nothing to hide before a first claim
+		default:
+			t.hidden = true
 		}
 		if before, after := phase(t.last), phase(s.State); before != after {
 			if d, ok := seconds(since[id], s.At); ok {
@@ -100,14 +104,14 @@ func (h *History) tracks() map[string]*track {
 			since[id] = s.At
 		}
 		if t.claimed == "" {
-			t.claimed = s.State.ClaimedAt
+			t.claimed, t.first = s.State.ClaimedAt, s.State.ClaimedAt != "" && s.State.Attempt == 1
 		}
 		if r := s.State.Review; r != nil && r.Result != "SELF_VERIFIED" {
 			scope := s.State.Block
 			if scope == "" {
 				scope = id
 			}
-			key := scope + " " + r.Reviewer + " " + r.ReviewedAt
+			key := scope + " " + r.Reviewer + " " + r.ReviewedAt + " " + r.Result
 			if n := len(t.reviews); n == 0 || t.reviews[n-1].key != key {
 				t.reviews = append(t.reviews, review{key, r})
 			} else {
@@ -119,6 +123,9 @@ func (h *History) tracks() map[string]*track {
 			t.reopened++
 		}
 		t.last = s.State
+	}
+	for id := range h.uncertain {
+		out[id].hidden = true
 	}
 	return out
 }
@@ -145,11 +152,14 @@ func (h *History) Metrics(milestone string) []Metric {
 	}
 	sort.Strings(ids)
 	started, done := []string{}, []string{}
-	begin := ""
+	begin, beginKnown := "", true // the first claim; not known: an earlier one was not observed
 	for _, id := range ids {
 		t := all[id]
 		if t.claimed != "" || t.last.Attempt > 0 {
 			started = append(started, id)
+		}
+		if !t.first && (t.claimed != "" || t.last.Attempt > 0 || t.last.Status == "DONE") {
+			beginKnown = false
 		}
 		if t.last.Status == "DONE" {
 			done = append(done, id)
@@ -263,6 +273,9 @@ func (h *History) Metrics(milestone string) []Metric {
 			return 0, false
 		}
 		if at < begin { // the wait before the milestone started is not its own
+			if !beginKnown {
+				return 0, false
+			}
 			at = begin
 		}
 		if all[id].claimed <= at { // provisional start
@@ -273,7 +286,7 @@ func (h *History) Metrics(milestone string) []Metric {
 	elapsed := Metric{ID: "time.elapsed", Unit: "seconds", Source: fromHistory, Expected: 1}
 	if gate := all[h.now.Policy.Gates[milestone]]; gate == nil || gate.last.Status != "DONE" {
 		elapsed.Reason = "the gate of the milestone is not DONE"
-	} else if d, ok := seconds(begin, gate.last.UpdatedAt); ok {
+	} else if d, ok := seconds(begin, gate.last.UpdatedAt); ok && beginKnown {
 		elapsed.Value, elapsed.Sample = &d, 1
 	} else {
 		elapsed.Reason = "the first claim was not observed"
@@ -293,14 +306,14 @@ func (h *History) Metrics(milestone string) []Metric {
 		reopened += t.reopened
 		if t.spec == nil || len(t.spec.Dependencies) == 0 {
 			known++
-		} else if at, ok := lastDep(id); ok {
+		} else if at, ok := lastDep(id); ok && (beginKnown || at > begin) {
 			known++
 			if at > begin {
 				delayed++
 			}
 		}
 	}
-	count("tasks.delayed_by_dependencies", "tasks", fromHistory, "some dependencies are open, or their closure was not observed", delayed, nil, known, len(started))
+	count("tasks.delayed_by_dependencies", "tasks", fromHistory, "some dependencies are open, or their closure or the first claim was not observed", delayed, nil, known, len(started))
 	count("tasks.blocked", "tasks", fromHistory, gaps, blocked, nil, seen, len(started))
 	count("tasks.reopened", "reopenings of DONE tasks", fromHistory, gaps, reopened, nil, seen, len(started))
 
@@ -310,9 +323,15 @@ func (h *History) Metrics(milestone string) []Metric {
 		n, known, total int
 		by              map[string]float64
 	}
+	structured := map[string]bool{} // a joint review may put its findings on one task
+	for _, id := range ids {
+		for _, r := range all[id].reviews {
+			structured[r.key] = structured[r.key] || len(r.Findings) > 0
+		}
+	}
 	add := func(x *tally, r review) {
 		x.total++
-		if r.Result == "CHANGES_REQUESTED" && len(r.Findings) == 0 {
+		if r.Result == "CHANGES_REQUESTED" && !structured[r.key] {
 			return
 		}
 		x.known++ // an approval has no blocking findings by rule

@@ -143,6 +143,16 @@ func TestHistoryMergesJournal(t *testing.T) {
 	want(t, len(h.Notes), 1)
 }
 
+// A version of tasks.json closes a gap: a task added later is not uncertain.
+func TestSnapshotClosesAGap(t *testing.T) {
+	root := repo(t)
+	tracker(t, root, 1, true, "A-001:TODO:")
+	tracker(t, root, 5, true, "A-001:TODO:")
+	tracker(t, root, 6, false, "A-001:TODO:", "B-001:TODO:")
+	put(t, root, ".axiom/journal.jsonl", event(6, "import", "B-001:TODO:"))
+	want(t, brief(read(t, root)), []string{"1 git A-001 >TODO", "6 journal B-001 >TODO"})
+}
+
 func TestPairMeasures(t *testing.T) {
 	ev := func(mark, phase, at string, tasks ...string) store.Event {
 		return store.Event{Kind: store.EventMeasure, Mark: mark, Phase: phase, At: "2026-01-01T00:" + at + "Z", Tasks: tasks}

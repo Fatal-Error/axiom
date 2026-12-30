@@ -3,12 +3,12 @@
   "milestone": "M6",
   "interim": false,
   "as_of": {
-    "revision": 221,
-    "at": "2026-12-30T10:12:58Z"
+    "revision": 224,
+    "at": "2026-12-30T10:27:36Z"
   },
   "coverage": {
-    "revisions": 221,
-    "observed": 150,
+    "revisions": 224,
+    "observed": 152,
     "unobserved": [
       {
         "from": 2,
@@ -93,6 +93,10 @@
       {
         "from": 164,
         "to": 164
+      },
+      {
+        "from": 223,
+        "to": 223
       }
     ],
     "malformed": [],
@@ -288,31 +292,18 @@
   ],
   "comparison": {
     "baseline": "M2",
-    "faster": [
-      {
-        "metric": "time.integration",
-        "before": 39,
-        "after": 35
-      }
-    ],
-    "slower": [
-      {
-        "metric": "time.in_progress",
-        "before": 101,
-        "after": 524.5
-      },
-      {
-        "metric": "time.in_review",
-        "before": 334,
-        "after": 388.5
-      }
-    ],
+    "faster": [],
+    "slower": [],
     "quality_worse": [],
     "not_comparable": [
       "time.implementation",
       "time.verification",
       "time.review",
+      "time.in_progress",
+      "time.in_review",
       "time.start_delay",
+      "time.blocked",
+      "time.integration",
       "tasks.reopened",
       "findings.gate_only"
     ]
@@ -326,8 +317,8 @@
         "tasks.blocked",
         "time.elapsed"
       ],
-      "evidence": "AXI-028 approved at 18:58:22 and blocked at 18:58:52 (rev 159, 160), submitted again at 21:39 with the Windows evidence (rev 161-163, commits 1ec505b, e525a53): about 2 h 40 min of the 3 h 29 min of the milestone.",
-      "cause": "The native Windows package was prepared and handed to the owner only after the gate was implemented and reviewed, although the Windows fix it had to prove (AXI-027) was closed at 18:20."
+      "evidence": "AXI-028: native package committed at 18:51 (14a00a7), gate approved at 18:58:22 (rev 159), package corrected (73e434b), blocked at 18:58:52 (rev 160, 1ec505b); submitted again at 21:39 with the Windows evidence (rev 161-163, e525a53): about 2 h 40 min of the 3 h 29 min of the milestone.",
+      "cause": "The gate needs a run that only the owner can make, and nothing else was left to do meanwhile. The Windows fix it had to prove (AXI-027) was closed at 18:20, but was given to the owner only inside the package of the gate."
     },
     {
       "id": "B2",
@@ -345,17 +336,18 @@
         "B1"
       ],
       "current": {
-        "native_run_requested": "after the review of the gate"
+        "native_run_requested": "once, with the package of the gate"
       },
       "proposed": {
-        "native_run_requested": "when the last task that changes platform code is DONE, in parallel with the gate"
+        "native_run_requested": "for a task that changes platform code, as soon as it is DONE; the package of the gate stays"
       },
-      "rationale": "The owner's run is the longest wait and does not depend on the review of the gate.",
+      "rationale": "A run of AXI-027 alone could have started at 18:20, in parallel with AXI-026 and the gate.",
       "risks": [
-        "If the gate changes code, the run is no longer on the final commit and must be repeated."
+        "One more run asked of the owner.",
+        "The run of the gate is still needed: it contains end-to-end tests written at 18:46."
       ],
-      "benefit": "The wait for the native run overlaps with implementation and review of the gate.",
-      "quality_impact": "None if the evidence still names the submitted commit; a run on another commit does not count."
+      "benefit": "Platform defects are found while other work goes on. On these data the wait would have shortened by 38 minutes at most, from 18:20 to 18:58: most of it depends on when the owner is available.",
+      "quality_impact": "None: the full native run on the submitted commit stays mandatory."
     },
     {
       "id": "C2",
@@ -380,7 +372,7 @@
     {
       "metric": "time.elapsed",
       "op": "<=",
-      "value": 6000
+      "value": 12521
     },
     {
       "metric": "rounds.correction",
@@ -393,5 +385,5 @@
       "value": 0
     }
   ],
-  "rollback": "Ask for the native run after the gate review again if a run made in parallel had to be repeated in two consecutive milestones, or if tasks.reopened, checks.missing or findings.gate_only increase. C2 is dropped by removing the extra run."
+  "rollback": "Ask for one run only, with the gate, if the early run finds nothing in two consecutive milestones with platform code, or if tasks.reopened, checks.missing or findings.gate_only increase. C2 is dropped by removing the extra run."
 }

@@ -12,7 +12,7 @@ import (
 )
 
 // closableProject is a project made by `axiom init` with two milestones of one gate each.
-func closableProject(t *testing.T) (*microRepo, func(want int, args ...string) string) {
+func closableProject(t *testing.T, first string) (*microRepo, func(want int, args ...string) string) {
 	t.Helper()
 	r := newMicroRepo(t)
 	var tr domain.Tracker
@@ -29,7 +29,7 @@ func closableProject(t *testing.T) (*microRepo, func(want int, args ...string) s
 			"review_block": "G" + m, "acceptance_criteria": []map[string]string{{"id": id + "-AC01", "description": "x"}}}
 	}
 	plan, _ := json.Marshal(map[string]interface{}{"format": "axiom-plan", "version": 1, "requirements_sha256": fmt.Sprintf("%x", sha256.Sum256([]byte(text))),
-		"milestones": []map[string]string{{"id": "M1", "gate": "PRJ-001"}, {"id": "M2", "gate": "PRJ-002"}}, "tasks": []interface{}{task("PRJ-001", "M1"), task("PRJ-002", "M2")}})
+		"milestones": []map[string]string{{"id": first, "gate": "PRJ-001"}, {"id": "M2", "gate": "PRJ-002"}}, "tasks": []interface{}{task("PRJ-001", first), task("PRJ-002", "M2")}})
 	mustWrite(t, r.path("plan.json"), plan)
 	run := func(want int, args ...string) string {
 		t.Helper()
@@ -50,7 +50,7 @@ func closableProject(t *testing.T) (*microRepo, func(want int, args ...string) s
 	}
 	run(0, "import", "--format", "plan", "--from", r.path("plan.json"), "--apply")
 	raw, _ = os.ReadFile(r.path("tasks.json"))
-	mustWrite(t, r.path("tasks.json"), []byte(strings.Replace(string(raw), `"authorized_milestones": []`, `"authorized_milestones": ["M1", "M2"]`, 1)))
+	mustWrite(t, r.path("tasks.json"), []byte(strings.Replace(string(raw), `"authorized_milestones": []`, `"authorized_milestones": ["`+first+`", "M2"]`, 1)))
 	r.git("add", "-A")
 	r.git("commit", "-qm", "plan")
 	run(0, "claim", "PRJ-001", "--owner", "dev")
@@ -65,7 +65,7 @@ func closableProject(t *testing.T) (*microRepo, func(want int, args ...string) s
 
 // AXI-034-AC04 from the command line, in a project just created.
 func TestRetrospectiveStartsWhenAGateCloses(t *testing.T) {
-	r, run := closableProject(t)
+	r, run := closableProject(t, "M1")
 	if out := run(0, "ready"); strings.Contains(out, "retrospectives_due") {
 		t.Fatal(out)
 	}
@@ -110,9 +110,10 @@ func TestRetrospectiveStartsWhenAGateCloses(t *testing.T) {
 	}
 }
 
-// A draft that cannot be written never undoes the closure.
+// A draft that cannot be written never undoes the closure, and any milestone id
+// can have its retrospective (review M7-RETRO F2).
 func TestFailedDraftKeepsTheClosure(t *testing.T) {
-	r, run := closableProject(t)
+	r, run := closableProject(t, "v1.0")
 	mustWrite(t, r.path(".axiom/retrospectives"), []byte("not a directory\n"))
 	if out := run(0, "done", "PRJ-001"); !strings.Contains(out, `"error"`) || !strings.Contains(out, `"status": "DONE"`) {
 		t.Fatal(out)
@@ -125,5 +126,15 @@ func TestFailedDraftKeepsTheClosure(t *testing.T) {
 	if err := os.Remove(r.path(".axiom/retrospectives")); err != nil {
 		t.Fatal(err)
 	}
-	run(0, "retrospective", "plan", "--milestone", "M1")
+	if out := run(0, "retrospective", "plan", "--milestone", "v1.0"); !strings.Contains(out, `"path": ".axiom/retrospectives/v1%2E0.json"`) {
+		t.Fatal(out)
+	}
+	raw, _ := os.ReadFile(r.path(".axiom/retrospectives/v1%2E0.json"))
+	var p map[string]interface{}
+	_ = json.Unmarshal(raw, &p)
+	p["summary"], p["bottlenecks"] = "nothing to change", []string{}
+	raw, _ = json.Marshal(p)
+	mustWrite(t, r.path(".axiom/retrospectives/v1%2E0.json"), raw)
+	run(0, "retrospective", "record", "--milestone", "v1.0", "--by", "dev")
+	run(0, "claim", "PRJ-002", "--owner", "dev")
 }
