@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 186,
+  "revision": 187,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1906,39 +1906,20 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Skill content and read-only resolution; reviewed in depth with its block",
       "review_block": "M7-SKILLS",
-      "status": "BLOCKED",
+      "status": "TODO",
       "attempt": 2,
-      "evidence": [
-        {
-          "acceptance_id": "AXI-031-AC01",
-          "artifact": "docs/evidence/AXI-031/evidence.md",
-          "result": "PASS",
-          "head_sha": "b8532fea14321aaf24cec78d0b5b55d421446a24"
-        },
-        {
-          "acceptance_id": "AXI-031-AC02",
-          "artifact": "docs/evidence/AXI-031/evidence.md",
-          "result": "PASS",
-          "head_sha": "b8532fea14321aaf24cec78d0b5b55d421446a24"
-        }
-      ],
-      "owner": "coordinator",
-      "claim_id": "88913d03-1a3a-4092-bee2-c807a47cb2c6",
-      "branch": "axiom/m7-skills",
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
       "worktree": null,
-      "base_sha": "7ebc3f1e698ae216aac1540f4c14a5719fb18930",
-      "head_sha": "b8532fea14321aaf24cec78d0b5b55d421446a24",
+      "base_sha": null,
+      "head_sha": null,
       "integrated_sha": null,
-      "claimed_at": "2026-12-30T08:53:32Z",
-      "updated_at": "2026-12-30T08:59:13Z",
+      "claimed_at": null,
+      "updated_at": "2026-12-30T08:59:14Z",
       "review": null,
-      "blocker": {
-        "reason": "Review round 2: the fix of AXI-029 changes this task's code; G3 reclassified as blocking",
-        "owner": "coordinator",
-        "unblock_condition": "Round 3 fixes committed",
-        "continue_with": "AXI-029",
-        "since": "2026-12-30T08:59:13Z"
-      },
+      "blocker": null,
       "previous_attempts": [
         {
           "attempt": 1,
@@ -1962,6 +1943,29 @@
           ],
           "reason": "Fixes developed in round 2",
           "at": "2026-12-30T08:51:20Z"
+        },
+        {
+          "attempt": 2,
+          "claim_id": "88913d03-1a3a-4092-bee2-c807a47cb2c6",
+          "status": "BLOCKED",
+          "head_sha": "b8532fea14321aaf24cec78d0b5b55d421446a24",
+          "review": null,
+          "evidence": [
+            {
+              "acceptance_id": "AXI-031-AC01",
+              "artifact": "docs/evidence/AXI-031/evidence.md",
+              "result": "PASS",
+              "head_sha": "b8532fea14321aaf24cec78d0b5b55d421446a24"
+            },
+            {
+              "acceptance_id": "AXI-031-AC02",
+              "artifact": "docs/evidence/AXI-031/evidence.md",
+              "result": "PASS",
+              "head_sha": "b8532fea14321aaf24cec78d0b5b55d421446a24"
+            }
+          ],
+          "reason": "Round 3",
+          "at": "2026-12-30T08:59:14Z"
         }
       ]
     },
