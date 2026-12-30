@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 206,
+  "revision": 207,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1813,8 +1813,16 @@
       "head_sha": "aeac4edbe7749ad1f1d19ed01a33b2c789b85c0d",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:10:48Z",
-      "updated_at": "2026-12-30T09:11:23Z",
-      "review": null,
+      "updated_at": "2026-12-30T09:14:43Z",
+      "review": {
+        "type": "block",
+        "block": "M7-SKILLS",
+        "reviewer": "block-reviewer-m7-skills-4",
+        "result": "APPROVED",
+        "head_sha": "aeac4edbe7749ad1f1d19ed01a33b2c789b85c0d",
+        "summary": "No blocking findings; J1, J2 are P3 follow-ups; docs/evidence/M7-SKILLS/review-round4.md",
+        "reviewed_at": "2026-12-30T09:14:43Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
@@ -1897,8 +1905,16 @@
       "head_sha": "68f1879b4c9716e3c42899efda159ebbad961e3f",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:11:23Z",
-      "updated_at": "2026-12-30T09:11:24Z",
-      "review": null,
+      "updated_at": "2026-12-30T09:14:43Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-SKILLS",
+        "reviewer": "block-reviewer-m7-skills-4",
+        "result": "APPROVED",
+        "head_sha": "68f1879b4c9716e3c42899efda159ebbad961e3f",
+        "summary": "No blocking findings; J1, J2 are P3 follow-ups; docs/evidence/M7-SKILLS/review-round4.md",
+        "reviewed_at": "2026-12-30T09:14:43Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
@@ -1997,8 +2013,16 @@
       "head_sha": "d6afbea4bba19e180df43f0275bb0a6217d79f64",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:11:24Z",
-      "updated_at": "2026-12-30T09:11:24Z",
-      "review": null,
+      "updated_at": "2026-12-30T09:14:43Z",
+      "review": {
+        "type": "block",
+        "block": "M7-SKILLS",
+        "reviewer": "block-reviewer-m7-skills-4",
+        "result": "APPROVED",
+        "head_sha": "d6afbea4bba19e180df43f0275bb0a6217d79f64",
+        "summary": "No blocking findings; J1, J2 are P3 follow-ups; docs/evidence/M7-SKILLS/review-round4.md",
+        "reviewed_at": "2026-12-30T09:14:43Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
