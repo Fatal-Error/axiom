@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 249,
+  "revision": 250,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "2de6d1ea4aeb7424e58b8052a029e6aa6840c651c8f16b21fa1a8e28c37000e4",
   "state_owner": "coordinator",
@@ -2545,18 +2545,43 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes review levels under delegation",
       "review_block": "M7-RUN",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-036-AC01",
+          "artifact": "docs/evidence/AXI-036/evidence.md",
+          "result": "PASS",
+          "head_sha": "89b009d83cf46ae8d705a7c059cca55f2caf591d"
+        },
+        {
+          "acceptance_id": "AXI-036-AC02",
+          "artifact": "docs/evidence/AXI-036/evidence.md",
+          "result": "PASS",
+          "head_sha": "89b009d83cf46ae8d705a7c059cca55f2caf591d"
+        },
+        {
+          "acceptance_id": "AXI-036-AC03",
+          "artifact": "docs/evidence/AXI-036/evidence.md",
+          "result": "PASS",
+          "head_sha": "89b009d83cf46ae8d705a7c059cca55f2caf591d"
+        },
+        {
+          "acceptance_id": "AXI-036-AC04",
+          "artifact": "docs/evidence/AXI-036/evidence.md",
+          "result": "PASS",
+          "head_sha": "89b009d83cf46ae8d705a7c059cca55f2caf591d"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "77938ae6-9813-4543-87d3-e8d7c8db75e0",
       "branch": "axiom/m7-run",
       "worktree": null,
       "base_sha": "ac60ef9d6bfcd9536c1f337572b1b551c068ecce",
-      "head_sha": null,
+      "head_sha": "89b009d83cf46ae8d705a7c059cca55f2caf591d",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T14:39:59Z",
-      "updated_at": "2026-12-30T14:39:59Z",
+      "updated_at": "2026-12-30T14:49:18Z",
       "review": null,
       "blocker": null
     },
