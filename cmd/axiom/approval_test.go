@@ -152,6 +152,8 @@ func TestMicroApprovalWithoutItsRecordIsWorthNothing(t *testing.T) {
 				r.want(0, fmt.Sprintf(`"state": "draft %d/2 DONE"`, done), "status", "--root", r.root)
 				r.want(0, `"items": []`, "--micro", "ready", "--root", r.root)
 				r.want(0, "WARN: Micro: the approval", "--micro", "ready", "--root", r.root)
+				r.want(0, "WARN: Micro: the approval", "--micro", "brief", "--root", r.root, "MT-001")
+				r.want(0, `"implement-generic"`, "--micro", "skills", "resolve", "--task", "MT-001", "--role", "implement", "--root", r.root)
 
 				claim := fmt.Sprint(r.task("MT-001")["claim_id"])
 				switch state {
