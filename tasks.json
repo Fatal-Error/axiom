@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 183,
+  "revision": 184,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1892,7 +1892,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Skill content and read-only resolution; reviewed in depth with its block",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "BLOCKED",
       "attempt": 2,
       "evidence": [
         {
@@ -1916,9 +1916,15 @@
       "head_sha": "b8532fea14321aaf24cec78d0b5b55d421446a24",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T08:53:32Z",
-      "updated_at": "2026-12-30T08:53:32Z",
+      "updated_at": "2026-12-30T08:59:13Z",
       "review": null,
-      "blocker": null,
+      "blocker": {
+        "reason": "Review round 2: the fix of AXI-029 changes this task's code; G3 reclassified as blocking",
+        "owner": "coordinator",
+        "unblock_condition": "Round 3 fixes committed",
+        "continue_with": "AXI-029",
+        "since": "2026-12-30T08:59:13Z"
+      },
       "previous_attempts": [
         {
           "attempt": 1,
