@@ -20,6 +20,9 @@
     "M6",
     "M7"
   ],
+  "authorized_people": [
+    "owner"
+  ],
   "post_release_milestones": [],
   "execution_policy": {
     "initial_task": "AXI-001",
