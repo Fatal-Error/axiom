@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 184,
+  "revision": 185,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1840,7 +1840,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Writes files in user repositories",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "BLOCKED",
       "attempt": 1,
       "evidence": [
         {
@@ -1864,9 +1864,15 @@
       "head_sha": "9ce23780cfe54b0b216f539af2c0d0a5fe881566",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T08:40:36Z",
-      "updated_at": "2026-12-30T08:53:31Z",
+      "updated_at": "2026-12-30T08:59:13Z",
       "review": null,
-      "blocker": null
+      "blocker": {
+        "reason": "Review round 2: the fix of AXI-029 changes this task's code",
+        "owner": "coordinator",
+        "unblock_condition": "Round 3 fixes committed",
+        "continue_with": "AXI-029",
+        "since": "2026-12-30T08:59:13Z"
+      }
     },
     {
       "id": "AXI-031",
