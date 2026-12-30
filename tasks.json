@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 288,
+  "revision": 289,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2987,7 +2987,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Milestone gate",
       "review_block": "M7-GATE",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -3020,8 +3020,74 @@
       "head_sha": "a244be19525930d77a27788fb898b105be19524e",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T17:44:05Z",
-      "updated_at": "2026-12-30T17:48:21Z",
-      "review": null,
+      "updated_at": "2026-12-30T17:57:52Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-GATE",
+        "reviewer": "reviewer-gate-1",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "a244be19525930d77a27788fb898b105be19524e",
+        "summary": "G1 blocking: a declared agent can approve the skill lock; six more findings not blocking",
+        "reviewed_at": "2026-12-30T17:57:52Z",
+        "findings": [
+          {
+            "id": "G1",
+            "severity": "P2",
+            "blocking": true,
+            "category": "security",
+            "phase": "design",
+            "summary": "A declared agent, or the id of a voting seat, can approve the Macro skill lock and so change the rules it works under; a task owner passes with different spacing"
+          },
+          {
+            "id": "G2",
+            "severity": "P2",
+            "blocking": false,
+            "category": "security",
+            "phase": "design",
+            "summary": "The agent of a Macro run can approve a Micro plan and work outside the run"
+          },
+          {
+            "id": "G3",
+            "severity": "P3",
+            "blocking": false,
+            "category": "security",
+            "phase": "implementation",
+            "summary": "The owner of a task can review it under a name that differs only in case or spacing"
+          },
+          {
+            "id": "G4",
+            "severity": "P3",
+            "blocking": false,
+            "category": "testing",
+            "phase": "verification",
+            "summary": "The end-to-end claim outside the scope of the run is refused for another reason"
+          },
+          {
+            "id": "G5",
+            "severity": "P3",
+            "blocking": false,
+            "category": "contract",
+            "phase": "implementation",
+            "summary": "review --findings accepts repeated or differently cased keys, so P1 can be stored as P3"
+          },
+          {
+            "id": "G6",
+            "severity": "P3",
+            "blocking": false,
+            "category": "documentation",
+            "phase": "documentation",
+            "summary": "Proposals of the interim retrospective do not declare everything they touch"
+          },
+          {
+            "id": "G7",
+            "severity": "P3",
+            "blocking": false,
+            "category": "documentation",
+            "phase": "documentation",
+            "summary": "HANDOFF omits the follow-ups of M7-DOCS"
+          }
+        ]
+      },
       "blocker": null,
       "skills": [
         {

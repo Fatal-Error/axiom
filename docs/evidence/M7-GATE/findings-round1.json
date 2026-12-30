@@ -1,0 +1,9 @@
+[
+ {"id": "G1", "severity": "P2", "blocking": true, "category": "security", "phase": "design", "summary": "A declared agent, or the id of a voting seat, can approve the Macro skill lock and so change the rules it works under; a task owner passes with different spacing"},
+ {"id": "G2", "severity": "P2", "blocking": false, "category": "security", "phase": "design", "summary": "The agent of a Macro run can approve a Micro plan and work outside the run"},
+ {"id": "G3", "severity": "P3", "blocking": false, "category": "security", "phase": "implementation", "summary": "The owner of a task can review it under a name that differs only in case or spacing"},
+ {"id": "G4", "severity": "P3", "blocking": false, "category": "testing", "phase": "verification", "summary": "The end-to-end claim outside the scope of the run is refused for another reason"},
+ {"id": "G5", "severity": "P3", "blocking": false, "category": "contract", "phase": "implementation", "summary": "review --findings accepts repeated or differently cased keys, so P1 can be stored as P3"},
+ {"id": "G6", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "Proposals of the interim retrospective do not declare everything they touch"},
+ {"id": "G7", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "HANDOFF omits the follow-ups of M7-DOCS"}
+]
