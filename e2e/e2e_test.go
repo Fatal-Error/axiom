@@ -3,7 +3,9 @@
 // on copies of existing projects (AXIOM_E2E_EXISTING, a list of Git
 // repositories separated by the OS path-list separator; only clones are
 // touched), with microtasks of one request run concurrently by distinct
-// processes. Without AXIOM_E2E_BIN the tests are skipped.
+// processes. AXI-038 adds skills, retrospectives and runs, also on a project
+// made by the released 0.2.2 (AXIOM_E2E_OLD_BIN). Without AXIOM_E2E_BIN the
+// tests are skipped.
 package e2e
 
 import (
@@ -192,9 +194,9 @@ func (p *project) adopt() {
 	p.t.Fatal("neither AGENTS.md nor its proposal carries the Micro rules")
 }
 
-// macroCycle adds an authorized milestone (owner decision, committed) with a
-// STANDARD task and its DEEP gate, then runs both to DONE through review and merge.
-func (p *project) macroCycle() {
+// backlog adds an authorized milestone (owner decision, committed) with a
+// STANDARD task and its DEEP gate, both requiring evidence of the given type.
+func (p *project) backlog(milestone, evidence string) []string {
 	p.t.Helper()
 	d := p.readJSON("tasks.json")
 	source := d["requirements_source"].(string)
@@ -202,19 +204,41 @@ func (p *project) macroCycle() {
 	if err != nil {
 		p.t.Fatal(err)
 	}
-	spec := string(raw) + "\n<a id=\"e2e-001\"></a>\n### E2E-001\nWrite e2e.txt.\n\n<a id=\"e2e-002\"></a>\n### E2E-002\nValidate the milestone.\n"
+	ids := []string{milestone + "-001", milestone + "-002"}
+	spec := string(raw) + fmt.Sprintf("\n<a id=%q></a>\n### %s\nWrite a file.\n\n<a id=%q></a>\n### %s\nValidate the milestone.\n", strings.ToLower(ids[0]), ids[0], strings.ToLower(ids[1]), ids[1])
 	p.file(source, spec)
 	sum := sha256.Sum256([]byte(spec))
 	d["requirements_sha256"] = hex.EncodeToString(sum[:])
-	d["tasks"] = append(d["tasks"].([]interface{}), task("E2E-001", "E2E", source, "STANDARD", "E2E-A"), task("E2E-002", "E2E", source, "DEEP", "E2E-GATE", "E2E-001"))
-	d["milestones"] = append(d["milestones"].([]interface{}), map[string]interface{}{"id": "E2E", "task_count": 2})
-	d["authorized_milestones"] = append(d["authorized_milestones"].([]interface{}), "E2E")
-	d["execution_policy"].(map[string]interface{})["gates"].(map[string]interface{})["E2E"] = "E2E-002"
+	added := []interface{}{task(ids[0], milestone, source, "STANDARD", milestone+"-A"), task(ids[1], milestone, source, "DEEP", milestone+"-GATE", ids[0])}
+	for _, x := range added {
+		if evidence != "" {
+			x.(map[string]interface{})["acceptance_criteria"].([]interface{})[0].(map[string]interface{})["evidence_type"] = evidence
+		}
+	}
+	d["tasks"] = append(d["tasks"].([]interface{}), added...)
+	d["milestones"] = append(d["milestones"].([]interface{}), map[string]interface{}{"id": milestone, "task_count": 2})
+	d["authorized_milestones"] = append(d["authorized_milestones"].([]interface{}), milestone)
+	d["execution_policy"].(map[string]interface{})["gates"].(map[string]interface{})[milestone] = ids[1]
 	p.writeJSON("tasks.json", d)
 	p.axiom(exitOK, "validate", "--root", p.root)
 	p.git("add", "tasks.json", source)
-	p.git("commit", "-qm", "owner: authorize E2E")
-	for _, id := range []string{"E2E-001", "E2E-002"} {
+	p.git("commit", "-qm", "owner: authorize "+milestone)
+	return ids
+}
+
+// macroCycle runs a STANDARD task and its DEEP gate to DONE through review and merge.
+func (p *project) macroCycle() {
+	p.t.Helper()
+	p.cycle(p.backlog("E2E", ""), "")
+}
+
+func (p *project) cycle(ids []string, evidence string) {
+	p.t.Helper()
+	pass := ":PASS"
+	if evidence != "" {
+		pass += ":" + evidence
+	}
+	for i, id := range ids {
 		branch := "work/" + strings.ToLower(id)
 		p.git("checkout", "-qb", branch)
 		claim := p.must(false, "claim", id, "--owner", "e2e-agent", "--branch", branch)["data"].(map[string]interface{})["claim_id"].(string)
@@ -223,12 +247,12 @@ func (p *project) macroCycle() {
 		p.git("add", strings.ToLower(id)+".txt", "docs/evidence/"+id+".md")
 		p.git("commit", "-qm", id)
 		head := p.git("rev-parse", "HEAD")
-		p.must(false, "submit", id, "--claim", claim, "--head", head, "--evidence", id+"-AC01:docs/evidence/"+id+".md:PASS")
+		p.must(false, "submit", id, "--claim", claim, "--head", head, "--evidence", id+"-AC01:docs/evidence/"+id+".md"+pass)
 		if code, _ := p.write(false, "review", id, "--reviewer", "e2e-agent", "--result", "APPROVED", "--summary", "self", "--head", head); code == exitOK {
 			p.t.Fatal("owner accepted as reviewer")
 		}
 		kind := []string{}
-		if id == "E2E-002" {
+		if i == len(ids)-1 {
 			kind = []string{"--type", "deep"}
 		}
 		p.must(false, append([]string{"review", id, "--reviewer", "e2e-reviewer", "--result", "APPROVED", "--summary", "ok", "--head", head}, kind...)...)
@@ -238,20 +262,45 @@ func (p *project) macroCycle() {
 		p.git("add", "tasks.json")
 		p.git("commit", "-qm", "tracker: "+id+" done")
 	}
-	d = p.readJSON("tasks.json")
-	for _, x := range d["tasks"].([]interface{}) {
-		if t := x.(map[string]interface{}); strings.HasPrefix(t["id"].(string), "E2E-") && t["status"] != "DONE" {
-			p.t.Fatalf("%s is %v", t["id"], t["status"])
+	for _, id := range ids {
+		if t := p.task(id); t["status"] != "DONE" {
+			p.t.Fatalf("%s is %v", id, t["status"])
 		}
 	}
 	p.axiom(exitOK, "validate", "--root", p.root)
 	p.axiom(exitOK, "doctor", "--root", p.root)
 }
 
+func (p *project) task(id string) map[string]interface{} {
+	p.t.Helper()
+	for _, x := range p.readJSON("tasks.json")["tasks"].([]interface{}) {
+		if t := x.(map[string]interface{}); t["id"] == id {
+			return t
+		}
+	}
+	p.t.Fatalf("no task %s", id)
+	return nil
+}
+
+// retrospect concludes the retrospective that the gate of the milestone made due.
+func (p *project) retrospect(milestone string) {
+	p.t.Helper()
+	path := ".axiom/retrospectives/" + milestone + ".json"
+	p.git("add", "tasks.json", ".axiom/journal.jsonl", path)
+	p.git("commit", "-qm", "draft of the retrospective")
+	d := p.readJSON(path)
+	d["summary"], d["bottlenecks"] = "Short milestone: nothing to change.", []interface{}{}
+	p.writeJSON(path, d)
+	p.axiom(exitOK, "retrospective", "check", "--milestone", milestone, "--root", p.root)
+	p.must(false, "retrospective", "record", "--milestone", milestone, "--by", "e2e-agent")
+	p.git("add", "tasks.json", ".axiom/journal.jsonl", path)
+	p.git("commit", "-qm", "retrospective")
+}
+
 // microCycle runs one request split in n independent microtasks plus the
 // final gate; n agents claim and submit them at the same time from their own
 // worktrees, while 3 more processes contend for the first microtask.
-func (p *project) microCycle(n int) {
+func (p *project) microCycle(n int, locked bool) {
 	p.t.Helper()
 	macro, _ := os.ReadFile(filepath.Join(p.root, "tasks.json"))
 	status := p.git("status", "--porcelain") // e.g. the Macro backup tasks.json.bak
@@ -276,6 +325,9 @@ func (p *project) microCycle(n int) {
 	f.Close()
 	if code, _ := p.write(true, "claim", "MT-001", "--owner", "early"); code == exitOK {
 		p.t.Fatal("draft claimed before approval")
+	}
+	if locked {
+		p.must(true, "skills", "lock", "--apply")
 	}
 	fp := p.axiom(exitOK, "--micro", "validate", "--root", p.root)["data"].(map[string]interface{})["micro"].(map[string]interface{})["fingerprint"].(string)
 	p.must(true, "approve", "--by", "owner", "--summary", "plan ok", "--fingerprint", fp[:12])
@@ -369,7 +421,9 @@ func (p *project) microCycle(n int) {
 	if st := p.git("status", "--porcelain"); st != status {
 		p.t.Fatalf("Micro work left changes for Git:\n%s", st)
 	}
-	p.axiom(exitOK, "validate", "--root", p.root)
+	if macro != nil {
+		p.axiom(exitOK, "validate", "--root", p.root)
+	}
 }
 
 func TestE2ENewProject(t *testing.T) {
@@ -380,7 +434,8 @@ func TestE2ENewProject(t *testing.T) {
 	p.git("commit", "-qm", "base")
 	p.adopt()
 	p.macroCycle()
-	p.microCycle(4)
+	p.retrospect("E2E") // on in new projects: no new plan before it
+	p.microCycle(4, false)
 }
 
 func TestE2EExistingProjects(t *testing.T) {
@@ -398,7 +453,7 @@ func TestE2EExistingProjects(t *testing.T) {
 			before := p.git("rev-parse", "HEAD")
 			p.adopt()
 			p.macroCycle()
-			p.microCycle(3)
+			p.microCycle(3, false)
 			if p.git("merge-base", "--is-ancestor", before, "HEAD") != "" {
 				t.Fatal("history rewritten")
 			}
