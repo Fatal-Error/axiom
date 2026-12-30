@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 199,
+  "revision": 200,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1789,47 +1789,53 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Core model without writes to user files; reviewed in depth with its block",
       "review_block": "M7-SKILLS",
-      "status": "BLOCKED",
+      "status": "TODO",
       "attempt": 1,
-      "evidence": [
-        {
-          "acceptance_id": "AXI-029-AC01",
-          "artifact": "docs/evidence/AXI-029/evidence.md",
-          "result": "PASS",
-          "head_sha": "609f11d4f0dcb991acbec1aaa7d9a210548686ab"
-        },
-        {
-          "acceptance_id": "AXI-029-AC02",
-          "artifact": "docs/evidence/AXI-029/evidence.md",
-          "result": "PASS",
-          "head_sha": "609f11d4f0dcb991acbec1aaa7d9a210548686ab"
-        }
-      ],
-      "owner": "coordinator",
-      "claim_id": "2a7d53b3-ac43-4795-8ba1-002448d49437",
-      "branch": "axiom/m7-skills",
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
       "worktree": null,
-      "base_sha": "426812c086f85d0d81e8d432bea17edc1af953f5",
-      "head_sha": "609f11d4f0dcb991acbec1aaa7d9a210548686ab",
+      "base_sha": null,
+      "head_sha": null,
       "integrated_sha": null,
-      "claimed_at": "2026-12-30T08:38:06Z",
-      "updated_at": "2026-12-30T09:03:20Z",
-      "review": {
-        "type": "block",
-        "block": "M7-SKILLS",
-        "reviewer": "block-reviewer-m7-skills-3",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "609f11d4f0dcb991acbec1aaa7d9a210548686ab",
-        "summary": "H1 (child text can precede base final rules) and H2 (resolve may read another tracker) blocking; docs/evidence/M7-SKILLS/review-round3.md",
-        "reviewed_at": "2026-12-30T09:03:19Z"
-      },
-      "blocker": {
-        "reason": "No concrete progress (D007): review round 3 has as many blocking findings as round 2 (H1, H2)",
-        "owner": "product owner",
-        "unblock_condition": "Owner authorizes review round 4; fix ready in docs/evidence/M7-SKILLS/review-round3.md",
-        "continue_with": null,
-        "since": "2026-12-30T09:03:20Z"
-      }
+      "claimed_at": null,
+      "updated_at": "2026-12-30T09:10:48Z",
+      "review": null,
+      "blocker": null,
+      "previous_attempts": [
+        {
+          "attempt": 1,
+          "claim_id": "2a7d53b3-ac43-4795-8ba1-002448d49437",
+          "status": "BLOCKED",
+          "head_sha": "609f11d4f0dcb991acbec1aaa7d9a210548686ab",
+          "review": {
+            "type": "block",
+            "block": "M7-SKILLS",
+            "reviewer": "block-reviewer-m7-skills-3",
+            "result": "CHANGES_REQUESTED",
+            "head_sha": "609f11d4f0dcb991acbec1aaa7d9a210548686ab",
+            "summary": "H1 (child text can precede base final rules) and H2 (resolve may read another tracker) blocking; docs/evidence/M7-SKILLS/review-round3.md",
+            "reviewed_at": "2026-12-30T09:03:19Z"
+          },
+          "evidence": [
+            {
+              "acceptance_id": "AXI-029-AC01",
+              "artifact": "docs/evidence/AXI-029/evidence.md",
+              "result": "PASS",
+              "head_sha": "609f11d4f0dcb991acbec1aaa7d9a210548686ab"
+            },
+            {
+              "acceptance_id": "AXI-029-AC02",
+              "artifact": "docs/evidence/AXI-029/evidence.md",
+              "result": "PASS",
+              "head_sha": "609f11d4f0dcb991acbec1aaa7d9a210548686ab"
+            }
+          ],
+          "reason": "Owner authorized review round 4 on 2026-12-30",
+          "at": "2026-12-30T09:10:48Z"
+        }
+      ]
     },
     {
       "id": "AXI-030",
