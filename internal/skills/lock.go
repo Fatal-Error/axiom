@@ -81,15 +81,6 @@ func load(root string) (*Set, domain.Errors) {
 	return set, errs
 }
 
-// TaskSkills resolves the skills of one task under the lock.
-func TaskSkills(root string, t *domain.Tracker, task *domain.Task) ([]domain.SkillUse, domain.Errors) {
-	set, errs := load(root)
-	if len(errs) > 0 {
-		return nil, errs
-	}
-	return uses(root, set, t, task)
-}
-
 // CheckCapabilities verifies that whoever claims the task can run its
 // implementation skill here: programs on PATH plus the declared capabilities.
 func CheckCapabilities(root string, t *domain.Tracker, task *domain.Task, declared []string) domain.Errors {
@@ -106,51 +97,104 @@ func CheckCapabilities(root string, t *domain.Tracker, task *domain.Task, declar
 	return errs
 }
 
-// CheckLock verifies that the skills and the workflow unfinished tasks use are
-// the approved ones. No lock, or nothing unfinished: nothing to check.
+// CheckLock verifies that the workflow and the skills approved for each
+// unfinished task are still the same. Tasks added after the lock are not bound
+// yet: they do not block the others, but cannot be claimed (LockedSkills).
 func CheckLock(root string, t *domain.Tracker) domain.Errors {
 	lock := t.ExecutionPolicy.Skills
-	open := unfinished(t)
-	if lock == nil || len(open) == 0 {
+	if lock == nil {
 		return nil
 	}
-	var errs domain.Errors
-	if w := WorkflowPin(); w != lock.Workflow {
-		errs = append(errs, e("lock.workflow_changed", "the workflow changed since approval (%s, now %s)", describe(lock.Workflow), describe(w)))
+	bound := []*domain.Task{}
+	for _, task := range unfinished(t) {
+		if lock.Tasks[task.ID].Implement != "" {
+			bound = append(bound, task)
+		}
 	}
-	set, serrs := load(root)
-	if len(serrs) > 0 {
-		return append(errs, serrs...)
+	if len(bound) == 0 {
+		return nil
 	}
-	seen := map[string]bool{}
-	for _, task := range open {
+	set, errs := load(root)
+	if len(errs) > 0 {
+		return errs
+	}
+	errs = checkWorkflow(lock)
+	for _, task := range bound {
 		used, uerrs := uses(root, set, t, task)
+		if len(uerrs) == 0 {
+			uerrs = checkBinding(lock, task, used)
+		}
 		errs = append(errs, uerrs...)
-		for _, u := range used {
-			now := domain.SkillPin{Version: u.Version, SHA256: u.SHA256}
-			pin, known := lock.Skills[u.ID]
-			if seen[u.ID] || known && pin == now {
-				continue
-			}
-			seen[u.ID] = true
-			if !known {
-				errs = append(errs, e("lock.skill_not_locked", "%s: %s is not in the approved skill lock", task.ID, u.ID))
-			} else {
-				errs = append(errs, e("lock.skill_changed", "%s changed since approval (%s, now %s)", u.ID, describe(pin), describe(now)))
-			}
+	}
+	return errs
+}
+
+func checkWorkflow(lock *domain.SkillLock) domain.Errors {
+	if w := WorkflowPin(); w != lock.Workflow {
+		return domain.Errors{e("lock.workflow_changed", "the workflow changed since approval (%s, now %s)", describe(lock.Workflow), describe(w))}
+	}
+	return nil
+}
+
+// checkBinding compares what a task resolves to now with what was approved for it.
+func checkBinding(lock *domain.SkillLock, task *domain.Task, used []domain.SkillUse) domain.Errors {
+	var errs domain.Errors
+	own := lock.Tasks[task.ID]
+	for i, approved := range []string{own.Implement, own.Review} {
+		pin, now := lock.Skills[approved], domain.SkillPin{Version: used[i].Version, SHA256: used[i].SHA256}
+		if used[i].ID != approved {
+			errs = append(errs, e("lock.skill_changed", "%s: approved with %s, now it would use %s (%s)", task.ID, approved, used[i].ID, used[i].Reason))
+		} else if pin != now {
+			errs = append(errs, e("lock.skill_changed", "%s: %s changed since approval (%s, now %s)", task.ID, approved, describe(pin), describe(now)))
 		}
 	}
 	return errs
+}
+
+// Unbound lists unfinished tasks added after the lock.
+func Unbound(t *domain.Tracker) []string {
+	out := []string{}
+	if lock := t.ExecutionPolicy.Skills; lock != nil {
+		for _, task := range unfinished(t) {
+			if lock.Tasks[task.ID].Implement == "" {
+				out = append(out, task.ID)
+			}
+		}
+	}
+	return out
+}
+
+// LockedSkills resolves the skills of a task and verifies that they are the approved ones.
+func LockedSkills(root string, t *domain.Tracker, task *domain.Task) ([]domain.SkillUse, domain.Errors) {
+	lock := t.ExecutionPolicy.Skills
+	if lock.Tasks[task.ID].Implement == "" {
+		return nil, domain.Errors{e("lock.task_not_locked", "%s was added after the skill lock: approve a new one (`axiom skills lock`)", task.ID)}
+	}
+	set, errs := load(root)
+	if len(errs) > 0 {
+		return nil, errs
+	}
+	used, errs := uses(root, set, t, task)
+	if len(errs) == 0 {
+		errs = append(checkWorkflow(lock), checkBinding(lock, task, used)...)
+	}
+	if len(errs) > 0 {
+		return nil, errs
+	}
+	return used, nil
 }
 
 // PlanLock builds the lock for the current skills. stack and tasks replace the
 // settings of the existing lock when given; a nil task entry removes one.
 func PlanLock(root string, t *domain.Tracker, stack *string, tasks map[string]*domain.SkillTask) (*domain.SkillLock, domain.Errors) {
 	next := &domain.SkillLock{Workflow: WorkflowPin(), Skills: map[string]domain.SkillPin{}, Tasks: map[string]domain.SkillTask{}}
+	byID := t.TaskByID()
 	if old := t.ExecutionPolicy.Skills; old != nil {
 		next.Stack = old.Stack
 		for id, x := range old.Tasks {
-			next.Tasks[id] = x
+			if x = (domain.SkillTask{Stack: x.Stack, Required: x.Required}); byID[id] != nil && x != (domain.SkillTask{}) {
+				next.Tasks[id] = x // settings only: skills are bound again below
+			}
 		}
 	} else if stack == nil {
 		s, _, err := ProjectStack(root)
@@ -162,9 +206,8 @@ func PlanLock(root string, t *domain.Tracker, stack *string, tasks map[string]*d
 	if stack != nil {
 		next.Stack = *stack
 	}
-	byID := t.TaskByID()
 	for id, x := range tasks {
-		if byID[id] == nil {
+		if byID[id] == nil && x != nil {
 			return nil, domain.Errors{e("lock.invalid", "unknown task %s", id)}
 		}
 		delete(next.Tasks, id)
@@ -183,6 +226,11 @@ func PlanLock(root string, t *domain.Tracker, stack *string, tasks map[string]*d
 		errs = append(errs, uerrs...)
 		for _, u := range used {
 			next.Skills[u.ID] = domain.SkillPin{Version: u.Version, SHA256: u.SHA256}
+		}
+		if len(uerrs) == 0 {
+			own := next.Tasks[task.ID]
+			own.Implement, own.Review = used[0].ID, used[1].ID
+			next.Tasks[task.ID] = own
 		}
 	}
 	if len(next.Tasks) == 0 {
@@ -212,7 +260,7 @@ func CheckTask(root string, t *domain.Tracker, task *domain.Task) domain.Errors 
 	if t.ExecutionPolicy.Skills == nil {
 		return nil
 	}
-	now, errs := TaskSkills(root, t, task)
+	now, errs := LockedSkills(root, t, task)
 	if len(errs) > 0 {
 		return errs
 	}

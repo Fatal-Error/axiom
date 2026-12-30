@@ -54,8 +54,8 @@ func LockSkills(root string, q LockRequest, expectRevision *int, in ...store.Sco
 	root = filepath.Clean(root)
 	sc := scopeOf(in)
 	sc.PlanChange = sc.Micro
-	// a hand-edited Macro lock is replaced by the one approved here
-	tolerate := func(e domain.Error) bool { return !sc.Micro && e.Code == "lock.not_approved" }
+	// a broken or missing lock is replaced by the one written here
+	tolerate := func(e domain.Error) bool { return strings.HasPrefix(e.Code, "lock.") }
 	return store.UpdateIn(root, sc, expectRevision, tolerate, func(t *domain.Tracker) error {
 		next, errs := skills.PlanLock(root, t, q.Stack, q.Tasks)
 		if len(errs) > 0 {

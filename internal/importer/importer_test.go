@@ -400,27 +400,53 @@ func TestImportPlanMilestoneRules(t *testing.T) {
 	}
 }
 
-// AXI-032: a plan the approved skills cannot serve is refused before it enters the tracker.
+// AXI-032: under a lock new work can always be added, also when nothing was
+// pinned; an existing task whose skills changed stops the import.
 func TestImportPlanUnderSkillLock(t *testing.T) {
 	root := migrated(t)
-	tr, err := domain.Load(filepath.Join(root, "tasks.json"))
-	if err != nil {
-		t.Fatal(err)
+	path := filepath.Join(root, "tasks.json")
+	lock := func(change func(l *domain.SkillLock)) {
+		tr, err := domain.Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		l, errs := skills.PlanLock(root, tr, nil, nil)
+		if len(errs) > 0 {
+			t.Fatal(errs)
+		}
+		change(l)
+		l.Approval = &domain.SkillApproval{By: "owner", At: "2026-01-01T00:00:00Z", Fingerprint: l.Fingerprint()}
+		tr.ExecutionPolicy.Skills = l
+		raw, _ := json.MarshalIndent(tr, "", "  ")
+		write(t, path, raw)
 	}
-	lock, errs := skills.PlanLock(root, tr, nil, nil)
-	if len(errs) > 0 {
-		t.Fatal(errs)
-	}
-	if lock.Skills["review-generic"].SHA256 == "" {
-		lock.Skills = map[string]domain.SkillPin{} // nothing unfinished yet: the plan brings the first use
-	}
-	delete(lock.Skills, "review-generic")
-	lock.Approval = &domain.SkillApproval{By: "owner", At: "2026-01-01T00:00:00Z", Fingerprint: lock.Fingerprint()}
-	tr.ExecutionPolicy.Skills = lock
-	raw, _ := json.MarshalIndent(tr, "", "  ")
-	write(t, filepath.Join(root, "tasks.json"), raw)
-	rep, err := ImportPlan(root, plan(t, root, nil), false, nil)
-	if !errors.Is(err, ErrInput) || rep == nil || !strings.Contains(rep.Errors.Error(), "lock.skill_not_locked") {
+	src := plan(t, root, nil)
+	lock(func(l *domain.SkillLock) {
+		p := l.Skills["implement-generic"]
+		p.Version = "0.0.1"
+		l.Skills["implement-generic"] = p
+	})
+	rep, err := ImportPlan(root, src, false, nil)
+	if !errors.Is(err, ErrInput) || rep == nil || !strings.Contains(rep.Errors.Error(), "lock.skill_changed") {
 		t.Fatalf("%v %+v", err, rep)
 	}
+	lock(func(l *domain.SkillLock) { // as after an upgrade of Axiom between two milestones
+		l.Skills, l.Tasks, l.Workflow.Version = map[string]domain.SkillPin{}, nil, "0"
+	})
+	tr, _ := domain.Load(path)
+	if _, err := ImportPlan(root, src, true, &tr.Revision); err != nil {
+		t.Fatal(err)
+	}
+	if tr, _ = domain.Load(path); !contains(skills.Unbound(tr), "SYN-005") {
+		t.Fatal(skills.Unbound(tr))
+	}
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
 }

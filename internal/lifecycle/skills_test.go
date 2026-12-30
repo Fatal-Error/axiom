@@ -204,6 +204,57 @@ func TestLockIgnoresFinishedTasks(t *testing.T) {
 	claimNext(t, root, "AXI-002")
 }
 
+// The approved specialization is what counts: if it disappears or changes stack,
+// the generic skill does not replace it, even when another task has it pinned.
+func TestLockBindsEachTaskToItsSkill(t *testing.T) {
+	root := chainRepo(t)
+	source := strings.Replace(strings.NewReplacer("%ID%", "java-implement", "%BASE%", "implement-generic", "%TEXT%", "x").Replace(childSkill), `"extends"`, `"stack":"java","extends"`, 1)
+	rel := ".axiom/skills/java-implement/SKILL.src.md"
+	writeFile(t, root, rel, source)
+	if err := lockWith(root, "owner", map[string]*domain.SkillTask{"AXI-001": {Stack: "java"}}, t); err != nil {
+		t.Fatal(err)
+	}
+	refused := func(what string) {
+		t.Helper()
+		_, err := Claim(root, "AXI-001", "coordinator", "", "", rev(t, root))
+		wantKind(t, err, KindGate, what)
+		if !strings.Contains(err.Error(), "approved with java-implement, now it would use implement-generic") {
+			t.Fatal(err)
+		}
+	}
+	writeFile(t, root, rel, strings.Replace(source, `"stack":"java"`, `"stack":"kotlin"`, 1))
+	refused("other stack")
+	if err := os.RemoveAll(filepath.Join(root, ".axiom")); err != nil {
+		t.Fatal(err)
+	}
+	refused("removed")
+	lockOK(t, root) // the owner accepts the fallback, on purpose
+	claimNext(t, root, "AXI-001")
+}
+
+// A task added, or reopened, after the lock waits for a new one without
+// stopping the others; a lock lost under a live claim can be approved again.
+func TestLockRecovery(t *testing.T) {
+	root := chainRepo(t)
+	lockOK(t, root)
+	edit(t, root, func(tr *domain.Tracker) {
+		l := tr.ExecutionPolicy.Skills
+		delete(l.Tasks, "AXI-002")
+		l.Approval.Fingerprint = l.Fingerprint()
+	})
+	claim := claimNext(t, root, "AXI-001")
+	submitOK(t, root, "AXI-001", claim, work(t, root, "AXI-001", "x"))
+	_, err := Claim(root, "AXI-002", "coordinator", "", "", rev(t, root))
+	wantKind(t, err, KindGate, "not locked")
+	if !strings.Contains(err.Error(), "lock.task_not_locked") {
+		t.Fatal(err)
+	}
+	edit(t, root, func(tr *domain.Tracker) { tr.ExecutionPolicy.Skills = nil })
+	lockOK(t, root)
+	claimNext(t, root, "AXI-002")
+	approve(t, root, "AXI-001") // its record matches the skills approved again
+}
+
 func TestLockRefusals(t *testing.T) {
 	root := chainRepo(t)
 	if err := lockWith(root, "owner", map[string]*domain.SkillTask{"AXI-001": {Stack: "java", Required: true}}, t); err == nil || !strings.Contains(err.Error(), "resolve.specialization_missing") {

@@ -103,6 +103,20 @@ func TestMicroSkillLock(t *testing.T) {
 	if r.fingerprint() == bare {
 		t.Fatal("the fingerprint does not cover the lock")
 	}
+	// a microtask added after the lock: approve asks for a new lock, which also
+	// drops the settings of deleted tasks
+	d := r.data()
+	bound := d["execution_policy"].(map[string]interface{})["skills"].(map[string]interface{})["tasks"].(map[string]interface{})
+	delete(bound, "MT-002")
+	bound["MT-009"] = map[string]interface{}{"stack": "go"}
+	r.save(d)
+	r.micro(exitBadInput, "approve", "--by", "user", "--summary", "s", "--fingerprint", r.fingerprint()[:12]) // MT-009 is unknown
+	delete(bound, "MT-009")
+	r.save(d)
+	r.micro(exitReviewGate, "approve", "--by", "user", "--summary", "s", "--fingerprint", r.fingerprint()[:12])
+	bound["MT-009"] = map[string]interface{}{"stack": "go"}
+	r.save(d)
+	lock(0, "--apply", "--expect-revision", r.rev())
 	r.approve()
 	out := r.micro(0, "claim", "MT-001", "--owner", "a", "--branch", "bare")
 	if !strings.Contains(string(out), `"id": "implement-generic"`) {
@@ -123,7 +137,7 @@ func TestMicroSkillLock(t *testing.T) {
 	src := "---\n{\"id\":\"house-review\",\"version\":\"1.0.0\",\"description\":\"d\",\"extends\":\"review-generic\"}\n---\n\n## default: House {#house}\nx\n"
 	mustWrite(t, r.path(".axiom/skills/house-review/SKILL.src.md"), []byte(src))
 	r.micro(exitReviewGate, "claim", "MT-002", "--owner", "a", "--branch", "bare")
-	if code, out := cli(t, "--micro", "validate", "--root", r.root); code != exitError || !strings.Contains(string(out), "lock.skill_not_locked") {
+	if code, out := cli(t, "--micro", "validate", "--root", r.root); code != exitError || !strings.Contains(string(out), "lock.skill_changed") {
 		t.Fatalf("exit %d %s", code, out)
 	}
 	r.micro(exitReviewGate, "approve", "--by", "user", "--summary", "s", "--fingerprint", r.fingerprint()[:12]) // of a stale lock
@@ -142,6 +156,7 @@ func TestMicroSkillLock(t *testing.T) {
 	}
 	verdict(exitBadInput, `[{"id":"F1","gravity":"P1"}]`)
 	verdict(exitBadInput, `[] []`)
+	verdict(exitBadInput, `[{"id":"F1","severity":"P2","category":"correctness","phase":"design","summary":"s"}]`)
 	verdict(0, `[{"id":"F1","severity":"P1","blocking":true,"category":"correctness","phase":"design","summary":"s"}]`)
 	if !strings.Contains(fmt.Sprint(r.task("MT-002")["review"]), "phase:design") {
 		t.Fatal(r.task("MT-002")["review"])

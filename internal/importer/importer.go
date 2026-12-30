@@ -261,6 +261,9 @@ func ImportPlan(root, source string, apply bool, expectRevision *int) (*Report, 
 		if len(c) > 0 {
 			return fmt.Errorf("%w: already in tasks.json: %v", ErrConflict, c)
 		}
+		if errs := skills.CheckLock(root, cur); len(errs) > 0 {
+			return errs
+		}
 		addPlan(cur, &p)
 		return nil
 	})

@@ -257,7 +257,8 @@ class TasksTool(unittest.TestCase):
         def recorded(d): d["tasks"][0]["skills"] = []
         def typed(d): d["tasks"][0]["evidence"] = [{"type": "browser"}]
         def findings(d): d["tasks"][0]["review"] = {"findings": []}
-        for change in (policy, criterion, recorded, typed, findings):
+        def past(d): d["tasks"][0]["previous_attempts"] = [{"evidence": [], "review": {"findings": []}}]
+        for change in (policy, criterion, recorded, typed, findings, past):
             data = json.loads(original)
             change(data)
             path.write_text(json.dumps(data), encoding="utf-8")

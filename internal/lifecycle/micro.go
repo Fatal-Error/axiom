@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"axiom/internal/domain"
+	"axiom/internal/skills"
 	"axiom/internal/store"
 )
 
@@ -193,6 +194,9 @@ func Approve(root, fingerprint string, expectRevision *int, in ...store.Scope) (
 		}
 		if err := lockCurrent(root, t, true); err != nil {
 			return err // approving a lock that no longer holds would authorize nothing
+		}
+		if added := skills.Unbound(t); len(added) > 0 {
+			return failf(KindGate, "added after the skill lock: %s: run `axiom --micro skills lock --apply`, then show the user the new fingerprint", strings.Join(added, ", "))
 		}
 		byID := t.TaskByID()
 		for _, m := range t.Milestones {

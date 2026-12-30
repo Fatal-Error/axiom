@@ -324,27 +324,28 @@ Options: `--root DIR`, `--stack S`, `--require-specialization`, `--capability NA
 
 ### `axiom [--micro] skills lock` (AXI-032)
 
-Binds the plan to the skills and the workflow its unfinished tasks use. Options: `--root DIR`, `--stack S` (`none` for no stack), `--task ID=[STACK][,required]` (repeatable; `ID=` removes the settings of that task). Settings not given are kept; without a lock the stack is the project's only one. Without `--apply` nothing is written: `data` has `lock`, `fingerprint`, `current`.
+Binds the plan to the skills and the workflow its unfinished tasks use. Options: `--root DIR`, `--stack S` (`none` for no stack), `--task ID=[STACK][,required]` (repeatable; `ID=` removes the settings of that task). Settings not given are kept, those of deleted tasks are dropped; without a lock the stack is the project's only one. Without `--apply` nothing is written: `data` has `lock`, `fingerprint`, `current`.
 
-- **Macro:** `--apply --expect-revision N --by OWNER --fingerprint PREFIX` (12+ characters) records the owner's approval of the fingerprint shown. The approver cannot be the tracker's `state_owner` or the owner of an unfinished task. Axiom records a declared identity, it cannot prove it. A lock edited by hand is an invalid state.
+- **Macro:** `--apply --expect-revision N --by OWNER --fingerprint PREFIX` (12+ characters) records the owner's approval of the fingerprint shown. The approver cannot be the tracker's `state_owner` or the owner of an unfinished task. Axiom records a declared identity, it cannot prove it. A lock edited by hand is an invalid state, which a new lock repairs. Removing the whole lock by hand while no task is active is not detected: it is visible only in Git, like a manual change of `authorized_milestones`. An owner who holds a claim releases it before the skills change, or restores them.
 - **Micro:** `--apply --expect-revision N` writes the lock into the plan, whose fingerprint covers it. Every other write is then refused until `axiom --micro approve`.
 
 `data` with `--apply`: `lock`, `fingerprint`, `needs_approval`, `reclaim` (active tasks claimed with other skills). Exit: 0; 2 invalid arguments or wrong fingerprint; 3 revision conflict, or a Micro lock already current; 5 a task that cannot be resolved, or approver not allowed.
 
-**`execution_policy.skills`:** `workflow{version, sha256}`, `stack`, `skills{id: {version, sha256}}`, `tasks{id: {stack, required}}`, `approval{by, at, fingerprint}` (Macro only). `required` applies to implementation and review. A new version of Axiom that changes a built-in skill or the workflow needs a new lock.
+**`execution_policy.skills`:** `workflow{version, sha256}`, `stack`, `skills{id: {version, sha256}}`, `tasks{id: {stack, required, implement, review}}` (settings, and the skills approved for each unfinished task), `approval{by, at, fingerprint}` (Macro only). `required` applies to implementation and review. A new version of Axiom that changes a built-in skill or the workflow needs a new lock.
 
 **With a lock:**
 
-- every transition, `--micro approve` and `import` are refused (exit 5; `import` exit 2) while the workflow or a skill used by a task that is not DONE differs from the lock, or cannot be resolved; `validate` and `doctor` report it. DONE tasks do not count;
+- every transition, `--micro approve` and `import --format plan` are refused (exit 5; `import` exit 2, or 1 if the skills change during the write) while the workflow differs from the lock, or an unfinished task would use a skill other than the one approved for it, generic fallback included; `validate` and `doctor` report it. DONE tasks do not count;
+- tasks added after the lock (`import`, or a DONE task reopened after a new lock) do not block the others, but `claim` refuses them (`lock.task_not_locked`) until a new lock is approved. `--micro approve` refuses a plan with such tasks;
 - `claim` resolves the skills of both roles and records them in `skills[{role, id, version, sha256, fallback, reason}]` of the task (`previous_attempts` keeps them). The capabilities of the implementation skill must be programs on PATH or declared with `claim --capability NAME`. Those of the review skill are checked by `skills resolve`, which the reviewer runs;
 - `submit`, `review` and `done` are refused if the recorded skills are not the ones approved now: release the task, or block and unblock it, then claim it again;
 - `skills resolve` uses the stack and the `required` flag of the lock; a different `--stack` is refused;
 - `brief` of a task adds `skills`, or `skill_errors`.
 
-Error codes: `lock.workflow_changed`, `lock.skill_changed`, `lock.skill_not_locked`, `lock.claim_outdated`, `lock.not_approved`, `lock.invalid`, `lock.missing` (lock removed under a live claim).
+Error codes: `lock.workflow_changed`, `lock.skill_changed`, `lock.task_not_locked`, `lock.claim_outdated`, `lock.not_approved`, `lock.invalid`, `lock.missing` (lock removed under a live claim).
 
 **Typed evidence, with or without a lock.** A criterion may have `evidence_type` (`unit-test`, `integration-test`, `e2e`, `browser`, `static-analysis`, `build`, `inspection`, `document`). A PASS must then declare the same type (`AC_ID:ARTIFACT:PASS:browser`), otherwise exit 5; FAIL and NOT_RUN may omit it. The type is stored in `evidence[].type` and `brief` lists `required_evidence[{acceptance_id, type}]`. The type is a declaration: the committed artifact and the independent review stay mandatory.
 
-**Findings.** `review --findings FILE` takes a JSON list of `{id, severity, blocking, category, phase, summary}`, plus `task` when several tasks are reviewed together. `severity` is P0-P3 (P0 and P1 always blocking, P3 never, D007); `category` a lowercase word; `phase`, where the defect was introduced, is `requirements`, `design`, `implementation`, `verification` or `documentation`. A blocking finding excludes APPROVED. They are stored in `review.findings`. Exit 2 if malformed.
+**Findings.** `review --findings FILE` takes a JSON list of `{id, severity, blocking, category, phase, summary}`, plus `task` when several tasks are reviewed together. `severity` is P0-P3 (P0 and P1 always blocking, P3 never, D007); `blocking` is mandatory; `category` a lowercase word; `phase`, where the defect was introduced, is `requirements`, `design`, `implementation`, `verification` or `documentation`. A blocking finding excludes APPROVED. They are stored in `review.findings`. Exit 2 if malformed.
 
 **Compatibility.** All these fields are optional: without them files, fingerprints and output are those of 0.2.2. Axiom 0.2.2 and earlier refuse to read a tracker that has them; the Lite tracker reads it but refuses every write.

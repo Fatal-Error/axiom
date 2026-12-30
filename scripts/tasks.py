@@ -221,10 +221,11 @@ def governed(d):
     """Fields only the Go CLI enforces (skill lock, typed evidence, findings): this tool must not write around them."""
     found = ["execution_policy.skills"] if "skills" in d["execution_policy"] else []
     for t in d["tasks"]:
-        found += [f"{t['id']}.skills"] if "skills" in t else []
         found += [f"{ac['id']}.evidence_type" for ac in t["acceptance_criteria"] if "evidence_type" in ac]
-        found += [f"{t['id']}.evidence.type" for e in t["evidence"] if "type" in e]
-        found += [f"{t['id']}.review.findings"] if "findings" in (t.get("review") or {}) else []
+        for x in [t, *t.get("previous_attempts", [])]:
+            found += [f"{t['id']}.skills"] if "skills" in x else []
+            found += [f"{t['id']}.evidence.type" for e in x["evidence"] if "type" in e]
+            found += [f"{t['id']}.review.findings"] if "findings" in (x.get("review") or {}) else []
     return found
 
 

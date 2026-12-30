@@ -183,9 +183,7 @@ func cmdSkillsResolve(argv []string) int {
 		sel, errs = set.Select(root, q)
 	}
 	if len(errs) == 0 && lock != nil && task.Status != "DONE" {
-		if lock.Skills[sel.ID] != (domain.SkillPin{Version: sel.Version, SHA256: sel.SHA256}) {
-			errs = skills.CheckLock(root, t)
-		}
+		_, errs = skills.LockedSkills(root, t, task)
 	}
 	for _, x := range errs {
 		fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", x.Code, x.Message)

@@ -16,3 +16,5 @@ Verdict: AXI-032 CHANGES_REQUESTED (F1, F2). AC01 and AC03 pass, AC02 fails.
 | F9 | P3 | no | hardening | design | A lock removed by hand with no active task is not detected |
 
 The reviewer reran all checks (exit 0), compared 95 commands with 0.2.2 (no differences), tried 8 concurrent `skills lock --apply` (one accepted) and 4 mutations (killed). Not checked: native Windows and macOS.
+
+Measured by the coordinator's harness: 331 s, 209624 tokens (reviewer agent).

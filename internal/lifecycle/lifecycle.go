@@ -169,7 +169,7 @@ func claimAt(root, taskID, owner, branch, worktree, head string, capabilities []
 			}
 		}
 		if t.ExecutionPolicy.Skills != nil {
-			used, errs := skills.TaskSkills(root, t, task)
+			used, errs := skills.LockedSkills(root, t, task)
 			if len(errs) == 0 {
 				errs = skills.CheckCapabilities(root, t, task, capabilities)
 			}

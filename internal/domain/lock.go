@@ -15,10 +15,13 @@ type SkillPin struct {
 	SHA256  string `json:"sha256"`
 }
 
-// SkillTask is what the plan says about the skills of one task.
+// SkillTask is what the plan says about the skills of one task: the settings of
+// the owner and, while it is not DONE, the skills approved for it.
 type SkillTask struct {
-	Stack    string `json:"stack,omitempty"`    // instead of the stack of the lock
-	Required bool   `json:"required,omitempty"` // no generic fallback
+	Stack     string `json:"stack,omitempty"`    // instead of the stack of the lock
+	Required  bool   `json:"required,omitempty"` // no generic fallback
+	Implement string `json:"implement,omitempty"`
+	Review    string `json:"review,omitempty"`
 }
 
 // SkillApproval records who approved a Macro lock. A Micro lock has none: the
@@ -123,6 +126,11 @@ func validateGovernance(t *Tracker, micro bool, err func(code, msg string)) {
 		for _, id := range sortedKeys(lock.Tasks) {
 			if byID[id] == nil {
 				err("lock.invalid", id+": unknown task in execution_policy.skills")
+			}
+			for _, used := range []string{lock.Tasks[id].Implement, lock.Tasks[id].Review} {
+				if _, known := lock.Skills[used]; used != "" && !known {
+					err("lock.invalid", fmt.Sprintf("%s: %s is not among the locked skills", id, used))
+				}
 			}
 		}
 		switch a := lock.Approval; {

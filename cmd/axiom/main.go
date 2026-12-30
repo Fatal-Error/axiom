@@ -260,7 +260,7 @@ func cmdBrief(argv []string) int {
 	}
 	if task := t.TaskByID()[fs.Arg(0)]; task != nil && t.ExecutionPolicy.Skills != nil {
 		if data.Skills = task.Skills; data.Skills == nil && task.Status != "DONE" {
-			data.Skills, data.SkillErrors = skills.TaskSkills(rootAbs, t, task)
+			data.Skills, data.SkillErrors = skills.LockedSkills(rootAbs, t, task)
 		}
 	}
 	printJSON(envelope{SchemaVersion: 1, Command: "brief", Revision: t.Revision, Data: data})
@@ -561,9 +561,23 @@ func cmdReview(argv []string) int {
 	if *file != "" {
 		raw, err := os.ReadFile(*file)
 		if err == nil {
+			var list []struct {
+				domain.Finding
+				Blocking *bool `json:"blocking"` // must be stated, not assumed
+			}
 			dec := json.NewDecoder(bytes.NewReader(raw))
 			dec.DisallowUnknownFields()
-			if err = dec.Decode(&findings); err == nil {
+			if err = dec.Decode(&list); err == nil {
+				for _, f := range list {
+					if f.Blocking == nil {
+						err = fmt.Errorf("finding %s: blocking missing", f.ID)
+						break
+					}
+					f.Finding.Blocking = *f.Blocking
+					findings = append(findings, f.Finding)
+				}
+			}
+			if err == nil {
 				if _, end := dec.Token(); end != io.EOF {
 					err = errors.New("trailing data after the list")
 				}
