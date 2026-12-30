@@ -392,6 +392,14 @@ func TestRestoreIsProposedWhenQualityWorsens(t *testing.T) {
 	if got, _ := required(build(func(w *world) { quick(w, 60, "B-001"); quick(w, 70, "B-009") })); len(got) != 0 {
 		t.Fatal("restore without a quality loss", got)
 	}
+	w := build(func(w *world) { quick(w, 60, "B-001"); quick(w, 70, "B-009") })
+	if c, err := Compute(w.root, "M1", Point{}); err != nil || c.Comparison != nil {
+		t.Fatalf("M1 compared with a milestone closed after it: %+v %v", c, err)
+	}
+	// B-001 waited 4 minutes for M1, before its own milestone began; B-009 waited 7 for B-001
+	if got := show(metric(t, read(t, w.root).Metrics("M2"), "time.start_delay")); got != "210 2/2" {
+		t.Fatal(got)
+	}
 	worse := map[string]func(w *world){
 		"tasks.reopened": func(w *world) {
 			quick(w, 60, "B-001")
@@ -425,7 +433,7 @@ func TestRestoreIsProposedWhenQualityWorsens(t *testing.T) {
 			t.Fatalf("%+v", to)
 		}
 	}
-	w := build(worse["tasks.reopened"])
+	w = build(worse["tasks.reopened"])
 	if _, _, err := Draft(w.root, "M2", false); err != nil {
 		t.Fatal(err)
 	}

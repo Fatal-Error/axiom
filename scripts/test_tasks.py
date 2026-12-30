@@ -52,6 +52,7 @@ class TasksTool(unittest.TestCase):
                                             "integrated_sha", "claimed_at", "updated_at", "review", "blocker")},
                          status="TODO", attempt=0, evidence=[])
                 t.pop("previous_attempts", None)
+        data["execution_policy"].pop("retrospective", None)  # with it only `axiom done` closes a gate
         (self.root / "tasks.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         for name in ("AXIOM-TASKS.md", "DECISIONS.md"):
             shutil.copy(REPO / "docs" / name, self.root / "docs")

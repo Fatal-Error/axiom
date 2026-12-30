@@ -1,0 +1,397 @@
+{
+  "version": 1,
+  "milestone": "M6",
+  "interim": false,
+  "as_of": {
+    "revision": 221,
+    "at": "2026-12-30T10:12:58Z"
+  },
+  "coverage": {
+    "revisions": 221,
+    "observed": 150,
+    "unobserved": [
+      {
+        "from": 2,
+        "to": 2
+      },
+      {
+        "from": 4,
+        "to": 6
+      },
+      {
+        "from": 10,
+        "to": 10
+      },
+      {
+        "from": 12,
+        "to": 12
+      },
+      {
+        "from": 15,
+        "to": 55
+      },
+      {
+        "from": 62,
+        "to": 66
+      },
+      {
+        "from": 73,
+        "to": 73
+      },
+      {
+        "from": 75,
+        "to": 75
+      },
+      {
+        "from": 83,
+        "to": 83
+      },
+      {
+        "from": 86,
+        "to": 86
+      },
+      {
+        "from": 95,
+        "to": 96
+      },
+      {
+        "from": 98,
+        "to": 98
+      },
+      {
+        "from": 102,
+        "to": 102
+      },
+      {
+        "from": 105,
+        "to": 105
+      },
+      {
+        "from": 120,
+        "to": 120
+      },
+      {
+        "from": 134,
+        "to": 134
+      },
+      {
+        "from": 136,
+        "to": 137
+      },
+      {
+        "from": 139,
+        "to": 140
+      },
+      {
+        "from": 144,
+        "to": 144
+      },
+      {
+        "from": 161,
+        "to": 162
+      },
+      {
+        "from": 164,
+        "to": 164
+      }
+    ],
+    "malformed": [],
+    "unmatched_measures": 0,
+    "notes": []
+  },
+  "configuration": {
+    "milestone": "M6",
+    "review_policy": {
+      "DEEP": "independent deep",
+      "FAST": "self + gate",
+      "STANDARD": "independent block"
+    },
+    "max_open_blocks": 1,
+    "levels": {
+      "DEEP": 3
+    }
+  },
+  "metrics": [
+    {
+      "id": "time.implementation",
+      "unit": "seconds per task",
+      "value": null,
+      "sample": 0,
+      "expected": 3,
+      "source": "axiom measure",
+      "reason": "no `axiom measure` start and end for this phase"
+    },
+    {
+      "id": "time.verification",
+      "unit": "seconds per task",
+      "value": null,
+      "sample": 0,
+      "expected": 3,
+      "source": "axiom measure",
+      "reason": "no `axiom measure` start and end for this phase"
+    },
+    {
+      "id": "time.review",
+      "unit": "seconds per task",
+      "value": null,
+      "sample": 0,
+      "expected": 3,
+      "source": "axiom measure",
+      "reason": "no `axiom measure` start and end for this phase"
+    },
+    {
+      "id": "time.in_progress",
+      "unit": "seconds per task",
+      "value": 524.5,
+      "by": {
+        "DEEP": 524.5
+      },
+      "sample": 2,
+      "expected": 3,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 2 of 3 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.in_review",
+      "unit": "seconds per task",
+      "value": 388.5,
+      "by": {
+        "DEEP": 388.5
+      },
+      "sample": 2,
+      "expected": 3,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 2 of 3 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.blocked",
+      "unit": "seconds per task",
+      "value": 0,
+      "by": {
+        "DEEP": 0
+      },
+      "sample": 2,
+      "expected": 3,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 2 of 3 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.integration",
+      "unit": "seconds per task",
+      "value": 35,
+      "by": {
+        "DEEP": 35
+      },
+      "sample": 2,
+      "expected": 3,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 2 of 3 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.start_delay",
+      "unit": "seconds per task",
+      "value": null,
+      "sample": 0,
+      "expected": 1,
+      "source": "journal and Git history of tasks.json",
+      "reason": "the closure of the dependencies or the first claim was not observed"
+    },
+    {
+      "id": "time.elapsed",
+      "unit": "seconds",
+      "value": 12521,
+      "sample": 1,
+      "expected": 1,
+      "source": "journal and Git history of tasks.json"
+    },
+    {
+      "id": "tasks.delayed_by_dependencies",
+      "unit": "tasks",
+      "value": 1,
+      "sample": 3,
+      "expected": 3,
+      "source": "journal and Git history of tasks.json"
+    },
+    {
+      "id": "tasks.blocked",
+      "unit": "tasks",
+      "value": 1,
+      "sample": 2,
+      "expected": 3,
+      "source": "journal and Git history of tasks.json",
+      "reason": "lower bound, 2 of 3 observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "tasks.reopened",
+      "unit": "reopenings of DONE tasks",
+      "value": null,
+      "sample": 2,
+      "expected": 3,
+      "source": "journal and Git history of tasks.json",
+      "reason": "some revisions of these tasks were not observed"
+    },
+    {
+      "id": "rounds.correction",
+      "unit": "reviews that requested changes",
+      "value": 1,
+      "sample": 2,
+      "expected": 3,
+      "source": "journal and Git history of tasks.json",
+      "reason": "lower bound, 2 of 3 observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "findings.blocking",
+      "unit": "findings",
+      "value": null,
+      "sample": 4,
+      "expected": 6,
+      "source": "axiom review --findings",
+      "reason": "some reviews requested changes without structured findings, or were not observed"
+    },
+    {
+      "id": "findings.gate_only",
+      "unit": "blocking findings of the gate review",
+      "value": null,
+      "sample": 2,
+      "expected": 3,
+      "source": "axiom review --findings",
+      "reason": "some reviews requested changes without structured findings, or were not observed"
+    },
+    {
+      "id": "checks.missing",
+      "unit": "mandatory checks not executed on DONE tasks",
+      "value": 0,
+      "sample": 8,
+      "expected": 8,
+      "source": "tasks.json"
+    },
+    {
+      "id": "levels.tasks",
+      "unit": "tasks",
+      "value": 3,
+      "by": {
+        "DEEP": 3
+      },
+      "sample": 3,
+      "expected": 3,
+      "source": "tasks.json"
+    },
+    {
+      "id": "tokens.total",
+      "unit": "tokens declared",
+      "value": null,
+      "sample": 0,
+      "expected": 3,
+      "source": "axiom measure",
+      "reason": "no tokens declared with `axiom measure end --tokens`"
+    }
+  ],
+  "comparison": {
+    "baseline": "M2",
+    "faster": [
+      {
+        "metric": "time.integration",
+        "before": 39,
+        "after": 35
+      }
+    ],
+    "slower": [
+      {
+        "metric": "time.in_progress",
+        "before": 101,
+        "after": 524.5
+      },
+      {
+        "metric": "time.in_review",
+        "before": 334,
+        "after": 388.5
+      }
+    ],
+    "quality_worse": [],
+    "not_comparable": [
+      "time.implementation",
+      "time.verification",
+      "time.review",
+      "time.start_delay",
+      "tasks.reopened",
+      "findings.gate_only"
+    ]
+  },
+  "required_changes": [],
+  "summary": "M6 took 12521 s from the first claim to the closed gate. Most of it is one wait: the gate AXI-028 was approved at 18:58 and stayed blocked until the owner returned the native Windows run at 21:39 (UTC, 2026-12-09). One review round requested changes. The number and severity of blocking findings, tokens and declared phase times were not recorded and are not estimated; the observed time.blocked covers the two tasks that were never blocked, not AXI-028.",
+  "bottlenecks": [
+    {
+      "id": "B1",
+      "metrics": [
+        "tasks.blocked",
+        "time.elapsed"
+      ],
+      "evidence": "AXI-028 approved at 18:58:22 and blocked at 18:58:52 (rev 159, 160), submitted again at 21:39 with the Windows evidence (rev 161-163, commits 1ec505b, e525a53): about 2 h 40 min of the 3 h 29 min of the milestone.",
+      "cause": "The native Windows package was prepared and handed to the owner only after the gate was implemented and reviewed, although the Windows fix it had to prove (AXI-027) was closed at 18:20."
+    },
+    {
+      "id": "B2",
+      "metrics": [
+        "rounds.correction"
+      ],
+      "evidence": "AXI-026, round 1 CHANGES_REQUESTED at 18:41:14 (rev 153); fix 34d01d9; approved at 18:45:10.",
+      "cause": "In Micro, submit without --head took the HEAD of the main checkout instead of the tip of the claimed branch. The author's tests covered the claim from a secondary worktree, not the submit that follows it."
+    }
+  ],
+  "changes": [
+    {
+      "id": "C1",
+      "bottlenecks": [
+        "B1"
+      ],
+      "current": {
+        "native_run_requested": "after the review of the gate"
+      },
+      "proposed": {
+        "native_run_requested": "when the last task that changes platform code is DONE, in parallel with the gate"
+      },
+      "rationale": "The owner's run is the longest wait and does not depend on the review of the gate.",
+      "risks": [
+        "If the gate changes code, the run is no longer on the final commit and must be repeated."
+      ],
+      "benefit": "The wait for the native run overlaps with implementation and review of the gate.",
+      "quality_impact": "None if the evidence still names the submitted commit; a run on another commit does not count."
+    },
+    {
+      "id": "C2",
+      "bottlenecks": [
+        "B2"
+      ],
+      "current": {
+        "checks_before_submit": "targeted tests; from a secondary worktree only the claim"
+      },
+      "proposed": {
+        "checks_before_submit": "targeted tests, plus the whole claim-to-submit sequence from a secondary worktree for changes to those commands"
+      },
+      "rationale": "The regression test added by the fix is that sequence: it would have shown the defect before the review.",
+      "risks": [
+        "Slightly longer verification for commands that touch branches."
+      ],
+      "benefit": "One review round less for this kind of defect.",
+      "quality_impact": "Positive: one more check, none removed."
+    }
+  ],
+  "acceptance": [
+    {
+      "metric": "time.elapsed",
+      "op": "<=",
+      "value": 6000
+    },
+    {
+      "metric": "rounds.correction",
+      "op": "<=",
+      "value": 1
+    },
+    {
+      "metric": "checks.missing",
+      "op": "<=",
+      "value": 0
+    }
+  ],
+  "rollback": "Ask for the native run after the gate review again if a run made in parallel had to be repeated in two consecutive milestones, or if tasks.reopened, checks.missing or findings.gate_only increase. C2 is dropped by removing the extra run."
+}

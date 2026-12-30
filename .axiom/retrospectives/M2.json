@@ -1,0 +1,381 @@
+{
+  "version": 1,
+  "milestone": "M2",
+  "interim": false,
+  "as_of": {
+    "revision": 221,
+    "at": "2026-12-30T10:12:58Z"
+  },
+  "coverage": {
+    "revisions": 221,
+    "observed": 150,
+    "unobserved": [
+      {
+        "from": 2,
+        "to": 2
+      },
+      {
+        "from": 4,
+        "to": 6
+      },
+      {
+        "from": 10,
+        "to": 10
+      },
+      {
+        "from": 12,
+        "to": 12
+      },
+      {
+        "from": 15,
+        "to": 55
+      },
+      {
+        "from": 62,
+        "to": 66
+      },
+      {
+        "from": 73,
+        "to": 73
+      },
+      {
+        "from": 75,
+        "to": 75
+      },
+      {
+        "from": 83,
+        "to": 83
+      },
+      {
+        "from": 86,
+        "to": 86
+      },
+      {
+        "from": 95,
+        "to": 96
+      },
+      {
+        "from": 98,
+        "to": 98
+      },
+      {
+        "from": 102,
+        "to": 102
+      },
+      {
+        "from": 105,
+        "to": 105
+      },
+      {
+        "from": 120,
+        "to": 120
+      },
+      {
+        "from": 134,
+        "to": 134
+      },
+      {
+        "from": 136,
+        "to": 137
+      },
+      {
+        "from": 139,
+        "to": 140
+      },
+      {
+        "from": 144,
+        "to": 144
+      },
+      {
+        "from": 161,
+        "to": 162
+      },
+      {
+        "from": 164,
+        "to": 164
+      }
+    ],
+    "malformed": [],
+    "unmatched_measures": 0,
+    "notes": []
+  },
+  "configuration": {
+    "milestone": "M2",
+    "review_policy": {
+      "DEEP": "independent deep",
+      "FAST": "self + gate",
+      "STANDARD": "independent block"
+    },
+    "max_open_blocks": 1,
+    "levels": {
+      "DEEP": 2,
+      "STANDARD": 2
+    }
+  },
+  "metrics": [
+    {
+      "id": "time.implementation",
+      "unit": "seconds per task",
+      "value": null,
+      "sample": 0,
+      "expected": 4,
+      "source": "axiom measure",
+      "reason": "no `axiom measure` start and end for this phase"
+    },
+    {
+      "id": "time.verification",
+      "unit": "seconds per task",
+      "value": null,
+      "sample": 0,
+      "expected": 4,
+      "source": "axiom measure",
+      "reason": "no `axiom measure` start and end for this phase"
+    },
+    {
+      "id": "time.review",
+      "unit": "seconds per task",
+      "value": null,
+      "sample": 0,
+      "expected": 4,
+      "source": "axiom measure",
+      "reason": "no `axiom measure` start and end for this phase"
+    },
+    {
+      "id": "time.in_progress",
+      "unit": "seconds per task",
+      "value": 101,
+      "by": {
+        "DEEP": 101
+      },
+      "sample": 1,
+      "expected": 4,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 1 of 4 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.in_review",
+      "unit": "seconds per task",
+      "value": 334,
+      "by": {
+        "DEEP": 334
+      },
+      "sample": 1,
+      "expected": 4,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 1 of 4 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.blocked",
+      "unit": "seconds per task",
+      "value": 0,
+      "by": {
+        "DEEP": 0
+      },
+      "sample": 1,
+      "expected": 4,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 1 of 4 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.integration",
+      "unit": "seconds per task",
+      "value": 39,
+      "by": {
+        "DEEP": 39
+      },
+      "sample": 1,
+      "expected": 4,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 1 of 4 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.start_delay",
+      "unit": "seconds per task",
+      "value": 4,
+      "by": {
+        "DEEP": 4
+      },
+      "sample": 1,
+      "expected": 4,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 1 of 4 tasks observed: the closure of the dependencies or the first claim was not observed"
+    },
+    {
+      "id": "time.elapsed",
+      "unit": "seconds",
+      "value": 73088,
+      "sample": 1,
+      "expected": 1,
+      "source": "journal and Git history of tasks.json"
+    },
+    {
+      "id": "tasks.delayed_by_dependencies",
+      "unit": "tasks",
+      "value": 3,
+      "sample": 4,
+      "expected": 4,
+      "source": "journal and Git history of tasks.json"
+    },
+    {
+      "id": "tasks.blocked",
+      "unit": "tasks",
+      "value": 1,
+      "sample": 1,
+      "expected": 4,
+      "source": "journal and Git history of tasks.json",
+      "reason": "lower bound, 1 of 4 observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "tasks.reopened",
+      "unit": "reopenings of DONE tasks",
+      "value": null,
+      "sample": 1,
+      "expected": 4,
+      "source": "journal and Git history of tasks.json",
+      "reason": "some revisions of these tasks were not observed"
+    },
+    {
+      "id": "rounds.correction",
+      "unit": "reviews that requested changes",
+      "value": 1,
+      "sample": 1,
+      "expected": 4,
+      "source": "journal and Git history of tasks.json",
+      "reason": "lower bound, 1 of 4 observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "findings.blocking",
+      "unit": "findings",
+      "value": null,
+      "sample": 4,
+      "expected": 8,
+      "source": "axiom review --findings",
+      "reason": "some reviews requested changes without structured findings, or were not observed"
+    },
+    {
+      "id": "findings.gate_only",
+      "unit": "blocking findings of the gate review",
+      "value": 0,
+      "sample": 1,
+      "expected": 1,
+      "source": "axiom review --findings"
+    },
+    {
+      "id": "checks.missing",
+      "unit": "mandatory checks not executed on DONE tasks",
+      "value": 0,
+      "sample": 12,
+      "expected": 12,
+      "source": "tasks.json"
+    },
+    {
+      "id": "levels.tasks",
+      "unit": "tasks",
+      "value": 4,
+      "by": {
+        "DEEP": 2,
+        "STANDARD": 2
+      },
+      "sample": 4,
+      "expected": 4,
+      "source": "tasks.json"
+    },
+    {
+      "id": "tokens.total",
+      "unit": "tokens declared",
+      "value": null,
+      "sample": 0,
+      "expected": 4,
+      "source": "axiom measure",
+      "reason": "no tokens declared with `axiom measure end --tokens`"
+    }
+  ],
+  "comparison": {
+    "baseline": "M1",
+    "faster": [
+      {
+        "metric": "time.in_progress",
+        "before": 297,
+        "after": 101
+      },
+      {
+        "metric": "time.in_review",
+        "before": 397,
+        "after": 334
+      },
+      {
+        "metric": "time.start_delay",
+        "before": 14,
+        "after": 4
+      }
+    ],
+    "slower": [
+      {
+        "metric": "time.integration",
+        "before": 37,
+        "after": 39
+      }
+    ],
+    "quality_worse": [],
+    "not_comparable": [
+      "time.implementation",
+      "time.verification",
+      "time.review",
+      "tasks.reopened"
+    ]
+  },
+  "required_changes": [],
+  "summary": "M2 took 73088 s, about 20 hours, from the first claim to the closed gate. The cause that can be shown is AXI-012, blocked twice waiting for native Windows runs; the first one failed and found a real installer defect. Only the gate was observed without gaps, so the mean times describe one task of four and support no conclusion. Findings, tokens and declared phase times were not recorded.",
+  "bottlenecks": [
+    {
+      "id": "B1",
+      "metrics": [
+        "tasks.blocked",
+        "time.elapsed"
+      ],
+      "evidence": "AXI-012 blocked at rev 92 (2026-12-08) and again at rev 104, closed at rev 109 (2026-12-09, 15:20 UTC); previous_attempts of the task record a FAIL at 73882c7 and 18/18 PASS at 73a5de1.",
+      "cause": "The installer was first executed on Windows only after it was finished: on Windows PowerShell 5.1 $PSScriptRoot is empty in the default value of a parameter, which no check on Linux could show. A second run by the owner was then needed."
+    },
+    {
+      "id": "B2",
+      "metrics": [
+        "rounds.correction"
+      ],
+      "evidence": "AXI-011, round 1 CHANGES_REQUESTED (rev 87, commit b5782b1); fix 8d598b3; approved at rev 89.",
+      "cause": "Two P2 findings: a project name that looks like a placeholder was expanded in the order of a Go map, so init was not idempotent, and the ambiguities found by discovery were missing from the plan. The tests for both cases came with the fix."
+    }
+  ],
+  "changes": [
+    {
+      "id": "C1",
+      "bottlenecks": [
+        "B1"
+      ],
+      "current": {
+        "first_native_run": "after the task is complete"
+      },
+      "proposed": {
+        "first_native_run": "a minimal script that exercises default parameters and paths, sent as soon as the installer starts"
+      },
+      "rationale": "The failure came from the interpreter, not from the content of the installer: a script of a few lines would have shown it.",
+      "risks": [
+        "The owner is asked for one more short run."
+      ],
+      "benefit": "Failures of the platform are found before the full validation package is built.",
+      "quality_impact": "None: the full native run on the submitted commit stays mandatory."
+    }
+  ],
+  "acceptance": [
+    {
+      "metric": "tasks.blocked",
+      "op": "<=",
+      "value": 1
+    },
+    {
+      "metric": "checks.missing",
+      "op": "<=",
+      "value": 0
+    }
+  ],
+  "rollback": "Go back to a single native run at the end if the early script finds nothing in two consecutive milestones with platform code."
+}
