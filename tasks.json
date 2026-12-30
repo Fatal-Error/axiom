@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 268,
+  "revision": 269,
   "requirements_source": "docs/AXIOM-TASKS.md",
-  "requirements_sha256": "2e65c1ebc548657ebc680f6cd0241e19126ad8abf7d9187328eafa758c1e6df3",
+  "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
   "allowed_statuses": [
     "TODO",
@@ -2572,7 +2572,7 @@
         },
         {
           "id": "AXI-036-AC02",
-          "description": "Refused with tests, for everybody: gates, started or closed tasks, FAST, tasks of another class or level. For a team also: options that touch gates, mandatory checks, acceptance criteria or scope, or do not say what they touch; tasks out of the scope of the run; tasks of a milestone already running without a valid process authorization that covers them, or with unmet or unmeasurable criteria. Nothing changes and the running plan continues with the current policy."
+          "description": "Refused with tests, for everybody: gates, started or closed tasks, FAST, tasks of another class or level. For a team also: options that touch gates, mandatory checks, acceptance criteria or scope, or do not say what they touch (not needed for a review recalibration, which Axiom checks); tasks out of the scope of the run; tasks of a milestone already running without a valid process authorization that covers them, or with unmet or unmeasurable criteria. Nothing changes and the running plan continues with the current policy."
         },
         {
           "id": "AXI-036-AC03",
@@ -2580,11 +2580,11 @@
         },
         {
           "id": "AXI-036-AC04",
-          "description": "Until every change proposed by a recorded retrospective has a recorded decision (applied, refused or postponed, with who and why), no new milestone and no new Micro plan starts; `status`, `ready` and `handoff` show what is waiting and running plans go on (D014). Each change is a choice between options: keep the current rules, what is proposed, its alternatives; a person may also write a new one. Without a run, or in a SUPERVISED one, a person chooses; once a person takes part, the rest of that retrospective is theirs (D015)."
+          "description": "Until every change proposed by a recorded retrospective has a recorded decision (applied, refused or postponed, with who and why), no new milestone and no new Micro plan starts; `status`, `ready` and `handoff` show what is waiting and running plans go on (D014). Each change is a choice between options: keep the current rules, what is proposed, its alternatives; a person may also write a new one. Without a run, or in a SUPERVISED one, a person chooses; once a person takes part, the rest of that retrospective is theirs; the retrospective of a later milestone starts from new data and may choose otherwise (D015, D016)."
         },
         {
           "id": "AXI-036-AC05",
-          "description": "In an AUTOPILOT or ADAPTIVE_AUTOPILOT run the retrospective is automatic: a team of as many agents as `max_agents` (default 3), each with a unique id given by Axiom, votes once per change with a reason. The rule is `plurality` (default), `majority` or `unanimity`; without a winner the current rules stay and the change is postponed. A person changes both settings at any time, and they hold from the next team on (D015)."
+          "description": "In an AUTOPILOT or ADAPTIVE_AUTOPILOT run the retrospective is automatic: a team of as many agents as `max_agents` (default 3), each with a unique id given by Axiom, votes once per change with a reason. The rule is `plurality` (default), `majority` or `unanimity`; without a winner the current rules stay and the change is postponed; so it is when the team keeps the current rules on a change with an option that only a person may adopt, which a person may still choose later (D016). A person changes both settings at any time, and they hold from the next team on (D015)."
         }
       ],
       "execution_mode": "DEEP",
