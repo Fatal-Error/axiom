@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 239,
+  "revision": 240,
   "requirements_source": "docs/AXIOM-TASKS.md",
-  "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
+  "requirements_sha256": "2be90ae42e4edc2857a9a00bd72da919b64c78925e00c93cd74c7ef47e101a8f",
   "state_owner": "coordinator",
   "allowed_statuses": [
     "TODO",
@@ -2250,7 +2250,7 @@
         },
         {
           "id": "AXI-034-AC04",
-          "description": "Closing a milestone gate with `done` starts the retrospective without a request: the core computes the metrics and writes the draft plan, and `status`, `ready` and `handoff` show it as due; the protocol requires the coordinator to run the skill at once, in every run mode and without asking. The first claim of a later milestone is refused until it is recorded. On by default for new projects and enabled in this repository; existing projects opt in. A failed draft never undoes the closure and stays due. A pending proposal does not block work."
+          "description": "Closing a milestone gate with `done` starts the retrospective without a request: the core computes the metrics and writes the draft plan, and `status`, `ready` and `handoff` show it as due; the protocol requires the coordinator to run the skill at once, in every run mode and without asking. Until it is recorded no new plan starts: claims of later milestones, or of any milestone not started, and the approval of a new Micro plan are refused; plans already running go on (D014). On by default for new projects and enabled in this repository; existing projects opt in. A failed draft never undoes the closure and stays due. A pending proposal does not block running plans."
         },
         {
           "id": "AXI-034-AC05",
@@ -2479,11 +2479,15 @@
         },
         {
           "id": "AXI-036-AC02",
-          "description": "Refused with tests: gates, started or closed tasks, acceptance criteria, mandatory checks, FAST, out-of-scope tasks, unmet or unmeasurable criteria, revoked authorization. The proposal stays pending and the run continues with the current policy."
+          "description": "Refused with tests: gates, started or closed tasks, acceptance criteria, mandatory checks, FAST, out-of-scope tasks, unmet or unmeasurable criteria, revoked authorization. The proposal stays pending and the running plan continues with the current policy."
         },
         {
           "id": "AXI-036-AC03",
           "description": "Rollback restores the previous values of tasks that have not started and records the reason."
+        },
+        {
+          "id": "AXI-036-AC04",
+          "description": "Until every change proposed by a recorded retrospective has a recorded decision (applied, refused or postponed, with who and why), no new milestone and no new Micro plan starts; `status`, `ready` and `handoff` show what is waiting and running plans go on. The decision belongs to the owner or, within the limits of its process authorization, to an adaptive run (D014)."
         }
       ],
       "execution_mode": "DEEP",

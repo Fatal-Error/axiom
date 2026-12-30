@@ -599,7 +599,7 @@ Built-in skill `milestone-retrospective`; `axiom retrospective plan`, `check` an
 - AXI-034-AC01: The plan contains bottlenecks with evidence, changes with current and proposed configuration, rationale, risks, benefit, quality impact, acceptance metrics and rollback; `check` refuses altered metrics and causes that rely on missing data.
 - AXI-034-AC02: Missing data is reported as missing with a reason, never as zero; tests use complete, partial and empty histories.
 - AXI-034-AC03: If times improve but regressions, missing checks or blocking findings at the gate increase, the plan proposes restoring the previous policy.
-- AXI-034-AC04: Closing a milestone gate with `done` starts the retrospective without a request: the core computes the metrics and writes the draft plan, and `status`, `ready` and `handoff` show it as due; the protocol requires the coordinator to run the skill at once, in every run mode and without asking. The first claim of a later milestone is refused until it is recorded. On by default for new projects and enabled in this repository; existing projects opt in. A failed draft never undoes the closure and stays due. A pending proposal does not block work.
+- AXI-034-AC04: Closing a milestone gate with `done` starts the retrospective without a request: the core computes the metrics and writes the draft plan, and `status`, `ready` and `handoff` show it as due; the protocol requires the coordinator to run the skill at once, in every run mode and without asking. Until it is recorded no new plan starts: claims of later milestones, or of any milestone not started, and the approval of a new Micro plan are refused; plans already running go on (D014). On by default for new projects and enabled in this repository; existing projects opt in. A failed draft never undoes the closure and stays due. A pending proposal does not block running plans.
 - AXI-034-AC05: Real retrospectives of closed milestones of this repository are produced and versioned.
 
 **Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review.
@@ -634,8 +634,9 @@ Built-in skill `milestone-retrospective`; `axiom retrospective plan`, `check` an
 **Acceptance criteria:**
 
 - AXI-036-AC01: Within the limits and with the criteria met, an adaptive run applies the change; the record holds run, authorization, before, after, reason, metrics and policy version.
-- AXI-036-AC02: Refused with tests: gates, started or closed tasks, acceptance criteria, mandatory checks, FAST, out-of-scope tasks, unmet or unmeasurable criteria, revoked authorization. The proposal stays pending and the run continues with the current policy.
+- AXI-036-AC02: Refused with tests: gates, started or closed tasks, acceptance criteria, mandatory checks, FAST, out-of-scope tasks, unmet or unmeasurable criteria, revoked authorization. The proposal stays pending and the running plan continues with the current policy.
 - AXI-036-AC03: Rollback restores the previous values of tasks that have not started and records the reason.
+- AXI-036-AC04: Until every change proposed by a recorded retrospective has a recorded decision (applied, refused or postponed, with who and why), no new milestone and no new Micro plan starts; `status`, `ready` and `handoff` show what is waiting and running plans go on. The decision belongs to the owner or, within the limits of its process authorization, to an adaptive run (D014).
 
 **Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review.
 
