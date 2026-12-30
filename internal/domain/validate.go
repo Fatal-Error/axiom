@@ -466,6 +466,9 @@ func validateRetrospectives(t *Tracker, err func(code, msg string)) {
 	if r == nil {
 		return
 	}
+	if r.MaxAgents < 0 || r.Rule != "" && !within([]string{r.Rule}, Rules) {
+		err("retrospective.invalid", fmt.Sprintf("max_agents must be positive and rule one of %s", strings.Join(Rules, ", ")))
+	}
 	known, seen := map[string]bool{}, map[string]bool{}
 	for _, m := range t.Milestones {
 		known[m.ID] = true
@@ -492,6 +495,16 @@ func validateRetrospectives(t *Tracker, err func(code, msg string)) {
 		check(x.Milestone)
 		if x.Plan == "" || len(x.SHA256) != 64 || x.By == "" || x.At == "" {
 			err("retrospective.invalid", fmt.Sprintf("retrospective of milestone %s: incomplete record", x.Milestone))
+		}
+		if x.Team != nil {
+			voted, ok := map[[2]string]bool{}, len(x.Team.Seats) > 0 && within([]string{x.Team.Rule}, Rules)
+			for _, v := range x.Team.Votes {
+				ok = ok && within([]string{v.Agent}, x.Team.Seats) && !voted[[2]string{v.Agent, v.Change}]
+				voted[[2]string{v.Agent, v.Change}] = true
+			}
+			if !ok {
+				err("retrospective.invalid", fmt.Sprintf("retrospective of milestone %s: a team has a rule and agents, and each votes once per change", x.Milestone))
+			}
 		}
 	}
 }

@@ -225,7 +225,7 @@ func TestDueRetrospectiveHoldsANewMicroPlan(t *testing.T) {
 }
 
 // AXI-036 from the command line: a proposal holds the next milestone until it is
-// decided, by a person or by an adaptive run, and can be rolled back.
+// decided, by a person or by the team of a run, and can be rolled back.
 func TestDecisionsFromTheCommandLine(t *testing.T) {
 	r, run := closableProject(t, "M1")
 	raw, _ := os.ReadFile(r.path("tasks.json"))
@@ -278,12 +278,12 @@ func TestDecisionsFromTheCommandLine(t *testing.T) {
 			t.Error(cmd, out)
 		}
 	}
-	if out := run(0, "handoff", "--markdown"); !strings.Contains(out, "## Proposals to decide\n\n- M1 CH-1:") {
+	if out := run(0, "handoff", "--markdown"); !strings.Contains(out, "## Proposals to decide\n\n- M1 CH-1: keep | proposed (no") {
 		t.Error(out)
 	}
 	authorize := func(args ...string) {
 		t.Helper()
-		args = append([]string{"run", "authorize", "--agent", "dev", "--milestone", "M2"}, args...)
+		args = append([]string{"run", "authorize", "--agent", "dev", "--milestone", "M1", "--milestone", "M2"}, args...)
 		out := run(0, args...)
 		i := strings.Index(out, `"fingerprint": "`) + len(`"fingerprint": "`)
 		run(0, append(args, "--by", "user", "--fingerprint", out[i:i+12])...)
@@ -291,17 +291,47 @@ func TestDecisionsFromTheCommandLine(t *testing.T) {
 	authorize("--kind", "development", "--mode", "ADAPTIVE_AUTOPILOT")
 	run(exitBadInput, "run", "authorize", "--agent", "dev", "--milestone", "M2", "--kind", "process", "--change", "review_recalibration", "--class", "docs/low", "--criterion", "tasks.reopened<=NaN")
 	authorize("--kind", "process", "--change", "review_recalibration", "--class", "docs/low", "--criterion", "tasks.reopened<=0")
-	run(0, "run", "start", "--agent", "dev", "--mode", "ADAPTIVE_AUTOPILOT", "--authorization", "A1", "--process-authorization", "A2")
-	if out := run(0, "retrospective", "apply", "--milestone", "M1", "--change", "CH-1", "--agent", "dev", "--reason", "criteria met"); !strings.Contains(out, `"run": "R1"`) || !strings.Contains(out, `"to": "STANDARD"`) {
+	if out := run(0, "retrospective", "config", "--max-agents", "2", "--by", "user"); !strings.Contains(out, `"max_agents": 2`) || !strings.Contains(out, `"rule": "plurality"`) {
 		t.Fatal(out)
 	}
-	run(exitReviewGate, "retrospective", "apply", "--milestone", "M1", "--change", "CH-2", "--agent", "dev", "--reason", "x")
+	run(exitReviewGate, "retrospective", "config", "--rule", "majority", "--by", "dev")
+	run(exitReviewGate, "retrospective", "convene", "--milestone", "M1", "--agent", "dev") // no run
+	start := []string{"run", "start", "--agent", "dev", "--mode", "ADAPTIVE_AUTOPILOT", "--authorization", "A1", "--process-authorization", "A2"}
+	run(0, append(start, "--milestone", "M2")...)
+	run(exitReviewGate, "retrospective", "convene", "--milestone", "M1", "--agent", "dev") // M1 is not of this run
+	run(0, "run", "stop", "--by", "dev", "--reason", "wider")
+	run(0, start...)
+	var got struct {
+		Data struct {
+			Team     domain.Team
+			Decision domain.Decision
+		}
+	}
+	if err := json.Unmarshal([]byte(run(0, "retrospective", "convene", "--milestone", "M1", "--agent", "dev")), &got); err != nil || len(got.Data.Team.Seats) != 2 {
+		t.Fatal(err, got)
+	}
+	seats := got.Data.Team.Seats
+	vote := func(code int, change, agent, option string) string {
+		return run(code, "retrospective", "vote", "--milestone", "M1", "--change", change, "--agent", agent, "--option", option, "--reason", "good for the project")
+	}
+	if out := vote(0, "CH-1", seats[0], "proposed"); strings.Contains(out, `"decision":`) || !strings.Contains(out, `"waiting": [`) {
+		t.Fatal(out)
+	}
+	if out := vote(0, "CH-1", seats[1], "proposed"); !strings.Contains(out, `"run": "R2"`) || !strings.Contains(out, `"to": "STANDARD"`) {
+		t.Fatal(out)
+	}
+	vote(exitReviewGate, "CH-2", seats[0], "proposed") // it does not say what it touches
 	run(exitReviewGate, "claim", "PRJ-003", "--owner", "dev")
-	run(exitReviewGate, "retrospective", "refuse", "--milestone", "M1", "--change", "CH-2", "--by", "dev", "--reason", "x")
-	if out := run(0, "retrospective", "refuse", "--milestone", "M1", "--change", "CH-2", "--by", "user", "--reason", "x"); !strings.Contains(out, `"decisions_due": []`) {
+	choose := func(code int, args ...string) string {
+		return run(code, append([]string{"retrospective", "choose", "--milestone", "M1", "--change", "CH-2", "--reason", "x"}, args...)...)
+	}
+	choose(exitReviewGate, "--option", "keep", "--by", "dev")
+	choose(exitBadInput, "--option", "keep", "--new", "x", "--by", "user")
+	choose(exitBadInput, "--by", "user")
+	if out := choose(0, "--new", "write shorter notes", "--by", "user"); !strings.Contains(out, `"decisions_due": []`) || !strings.Contains(out, `"option": "new"`) {
 		t.Fatal(out)
 	}
-	if out := run(0, "retrospective", "rollback", "C1", "--by", "dev", "--reason", "worse"); !strings.Contains(out, `"restored": [`) || !strings.Contains(out, `"policy_version": 3`) {
+	if out := run(0, "retrospective", "rollback", "C1", "--by", "dev", "--reason", "worse"); !strings.Contains(out, `"restored": [`) || !strings.Contains(out, `"policy_version": 4`) {
 		t.Fatal(out)
 	}
 	run(0, "claim", "PRJ-003", "--owner", "dev")

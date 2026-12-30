@@ -125,8 +125,17 @@ func (h *Handoff) Markdown() string {
 	}
 	section("Retrospective due", due)
 	due = []string{}
+	for _, m := range h.Status.Reopened {
+		due = append(due, m+": reopened before its retrospective was concluded, close it again (no new plan starts before it)")
+	}
+	section("Gates reopened", due)
+	due = []string{}
 	for _, u := range h.Status.Undecided {
-		due = append(due, fmt.Sprintf("%s %s: `axiom retrospective approve|refuse|postpone` (no new plan starts before it)", u.Milestone, u.Change))
+		line := fmt.Sprintf("%s %s: %s (no new plan starts before it)", u.Milestone, u.Change, strings.Join(u.Options, " | "))
+		if len(u.Waiting) > 0 {
+			line += "; still to vote: " + strings.Join(u.Waiting, ", ")
+		}
+		due = append(due, line)
 	}
 	section("Proposals to decide", due)
 	if r := h.Status.Run; r != nil {

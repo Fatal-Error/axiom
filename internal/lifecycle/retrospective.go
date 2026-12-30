@@ -57,9 +57,9 @@ func reopenRetrospective(t *domain.Tracker, milestone string) {
 }
 
 // RecordRetrospective checks the plan of a closed milestone and binds it to the
-// tracker, which lets new plans start once each
-// proposal has a decision. It applies none.
-func RecordRetrospective(root, milestone, by string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
+// tracker: new plans start once each proposal has a decision. It applies none. Who
+// recorded proposals is an agent, unless it was a person.
+func RecordRetrospective(root, milestone, by string, person bool, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if by = strings.TrimSpace(by); by == "" {
 		return nil, failf(KindInput, "who ran the retrospective is required")
@@ -89,15 +89,14 @@ func RecordRetrospective(root, milestone, by string, expectRevision *int, in ...
 		sum := sha256.Sum256(raw)
 		clearRetrospective(t, milestone)
 		r := t.ExecutionPolicy.Retrospective
-		changes := []string{}
-		for _, c := range p.Proposals() {
-			changes = append(changes, c.ID)
+		rec := domain.RetroRecord{Milestone: milestone, Plan: process.PlanPath(milestone, false), SHA256: hex.EncodeToString(sum[:]), By: by, At: now(), Changes: p.Proposals()}
+		if len(rec.Changes) > 0 {
+			rec.Metrics, rec.Acceptance = p.Measured(), p.Acceptance
+			if !person {
+				domain.DeclareAgents(t, by)
+			}
 		}
-		if len(changes) > 0 {
-			domain.DeclareAgents(t, by)
-		}
-		r.Recorded = append(r.Recorded, domain.RetroRecord{Milestone: milestone, Plan: process.PlanPath(milestone, false),
-			SHA256: hex.EncodeToString(sum[:]), By: by, At: now(), Changes: changes})
+		r.Recorded = append(r.Recorded, rec)
 		return nil
 	})
 }

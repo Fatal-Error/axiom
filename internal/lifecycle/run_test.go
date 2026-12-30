@@ -317,6 +317,14 @@ func TestAgentsDoNotActAsPersons(t *testing.T) {
 		return err
 	}
 	wantText(t, end(), KindGate, "is in process.agents")
+	third := dev("M0")
+	third.Agent = "third"
+	p, err := ProposeAuthorization(mustLoad(t, root), third)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = Authorize(root, third, "helper", p.Fingerprint, rev(t, root))
+	wantText(t, err, KindGate, "is in process.agents")
 	edit(t, root, func(tr *domain.Tracker) {
 		if strings.Join(tr.Process.Agents, " ") != "coordinator Helper" {
 			t.Fatal(tr.Process.Agents)

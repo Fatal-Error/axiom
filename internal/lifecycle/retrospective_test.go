@@ -56,7 +56,7 @@ func finishPlan(t *testing.T, root, m string) {
 // milestone until a plan that passes the check is recorded.
 func TestRetrospectiveHoldsTheNextMilestone(t *testing.T) {
 	root := retroRepo(t, true)
-	if _, err := RecordRetrospective(root, "M0", "c", rev(t, root)); err == nil {
+	if _, err := RecordRetrospective(root, "M0", "c", false, rev(t, root)); err == nil {
 		t.Fatal("recorded with the gate open")
 	} else {
 		wantKind(t, err, KindState, "gate open")
@@ -68,21 +68,21 @@ func TestRetrospectiveHoldsTheNextMilestone(t *testing.T) {
 	}
 	_, err := Claim(root, "AXI-002", "c", "", "", rev(t, root))
 	wantKind(t, err, KindGate, "claim of the next milestone")
-	_, err = RecordRetrospective(root, "M0", "c", rev(t, root))
+	_, err = RecordRetrospective(root, "M0", "c", false, rev(t, root))
 	wantKind(t, err, KindInput, "no plan")
 	if _, _, err := process.Draft(root, "M0", false); err != nil {
 		t.Fatal(err)
 	}
-	_, err = RecordRetrospective(root, "M0", "c", rev(t, root))
+	_, err = RecordRetrospective(root, "M0", "c", false, rev(t, root))
 	wantKind(t, err, KindGate, "draft not completed")
 	finishPlan(t, root, "M0")
-	_, err = RecordRetrospective(root, "M0", " ", rev(t, root))
+	_, err = RecordRetrospective(root, "M0", " ", false, rev(t, root))
 	wantKind(t, err, KindInput, "anonymous")
 	stale := *rev(t, root) - 1
-	if _, err = RecordRetrospective(root, "M0", "c", &stale); err == nil {
+	if _, err = RecordRetrospective(root, "M0", "c", false, &stale); err == nil {
 		t.Fatal("stale revision accepted")
 	}
-	if _, err = RecordRetrospective(root, "M0", "c", rev(t, root)); err != nil {
+	if _, err = RecordRetrospective(root, "M0", "c", false, rev(t, root)); err != nil {
 		t.Fatal(err)
 	}
 	r := mustLoad(t, root).ExecutionPolicy.Retrospective
@@ -107,7 +107,7 @@ func TestReopenedGateNeedsANewRetrospective(t *testing.T) {
 		t.Fatal(err)
 	}
 	finishPlan(t, root, "M0")
-	if _, err := RecordRetrospective(root, "M0", "c", rev(t, root)); err != nil {
+	if _, err := RecordRetrospective(root, "M0", "c", false, rev(t, root)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Reopen(root, "AXI-001", "r", rev(t, root)); err != nil {
@@ -125,7 +125,7 @@ func TestRetrospectiveIsOptIn(t *testing.T) {
 	if mustLoad(t, root).ExecutionPolicy.Retrospective != nil {
 		t.Fatal("enabled by itself")
 	}
-	_, err := RecordRetrospective(root, "M0", "c", rev(t, root))
+	_, err := RecordRetrospective(root, "M0", "c", false, rev(t, root))
 	wantKind(t, err, KindState, "not enabled")
 	claimNext(t, root, "AXI-002")
 }
@@ -156,7 +156,7 @@ func TestDueRetrospectiveHoldsWhatHasNotStarted(t *testing.T) {
 		if held := domain.HeldByRetrospective(tr); len(held) != 2 || !strings.Contains(held["new"], text) || !strings.Contains(held["next"], text) {
 			t.Fatal(held)
 		}
-		*tr.ExecutionPolicy.Retrospective = domain.Retrospectives{Recorded: []domain.RetroRecord{{Milestone: "closed", SHA256: "s", Changes: []string{"X"}}}}
+		*tr.ExecutionPolicy.Retrospective = domain.Retrospectives{Recorded: []domain.RetroRecord{{Milestone: "closed", SHA256: "s", Changes: []domain.Proposal{{ID: "X"}}}}}
 	}
 	for outcome, held := range map[string]int{domain.OutcomeRefused: 0, domain.OutcomePostponed: 0, "": 2} {
 		d := &domain.Decision{Milestone: "closed", PlanSHA256: "s", Change: "X", Outcome: outcome}

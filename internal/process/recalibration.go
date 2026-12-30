@@ -22,18 +22,18 @@ type Recalibration struct {
 	Tasks    []string `json:"tasks"`
 }
 
-// Recalibration reads the proposal; nil when it is of another kind, which only a
-// person can carry out.
-func (c Change) Recalibration() (*Recalibration, error) {
+// ParseRecalibration reads what an option proposes; nil when it is of another
+// kind, which Axiom cannot carry out.
+func ParseRecalibration(proposed json.RawMessage) (*Recalibration, error) {
 	var free map[string]interface{}
-	if json.Unmarshal(c.Proposed, &free) != nil || free["kind"] != RecalibrationKind {
+	if json.Unmarshal(proposed, &free) != nil || free["kind"] != RecalibrationKind {
 		return nil, nil
 	}
-	if err := exactKeys(json.NewDecoder(bytes.NewReader(c.Proposed)), true); err != nil {
+	if err := exactKeys(json.NewDecoder(bytes.NewReader(proposed)), true); err != nil {
 		return nil, err
 	}
 	var r Recalibration
-	dec := json.NewDecoder(bytes.NewReader(c.Proposed))
+	dec := json.NewDecoder(bytes.NewReader(proposed))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&r); err != nil {
 		return nil, err
@@ -50,32 +50,30 @@ func (c Change) Recalibration() (*Recalibration, error) {
 	return &r, nil
 }
 
-// Proposals are the changes of the agent and those required by the core.
-func (p *ProcessImprovementPlan) Proposals() []Change {
-	return append(append([]Change{}, p.Changes...), p.Required...)
+// Proposal is the change as a choice between options.
+func (c Change) Proposal() domain.Proposal {
+	return domain.Proposal{ID: c.ID, Current: c.Current,
+		Options: append([]domain.Option{{ID: domain.OptionProposed, Proposed: c.Proposed, Touches: c.Touches}}, c.Alternatives...)}
 }
 
-// Values returns what the plan measured for some metrics.
-func (p *ProcessImprovementPlan) Values(criteria []domain.Criterion) []domain.MetricValue {
-	metrics, out := byID(p.Metrics), []domain.MetricValue{}
-	for _, c := range criteria {
-		out = append(out, domain.MetricValue{ID: c.Metric, Value: metrics[c.Metric].Value})
+// Proposals are the changes of the agent and those required by the core.
+func (p *ProcessImprovementPlan) Proposals() []domain.Proposal {
+	out := []domain.Proposal{}
+	for _, c := range append(append([]Change{}, p.Changes...), p.Required...) {
+		out = append(out, c.Proposal())
 	}
 	return out
 }
 
-// Unmet says why the plan does not show that a criterion holds, "" when all do.
-func (p *ProcessImprovementPlan) Unmet(criteria []domain.Criterion) string {
-	metrics := byID(p.Metrics)
-	for _, c := range criteria {
-		m := metrics[c.Metric]
-		switch {
-		case c.Value == nil || !m.complete():
-			return fmt.Sprintf("%s was not measured completely in %s", c.Metric, p.Milestone)
-		case c.Op == "<=" && *m.Value <= *c.Value, c.Op == ">=" && *m.Value >= *c.Value:
-		default:
-			return fmt.Sprintf("%s is %v in %s, not %s %v", c.Metric, *m.Value, p.Milestone, c.Op, *c.Value)
+// Measured are the metrics of the plan; null when not measured completely.
+func (p *ProcessImprovementPlan) Measured() []domain.MetricValue {
+	out := []domain.MetricValue{}
+	for _, m := range p.Metrics {
+		v := domain.MetricValue{ID: m.ID}
+		if m.complete() {
+			v.Value = m.Value
 		}
+		out = append(out, v)
 	}
-	return ""
+	return out
 }

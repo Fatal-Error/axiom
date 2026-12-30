@@ -315,6 +315,22 @@ func TestCheckPlan(t *testing.T) {
 		func(p *ProcessImprovementPlan) { p.Changes[0].QualityImpact = "" },
 		func(p *ProcessImprovementPlan) { p.Changes[0].Bottlenecks = []string{"B99"} },
 		func(p *ProcessImprovementPlan) { p.Changes[0].ID = RestoreID },
+		func(p *ProcessImprovementPlan) { p.Changes[0].Touches = &[]string{"tests"} },
+		func(p *ProcessImprovementPlan) {
+			p.Changes[0].Alternatives = []domain.Option{{ID: "keep", Description: "d", Proposed: raw("x")}}
+		},
+		func(p *ProcessImprovementPlan) {
+			p.Changes[0].Alternatives = []domain.Option{{ID: "a", Description: "d", Proposed: raw("x")}, {ID: "a", Description: "d", Proposed: raw("x")}}
+		},
+		func(p *ProcessImprovementPlan) {
+			p.Changes[0].Alternatives = []domain.Option{{ID: "a", Proposed: raw("x")}}
+		},
+		func(p *ProcessImprovementPlan) {
+			p.Changes[0].Alternatives = []domain.Option{{ID: "a", Description: "d", Proposed: raw("")}}
+		},
+		func(p *ProcessImprovementPlan) {
+			p.Changes[0].Alternatives = []domain.Option{{ID: "a", Description: "d", Proposed: raw(map[string]string{"kind": RecalibrationKind, "to": "FAST"})}}
+		},
 		func(p *ProcessImprovementPlan) { p.Acceptance = nil },
 		func(p *ProcessImprovementPlan) { p.Acceptance[0].Op = "<" },
 		func(p *ProcessImprovementPlan) { p.Acceptance[0].Value = nil },
@@ -709,5 +725,14 @@ func TestProposalsIncludeTheRequiredOnes(t *testing.T) {
 	p := ProcessImprovementPlan{Changes: []Change{{ID: "CH-1"}}, Computed: Computed{Required: []Change{{ID: RestoreID}}}}
 	if all := p.Proposals(); len(all) != 2 || all[0].ID != "CH-1" || all[1].ID != RestoreID {
 		t.Fatal(all)
+	}
+}
+
+// A lower bound does not show that a criterion holds.
+func TestMeasuredLeavesOutPartialData(t *testing.T) {
+	two := 2.0
+	p := ProcessImprovementPlan{Computed: Computed{Metrics: []Metric{{ID: "a", Value: &two, Sample: 3, Expected: 3}, {ID: "b", Value: &two, Sample: 1, Expected: 3}}}}
+	if m := p.Measured(); len(m) != 2 || m[0].Value == nil || m[1].Value != nil {
+		t.Fatal(m)
 	}
 }

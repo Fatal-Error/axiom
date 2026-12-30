@@ -98,6 +98,9 @@ type Change struct {
 	Risks         []string        `json:"risks"`
 	Benefit       string          `json:"benefit"`
 	QualityImpact string          `json:"quality_impact"`
+
+	Touches      *[]string       `json:"touches,omitempty"`      // of domain.Protected, for proposed
+	Alternatives []domain.Option `json:"alternatives,omitempty"` // to proposed, besides keeping the current rules
 }
 
 // Target is an acceptance metric: the change is kept only if it holds.
@@ -181,7 +184,7 @@ func Compute(root, milestone string, at Point) (*Computed, error) {
 			Rationale:     "Times improved (" + names(c.Comparison.Faster) + ") while quality got worse (" + names(c.Comparison.QualityWorse) + ").",
 			Risks:         []string{"The times may go back to those of " + base + "."},
 			Benefit:       "Back to the quality measured in " + base + " while the causes are studied.",
-			QualityImpact: "Restores the review levels in force when quality was better."})
+			QualityImpact: "Restores the review levels in force when quality was better.", Touches: &[]string{}})
 	}
 	return c, nil
 }
@@ -549,9 +552,6 @@ func written(p *ProcessImprovementPlan) domain.Errors {
 				bad("incomplete", "change %s refers to unknown bottleneck %s", c.ID, b)
 			}
 		}
-		if _, err := c.Recalibration(); err != nil {
-			bad("incomplete", "change %s: %s: %v", c.ID, RecalibrationKind, err)
-		}
 		risks := len(c.Risks) > 0
 		for _, r := range c.Risks {
 			risks = risks && !blank(r)
@@ -559,6 +559,21 @@ func written(p *ProcessImprovementPlan) domain.Errors {
 		empty := func(v json.RawMessage) bool {
 			s := string(bytes.TrimSpace(v))
 			return s == "" || s == "null" || s == `""` || s == "{}" || s == "[]"
+		}
+		ids := map[string]bool{domain.OptionKeep: true, domain.OptionNew: true}
+		for _, o := range c.Proposal().Options {
+			if blank(o.ID) || ids[o.ID] || empty(o.Proposed) || o.ID != domain.OptionProposed && blank(o.Description) {
+				bad("incomplete", "change %s: option %q needs an id of its own, a description and proposed", c.ID, o.ID)
+			}
+			ids[o.ID] = true
+			if _, err := ParseRecalibration(o.Proposed); err != nil {
+				bad("incomplete", "change %s, option %s: %s: %v", c.ID, o.ID, RecalibrationKind, err)
+			}
+			if o.Touches != nil {
+				if x, ok := domain.Within(*o.Touches, domain.Protected); !ok {
+					bad("incomplete", "change %s, option %s touches %q, which is none of %s", c.ID, o.ID, x, strings.Join(domain.Protected, ", "))
+				}
+			}
 		}
 		if empty(c.Current) || empty(c.Proposed) || blank(c.Rationale) || !risks || blank(c.Benefit) || blank(c.QualityImpact) {
 			bad("incomplete", "change %s needs current, proposed, rationale, risks, benefit and quality_impact", c.ID)

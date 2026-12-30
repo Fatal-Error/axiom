@@ -106,9 +106,11 @@ type ExecutionPolicy struct {
 // Retrospectives tracks the retrospective of each milestone. Closing a gate adds
 // the milestone to Due; recording its plan moves it to Recorded.
 type Retrospectives struct {
-	Due      []string      `json:"due,omitempty"`
-	Recorded []RetroRecord `json:"recorded,omitempty"`
-	Reopened []string      `json:"reopened,omitempty"` // gate reopened before the retrospective was concluded
+	MaxAgents int           `json:"max_agents,omitempty"` // of a team; 0: DefaultMaxAgents
+	Rule      string        `json:"rule,omitempty"`       // of a vote; "": RulePlurality
+	Due       []string      `json:"due,omitempty"`
+	Recorded  []RetroRecord `json:"recorded,omitempty"`
+	Reopened  []string      `json:"reopened,omitempty"` // gate reopened before the retrospective was concluded
 }
 
 // RetroRecord binds a milestone to the exact plan that was checked.
@@ -119,7 +121,11 @@ type RetroRecord struct {
 	By        string `json:"by"`
 	At        string `json:"at"`
 
-	Changes []string `json:"changes,omitempty"` // proposed: each needs a decision (D014)
+	// What was proposed and measured, so that a choice does not need the plan.
+	Changes    []Proposal    `json:"changes,omitempty"` // each needs a decision (D014)
+	Metrics    []MetricValue `json:"metrics,omitempty"`
+	Acceptance []Criterion   `json:"acceptance,omitempty"`
+	Team       *Team         `json:"team,omitempty"` // convened by an autopilot run (D015)
 }
 
 type Tracker struct {

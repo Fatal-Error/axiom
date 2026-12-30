@@ -155,6 +155,7 @@ type StatusData struct {
 	Ready      []ReadyItem         `json:"ready"`
 	Micro      *MicroSummary       `json:"micro,omitempty"`
 	RetroDue   []string            `json:"retrospectives_due,omitempty"` // closed milestones to run the milestone-retrospective skill on, now
+	Reopened   []string            `json:"gates_reopened,omitempty"`     // before their retrospective was concluded: to close again
 	Undecided  []Undecided         `json:"decisions_due,omitempty"`      // proposals of recorded retrospectives
 	Run        *RunSummary         `json:"run,omitempty"`                // the open run
 }
@@ -221,7 +222,7 @@ func Status(t *Tracker) StatusData {
 	if len(ready) > 5 {
 		ready = ready[:5]
 	}
-	return StatusData{Revision: t.Revision, Counts: counts, Milestones: milestones, Active: active, Ready: ready, RetroDue: RetrospectivesDue(t), Undecided: DecisionsDue(t), Run: SummarizeRun(t, time.Now())}
+	return StatusData{Revision: t.Revision, Counts: counts, Milestones: milestones, Active: active, Ready: ready, RetroDue: RetrospectivesDue(t), Reopened: GatesReopened(t), Undecided: DecisionsDue(t), Run: SummarizeRun(t, time.Now())}
 }
 
 // RetrospectivesDue lists the closed milestones whose retrospective is not recorded.
@@ -232,6 +233,25 @@ func RetrospectivesDue(t *Tracker) []string {
 	return nil
 }
 
+// GatesReopened lists the milestones that hold new plans until they close again.
+func GatesReopened(t *Tracker) []string {
+	if r := t.ExecutionPolicy.Retrospective; r != nil {
+		return r.Reopened
+	}
+	return nil
+}
+
+// StartedMilestones are those with a task that was ever claimed.
+func StartedMilestones(t *Tracker) map[string]bool {
+	started := map[string]bool{}
+	for _, task := range t.Tasks {
+		if task.Started() {
+			started[task.Milestone] = true
+		}
+	}
+	return started
+}
+
 // HeldByRetrospective maps each milestone that has not started to why it may not:
 // a retrospective to record, or proposals to decide on. Running milestones go
 // on (D014).
@@ -240,12 +260,7 @@ func HeldByRetrospective(t *Tracker) map[string]string {
 	if why == "" {
 		return held
 	}
-	started := map[string]bool{}
-	for _, task := range t.Tasks {
-		if task.Started() {
-			started[task.Milestone] = true
-		}
-	}
+	started := StartedMilestones(t)
 	for _, m := range t.Milestones {
 		if !started[m.ID] {
 			held[m.ID] = why

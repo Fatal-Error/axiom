@@ -1,9 +1,7 @@
 package lifecycle
 
 import (
-	"crypto/sha256"
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,6 +16,11 @@ const lower = `{"kind": "review_recalibration", "category": "docs", "risk": "low
 // proposed is a project whose first milestone was closed with a retrospective
 // that proposes the given changes (CH-1, CH-2...), recorded by the coordinator.
 func proposed(t *testing.T, changes ...string) string {
+	t.Helper()
+	return proposedWith(t, func(p map[string]interface{}) {}, changes...)
+}
+
+func proposedWith(t *testing.T, fn func(p map[string]interface{}), changes ...string) string {
 	t.Helper()
 	root := retroRepo(t, true)
 	edit(t, root, func(tr *domain.Tracker) {
@@ -43,25 +46,13 @@ func proposed(t *testing.T, changes ...string) string {
 			"proposed": json.RawMessage(c), "rationale": "r", "risks": []string{"r"}, "benefit": "b", "quality_impact": "q"})
 	}
 	p["changes"] = list
+	fn(p)
 	raw, _ = json.Marshal(p)
 	writeFile(t, root, process.PlanPath("M0", false), string(raw))
-	if _, err := RecordRetrospective(root, "M0", "coordinator", rev(t, root)); err != nil {
+	if _, err := RecordRetrospective(root, "M0", "coordinator", false, rev(t, root)); err != nil {
 		t.Fatal(err)
 	}
 	return root
-}
-
-func adaptive(t *testing.T, root string, p domain.Authorization) {
-	t.Helper()
-	if err := start(t, root, domain.Run{Mode: domain.ModeAdaptive, Development: grant(t, root, dev("M0", "M1")), Process: grant(t, root, p), Milestones: []string{"M1"}}); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func apply(t *testing.T, root, change string) error {
-	t.Helper()
-	_, err := ApplyChange(root, "M0", change, "coordinator", "within the limits", rev(t, root))
-	return err
 }
 
 func levels(t *testing.T, root string) string {
@@ -73,358 +64,416 @@ func levels(t *testing.T, root string) string {
 	return strings.Join(out, " ")
 }
 
-// AXI-036-AC01, AC03, AC04: an adaptive run applies a change, records why, and
-// the change can be taken back.
-func TestAdaptiveRunAppliesAndRollsBack(t *testing.T) {
-	root := proposed(t, lower)
-	adaptive(t, root, proc("M1"))
-	_, err := Claim(root, "AXI-002", "coordinator", "", "", rev(t, root))
-	wantText(t, err, KindGate, "proposes CH-1, which has no decision yet")
-	if st := domain.Status(mustLoad(t, root)); len(st.Ready) != 0 || len(st.Undecided) != 1 {
-		t.Fatalf("%+v", st)
-	}
-	if err := apply(t, root, "CH-1"); err != nil {
-		t.Fatal(err)
-	}
-	tr := mustLoad(t, root)
-	d := tr.Process.Decisions[0]
-	if levels(t, root) != "DEEP STANDARD STANDARD DEEP" || tr.Process.PolicyVersion != 2 || len(domain.DecisionsDue(tr)) != 0 {
-		t.Fatal(levels(t, root), tr.Process.PolicyVersion)
-	}
-	if d.Run != "R1" || d.Authorization != "A2" || d.PolicyVersion != 2 || d.Reason != "within the limits" || !strings.Contains(string(d.Before), "DEEP") || !strings.Contains(string(d.After), "STANDARD") ||
-		len(d.Metrics) != 1 || d.Metrics[0].ID != "tasks.reopened" || *d.Metrics[0].Value != 0 || len(d.Tasks) != 2 || d.Tasks[0].From != "DEEP" {
-		t.Fatalf("%+v", d)
-	}
-	wantText(t, apply(t, root, "CH-1"), KindState, "already applied")
-	claimNext(t, root, "AXI-002")
-	back := func(id, by, why string) error {
-		_, err := RollbackChange(root, id, by, why, rev(t, root))
-		return err
-	}
-	wantKind(t, back("C1", "coordinator", " "), KindInput, "no reason")
-	wantKind(t, back("C9", "coordinator", "x"), KindInput, "unknown")
-	if err := back("C1", "coordinator", "findings grew"); err != nil { // to the stricter level: the agent may
-		t.Fatal(err)
-	}
-	tr = mustLoad(t, root)
-	r := tr.Process.Decisions[0].Rollback
-	if levels(t, root) != "DEEP STANDARD DEEP DEEP" || strings.Join(r.Restored, " ") != "AXI-003" || strings.Join(r.Kept, " ") != "AXI-002" || r.Reason != "findings grew" || r.PolicyVersion != 3 || tr.Process.PolicyVersion != 3 {
-		t.Fatalf("%s %+v", levels(t, root), r)
-	}
-	if strings.Contains(*tr.Tasks[2].ModeRationale, "C1") || !strings.Contains(*tr.Tasks[1].ModeRationale, "[C1: DEEP to STANDARD]") {
-		t.Fatal(*tr.Tasks[2].ModeRationale)
-	}
-	wantText(t, back("C1", "owner", "x"), KindState, "already rolled back")
+func pick(t *testing.T, root, change string, c Choice, by string) error {
+	t.Helper()
+	_, err := Choose(root, "M0", change, c, by, "because", rev(t, root))
+	return err
 }
 
-// AXI-036-AC02: outside the limits nothing changes and the proposal stays pending.
-func TestApplyStaysWithinItsLimits(t *testing.T) {
-	with := func(old, new string) string { return strings.Replace(lower, old, new, 1) }
-	other := func(fn func(a *domain.Authorization)) domain.Authorization {
-		a := proc("M1")
-		fn(&a)
-		return a
+func option1(id string) Choice { return Choice{Option: id} }
+
+// autopilot opens a run on both milestones; process may be nil.
+func autopilot(t *testing.T, root string, process *domain.Authorization) {
+	t.Helper()
+	r := domain.Run{Mode: domain.ModeAutopilot, Development: grant(t, root, dev("M0", "M1"))}
+	if process != nil {
+		r.Mode, r.Process = domain.ModeAdaptive, grant(t, root, *process)
 	}
-	cases := []struct {
+	if err := start(t, root, r); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func convene(t *testing.T, root string) []string {
+	t.Helper()
+	tr, err := ConveneTeam(root, "M0", "coordinator", rev(t, root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tr.ExecutionPolicy.Retrospective.Recorded[0].Team.Seats
+}
+
+// ballot casts one vote per agent, and returns the first error.
+func ballot(t *testing.T, root, change string, seats []string, options ...string) error {
+	t.Helper()
+	for i, o := range options {
+		if _, err := CastVote(root, "M0", change, seats[i], o, "best for "+o, rev(t, root)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func last(t *testing.T, root string) *domain.Decision {
+	t.Helper()
+	d := mustLoad(t, root).Process.Decisions
+	return d[len(d)-1]
+}
+
+// alternatives gives CH-1 two more options.
+func alternatives(p map[string]interface{}) {
+	p["changes"].([]interface{})[0].(map[string]interface{})["alternatives"] = []interface{}{
+		map[string]interface{}{"id": "one", "description": "only AXI-002", "proposed": json.RawMessage(strings.Replace(lower, `, "AXI-003"`, "", 1))},
+		map[string]interface{}{"id": "brief", "description": "shorter briefs", "proposed": "shorter briefs", "touches": []string{}},
+		map[string]interface{}{"id": "skip", "description": "fewer checks", "proposed": "fewer checks", "touches": []string{"checks"}},
+		map[string]interface{}{"id": "vague", "description": "something", "proposed": "something"}}
+}
+
+// AXI-036-AC01, AC03, AC05: the team of a run votes, the record says who and
+// why, and the change can be taken back.
+func TestTeamVotes(t *testing.T) {
+	root := proposedWith(t, alternatives, lower)
+	_, err := ConveneTeam(root, "M0", "coordinator", rev(t, root))
+	wantText(t, err, KindGate, "a person chooses")
+	autopilot(t, root, nil)
+	wantText(t, ballot(t, root, "CH-1", []string{"x"}, "keep"), KindState, "no team is convened")
+	edit(t, root, func(tr *domain.Tracker) { // whatever was authorized, a person chooses here
+		tr.Process.Runs[0].Mode = domain.ModeSupervised
+		tr.Process.Authorizations[0].Modes = domain.RunModes
+		tr.Process.Authorizations[0].Fingerprint = tr.Process.Authorizations[0].Digest()
+	})
+	_, err = ConveneTeam(root, "M0", "coordinator", rev(t, root))
+	wantText(t, err, KindGate, "a person chooses")
+	edit(t, root, func(tr *domain.Tracker) { tr.Process.Runs[0].Mode = domain.ModeAutopilot })
+	_, err = ConveneTeam(root, "M0", "somebody", rev(t, root))
+	wantText(t, err, KindGate, "belongs to")
+	seats := convene(t, root)
+	if len(seats) != 3 || seats[0] == seats[1] || !strings.HasPrefix(seats[2], "M0-") {
+		t.Fatal(seats)
+	}
+	_, err = ConveneTeam(root, "M0", "coordinator", rev(t, root))
+	wantText(t, err, KindState, "already convened")
+	wantText(t, ballot(t, root, "CH-1", []string{"coordinator"}, "keep"), KindGate, "not an agent of the team")
+	for option, text := range map[string]string{"skip": "only a person changes checks", "vague": "does not say what it touches"} {
+		wantText(t, ballot(t, root, "CH-1", seats, option), KindGate, text)
+	}
+	wantText(t, ballot(t, root, "CH-1", seats, "new"), KindInput, "has no option")
+	wantKind(t, ballot(t, root, "CH-9", seats, "keep"), KindInput, "unknown change")
+	_, err = CastVote(root, "M0", "CH-1", seats[0], "keep", " ", rev(t, root))
+	wantKind(t, err, KindInput, "no reason")
+	if err := ballot(t, root, "CH-1", seats, "one", "brief"); err != nil {
+		t.Fatal(err)
+	}
+	wantText(t, ballot(t, root, "CH-1", seats, "keep"), KindState, "already voted")
+	if due := domain.DecisionsDue(mustLoad(t, root)); len(due) != 1 || strings.Join(due[0].Waiting, "") != seats[2] || strings.Join(due[0].Options, " ") != "keep proposed one brief skip vague" {
+		t.Fatalf("%+v", due)
+	}
+	_, err = Claim(root, "AXI-002", "coordinator", "", "", rev(t, root))
+	wantText(t, err, KindGate, "proposes CH-1, which has no decision yet")
+	if err := ballot(t, root, "CH-1", seats[2:], "one"); err != nil {
+		t.Fatal(err)
+	}
+	d, tr := last(t, root), mustLoad(t, root)
+	if levels(t, root) != "DEEP STANDARD DEEP DEEP" || tr.Process.PolicyVersion != 2 || len(domain.DecisionsDue(tr)) != 0 || len(tr.ExecutionPolicy.Retrospective.Recorded[0].Team.Votes) != 0 {
+		t.Fatal(levels(t, root))
+	}
+	if d.By != "team" || d.Option != "one" || d.Run != "R1" || d.Authorization != "A1" || d.Rule != "plurality" || len(d.Votes) != 3 || d.Votes[1].Reason != "best for brief" || !strings.Contains(string(d.Before), "DEEP") ||
+		!strings.Contains(string(d.After), "AXI-002") || len(d.Metrics) != 1 || *d.Metrics[0].Value != 0 || d.PolicyVersion != 2 {
+		t.Fatalf("%+v", d)
+	}
+	wantText(t, ballot(t, root, "CH-1", seats, "keep"), KindState, "already applied")
+	wantText(t, pick(t, root, "CH-1", option1("keep"), "owner"), KindState, "already applied")
+	if _, err := RollbackChange(root, "C1", "coordinator", "findings grew", rev(t, root)); err != nil { // to the stricter level: the agent may
+		t.Fatal(err)
+	}
+	if r := last(t, root).Rollback; levels(t, root) != "DEEP DEEP DEEP DEEP" || r.Person || r.PolicyVersion != 3 {
+		t.Fatalf("%+v", r)
+	}
+	claimNext(t, root, "AXI-002")
+}
+
+// AXI-036-AC05: the rule is the one in force when the team was convened.
+func TestVotingRules(t *testing.T) {
+	for _, x := range []struct{ rule, votes, want string }{
+		{domain.RulePlurality, "a", "a"}, {domain.RulePlurality, "a b", ""}, {domain.RulePlurality, "a a b b c", ""}, {domain.RulePlurality, "a a b c d", "a"},
+		{domain.RuleMajority, "a a b c d", ""}, {domain.RuleMajority, "a a b b", ""}, {domain.RuleMajority, "a a b c", ""}, {domain.RuleMajority, "a a b", "a"},
+		{domain.RuleUnanimity, "a a b", ""}, {domain.RuleUnanimity, "a a a", "a"},
+	} {
+		votes := []domain.Vote{}
+		for _, o := range strings.Fields(x.votes) {
+			votes = append(votes, domain.Vote{Option: o})
+		}
+		for i := 0; i < 8; i++ { // whatever the order of a map
+			if got := domain.Winner(x.rule, votes); got != x.want {
+				t.Errorf("%s %s: %q", x.rule, x.votes, got)
+			}
+		}
+	}
+
+	root := proposed(t, lower, lower)
+	autopilot(t, root, nil)
+	set := func(n int, rule, by string) error {
+		_, err := Configure(root, n, rule, by, rev(t, root))
+		return err
+	}
+	wantText(t, set(5, "", "coordinator"), KindGate, "only a person")
+	for _, bad := range []error{set(0, "", "owner"), set(-1, "", "owner"), set(1, "loudest", "owner"), set(1, "", " ")} {
+		wantKind(t, bad, KindInput, "settings")
+	}
+	if err := set(2, "", "owner"); err != nil {
+		t.Fatal(err)
+	}
+	if err := set(0, domain.RuleUnanimity, "owner"); err != nil {
+		t.Fatal(err)
+	}
+	seats := convene(t, root)
+	if err := set(1, domain.RulePlurality, "owner"); err != nil { // for the next team
+		t.Fatal(err)
+	}
+	if len(seats) != 2 {
+		t.Fatal(seats)
+	}
+	if err := ballot(t, root, "CH-1", seats, "proposed", "keep"); err != nil {
+		t.Fatal(err)
+	}
+	if d := last(t, root); d.Outcome != domain.OutcomePostponed || d.Option != "" || levels(t, root) != "DEEP DEEP DEEP DEEP" || !strings.Contains(d.Reason, "unanimity") {
+		t.Fatalf("%+v", d)
+	}
+	wantText(t, ballot(t, root, "CH-1", seats, "proposed"), KindState, "already decided by a team")
+	if err := ballot(t, root, "CH-2", seats, "keep", "keep"); err != nil {
+		t.Fatal(err)
+	}
+	if d := last(t, root); d.Outcome != domain.OutcomeRefused || d.PolicyVersion != 1 {
+		t.Fatalf("%+v", d)
+	}
+	if err := pick(t, root, "CH-1", option1("proposed"), "owner"); err != nil { // postponed: a person still may
+		t.Fatal(err)
+	}
+}
+
+// AXI-036-AC02: a running milestone keeps its rules, unless a process
+// authorization covers the change.
+func TestTeamLimits(t *testing.T) {
+	with := func(old, new string) string { return strings.Replace(lower, old, new, 1) }
+	auth := func(fn func(a *domain.Authorization)) *domain.Authorization {
+		a := proc("M0", "M1")
+		if fn != nil {
+			fn(&a)
+		}
+		return &a
+	}
+	running := func(tr *domain.Tracker) { // M1 has started, with another task
+		gate := tr.Tasks[3]
+		gate.PreviousAttempts = append(gate.PreviousAttempts, tr.Tasks[0].PreviousAttempts...)
+		gate.Attempt = 1
+	}
+	for _, x := range []struct {
 		name, change string
-		auth         domain.Authorization
+		auth         *domain.Authorization
 		prepare      func(tr *domain.Tracker)
 		kind         Kind
-		text         string
+		text         string // "": it is adopted
 	}{
-		{"gate", with(`"AXI-003"`, `"AXI-004"`), proc("M1"), nil, KindGate, "AXI-004 is a gate"},
-		{"closed", with(`"AXI-003"`, `"AXI-001"`), proc("M1"), nil, KindGate, "outside the scope"},
-		{"unknown", with(`"AXI-003"`, `"AXI-999"`), proc("M1"), nil, KindInput, "unknown task"},
-		{"twice", with(`"AXI-003"`, `"AXI-002"`), proc("M1"), nil, KindGate, "AXI-002 is not DEEP"},
-		{"started", lower, proc("M1"), func(tr *domain.Tracker) { tr.Tasks[2].Attempt = 1 }, KindGate, "AXI-003 has already started"},
-		{"class of the task", lower, proc("M1"), func(tr *domain.Tracker) { tr.Tasks[2].Category = "core" }, KindGate, "not of class"},
-		{"class of the authorization", lower, other(func(a *domain.Authorization) { a.Classes = []string{"docs/high"} }), nil, KindGate, "does not cover the class"},
-		{"risk", with(`"low"`, `"high"`), proc("M1"), nil, KindGate, "only a person lowers"},
-		{"unmet", lower, other(func(a *domain.Authorization) { a.Criteria[0].Op, a.Criteria[0].Value = ">=", number(1) }), nil, KindGate, "tasks.reopened is 0 in M0, not >= 1"},
-		{"unmeasured", lower, other(func(a *domain.Authorization) { a.Criteria[0].Metric = "tokens.total" }), nil, KindGate, "not measured completely"},
-		{"unknown metric", lower, other(func(a *domain.Authorization) { a.Criteria[0].Metric = "x" }), nil, KindGate, "not measured completely"},
-		{"other kind", `{"kind": "skip_checks"}`, proc("M1"), nil, KindGate, "applies only a review_recalibration"},
-	}
-	for _, x := range cases {
+		{"new milestone", lower, nil, nil, 0, ""},
+		{"running, adaptive", lower, auth(func(a *domain.Authorization) { a.Criteria[0].Metric = "tasks.blocked" }), running, 0, ""},
+		{"running, autopilot", lower, nil, running, KindGate, "already running keep their rules"},
+		{"class", lower, auth(func(a *domain.Authorization) { a.Classes = []string{"docs/high"} }), running, KindGate, "does not cover the class"},
+		{"unmet", lower, auth(func(a *domain.Authorization) { a.Criteria[0].Op, a.Criteria[0].Value = ">=", number(1) }), running, KindGate, "tasks.reopened is 0, not >= 1"},
+		{"unmeasured", lower, auth(func(a *domain.Authorization) { a.Criteria[0].Metric = "tokens.total" }), running, KindGate, "not measured completely"},
+		{"unknown metric", lower, auth(func(a *domain.Authorization) { a.Criteria[0].Metric = "x" }), running, KindGate, "not measured completely"},
+		{"revoked", lower, auth(nil), func(tr *domain.Tracker) {
+			running(tr)
+			tr.Process.Authorizations[1].Revoked = &domain.Revocation{By: "owner", Reason: "no", At: "t"}
+		}, KindGate, "was revoked"},
+		{"gate", with(`"AXI-003"`, `"AXI-004"`), nil, nil, KindGate, "AXI-004 is a gate"},
+		{"closed", with(`"AXI-003"`, `"AXI-001"`), nil, nil, KindGate, "AXI-001 is a gate"},
+		{"unknown", with(`"AXI-003"`, `"AXI-999"`), nil, nil, KindInput, "unknown task"},
+		{"twice", with(`"AXI-003"`, `"AXI-002"`), nil, nil, KindInput, "listed twice"},
+		{"started", lower, auth(nil), func(tr *domain.Tracker) { tr.Tasks[2].Attempt = 1 }, KindGate, "AXI-003 has already started"},
+		{"class of the task", lower, nil, func(tr *domain.Tracker) { tr.Tasks[2].Category = "core" }, KindGate, "not of class"},
+		{"level", lower, nil, func(tr *domain.Tracker) { tr.Tasks[2].ExecutionMode = strPtr("STANDARD") }, KindGate, "AXI-003 is not DEEP"},
+		{"scope", lower, nil, func(tr *domain.Tracker) { tr.Process.Runs[0].Milestones = []string{"M0"} }, KindGate, "outside the scope of run R1"},
+		{"undeclared", `"a note"`, nil, nil, KindGate, "does not say what it touches"},
+	} {
 		x := x
 		t.Run(x.name, func(t *testing.T) {
 			t.Parallel()
 			root := proposed(t, x.change)
-			adaptive(t, root, x.auth)
+			autopilot(t, root, x.auth)
+			seats := convene(t, root)
 			if x.prepare != nil {
 				edit(t, root, x.prepare)
 			}
 			before := levels(t, root)
-			wantText(t, apply(t, root, "CH-1"), x.kind, x.text)
-			if tr := mustLoad(t, root); levels(t, root) != before || len(domain.DecisionsDue(tr)) != 1 || tr.Process.PolicyVersion != 1 || tr.CurrentRun().State != domain.RunActive {
-				t.Fatal("something changed", levels(t, root))
+			err := ballot(t, root, "CH-1", seats, "proposed", "proposed", "proposed")
+			if x.text == "" {
+				if d := last(t, root); err != nil || d.Outcome != domain.OutcomeApplied || (d.Authorization == "A2") != (x.auth != nil) || x.auth != nil && d.Metrics[0].ID != "tasks.blocked" || levels(t, root) != "DEEP STANDARD STANDARD DEEP" {
+					t.Fatal(err, levels(t, root))
+				}
+				return
+			}
+			wantText(t, err, x.kind, x.text)
+			if tr := mustLoad(t, root); levels(t, root) != before || len(domain.DecisionsDue(tr)) != 1 || len(tr.Process.Decisions) != 0 || tr.CurrentRun().State != domain.RunActive {
+				t.Fatal("something changed")
+			}
+			if err := ballot(t, root, "CH-1", seats, "keep", "keep", "keep"); err != nil { // never a dead end
+				t.Fatal(err)
 			}
 		})
 	}
-	t.Run("authorization", func(t *testing.T) {
+	t.Run("run", func(t *testing.T) {
 		root := proposed(t, lower)
-		wantText(t, apply(t, root, "CH-1"), KindGate, "no adaptive run")
-		adaptive(t, root, proc("M1"))
-		_, err := ApplyChange(root, "M0", "CH-1", "somebody", "x", rev(t, root))
-		wantText(t, err, KindGate, "belongs to")
-		if _, err := Revoke(root, "A2", "owner", "no", rev(t, root)); err != nil {
+		autopilot(t, root, nil)
+		seats := convene(t, root)
+		if err := ballot(t, root, "CH-1", seats, "proposed", "proposed"); err != nil {
 			t.Fatal(err)
 		}
-		wantText(t, apply(t, root, "CH-1"), KindGate, "was revoked")
-		if _, err := StopRun(root, "owner", "pause", false, rev(t, root)); err != nil {
+		// a task starts between two votes: what won is no longer possible
+		edit(t, root, func(tr *domain.Tracker) { tr.Tasks[2].Attempt = 1 })
+		if err := ballot(t, root, "CH-1", seats[2:], "keep"); err != nil {
 			t.Fatal(err)
 		}
-		wantText(t, apply(t, root, "CH-1"), KindGate, "is stopped")
-	})
-	t.Run("plan", func(t *testing.T) {
-		root := proposed(t, lower)
-		adaptive(t, root, proc("M1"))
-		path := process.PlanPath("M0", false)
-		raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
-		writeFile(t, root, path, strings.Replace(string(raw), "AXI-003", "AXI-002", 1))
-		wantText(t, apply(t, root, "CH-1"), KindGate, "not the plan that was recorded")
-		writeFile(t, root, path, string(raw))
-		wantText(t, apply(t, root, "CH-7"), KindInput, "has no change")
-		_, err := ApplyChange(root, "M1", "CH-1", "coordinator", "x", rev(t, root))
-		wantKind(t, err, KindState, "not recorded")
-	})
-}
-
-// recorded is a project with an adaptive run whose recorded plan is changed by fn.
-func recorded(t *testing.T, fn func(p map[string]interface{})) string {
-	t.Helper()
-	root := proposed(t, lower)
-	adaptive(t, root, proc("M1"))
-	rewrite(t, root, fn)
-	raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(process.PlanPath("M0", false))))
-	edit(t, root, func(tr *domain.Tracker) {
-		tr.ExecutionPolicy.Retrospective.Recorded[0].SHA256 = fmt.Sprintf("%x", sha256.Sum256(raw))
-	})
-	return root
-}
-
-func rewrite(t *testing.T, root string, fn func(p map[string]interface{})) {
-	t.Helper()
-	path := process.PlanPath("M0", false)
-	raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
-	var p map[string]interface{}
-	_ = json.Unmarshal(raw, &p)
-	fn(p)
-	raw, _ = json.Marshal(p)
-	writeFile(t, root, path, string(raw))
-}
-
-// What the plan measured decides, and what the owner approved elsewhere holds.
-func TestApplyReadsTheRecordedPlan(t *testing.T) {
-	root := recorded(t, func(p map[string]interface{}) {
-		p["required_changes"] = []interface{}{map[string]interface{}{"id": process.RestoreID, "current": "a", "proposed": "b"}}
-	})
-	wantText(t, apply(t, root, "CH-1"), KindGate, "quality got worse")
-	root = recorded(t, func(p map[string]interface{}) {
-		for _, m := range p["metrics"].([]interface{}) {
-			if m := m.(map[string]interface{}); m["id"] == "tasks.reopened" {
-				m["expected"] = 5 // a lower bound
-			}
+		if d := last(t, root); d.Outcome != domain.OutcomePostponed || !strings.Contains(d.Reason, "has already started") || len(d.Tasks) != 0 || levels(t, root) != "DEEP DEEP DEEP DEEP" {
+			t.Fatalf("%+v", d)
 		}
+
+		root = proposed(t, lower)
+		autopilot(t, root, nil)
+		seats = convene(t, root)
+		if _, err := Revoke(root, "A1", "owner", "enough", rev(t, root)); err != nil {
+			t.Fatal(err)
+		}
+		wantText(t, ballot(t, root, "CH-1", seats, "keep"), KindGate, "is stopped")
 	})
-	wantText(t, apply(t, root, "CH-1"), KindGate, "not measured completely")
-
-	root = proposed(t, lower)
-	if err := start(t, root, domain.Run{Mode: domain.ModeAutopilot, Development: grant(t, root, dev("M1"))}); err != nil {
-		t.Fatal(err)
-	}
-	wantText(t, apply(t, root, "CH-1"), KindGate, "no adaptive run")
-
 }
 
-// AXI-036-AC04 (D014): every proposal needs the decision of a person who did not
-// make it; then new plans start.
-func TestEveryProposalIsDecidedByAPerson(t *testing.T) {
-	root := proposed(t, lower, `{"guide": "shorter briefs"}`, strings.Replace(strings.Replace(lower, `"DEEP"`, `"X"`, 1), "review_recalibration", "other", 1))
-	say := func(change, outcome, by string) error {
-		_, err := Decide(root, "M0", change, outcome, by, "because", rev(t, root))
-		return err
-	}
-	wantText(t, say("CH-1", domain.OutcomeApplied, "Coordinator"), KindGate, "a person decides")
-	wantKind(t, say("CH-1", domain.OutcomeApplied, " "), KindInput, "nobody")
-	grant(t, root, domain.Authorization{Kind: domain.AuthDevelopment, Agent: "helper", Milestones: []string{"M1"}, Modes: domain.RunModes})
-	wantText(t, say("CH-1", domain.OutcomeRefused, "helper"), KindGate, "a person decides")
-	for i, x := range [][2]string{{"CH-1", domain.OutcomePostponed}, {"CH-2", domain.OutcomeApplied}, {"CH-3", domain.OutcomeRefused}} {
-		_, err := Claim(root, "AXI-002", "coordinator", "", "", rev(t, root))
-		wantText(t, err, KindGate, "has no decision yet")
-		if err := say(x[0], x[1], "owner"); err != nil {
-			t.Fatal(i, err)
+// AXI-036-AC04, D015: without an autopilot run a person chooses, and once a
+// person takes part the choices left are theirs.
+func TestAPersonChooses(t *testing.T) {
+	root := proposedWith(t, alternatives, lower, `{"guide": "x"}`, lower, lower)
+	for by, text := range map[string]string{"Coordinator": "is in process.agents", "owner": ""} {
+		if text != "" {
+			wantText(t, pick(t, root, "CH-1", option1("keep"), by), KindGate, text)
 		}
 	}
-	wantText(t, say("CH-3", domain.OutcomeApplied, "owner"), KindState, "already refused")
-	if levels(t, root) != "DEEP DEEP DEEP DEEP" {
-		t.Fatal(levels(t, root))
+	for _, c := range []Choice{{}, {Option: "keep", New: "x"}, {Option: "keep", Postpone: true}, {New: " "}, {Option: "nothing"}, {New: strings.Replace(lower, "STANDARD", "FAST", 1)}, {New: strings.Replace(lower, "AXI-003", "AXI-999", 1)}} {
+		wantKind(t, pick(t, root, "CH-1", c, "owner"), KindInput, "choice")
 	}
-	if err := say("CH-1", domain.OutcomeApplied, "owner"); err != nil { // postponed: decided again
+	wantKind(t, pick(t, root, "CH-1", option1("keep"), " "), KindInput, "nobody")
+	wantText(t, pick(t, root, "CH-1", Choice{New: strings.Replace(lower, "AXI-003", "AXI-004", 1)}, "owner"), KindGate, "is a gate")
+
+	autopilot(t, root, nil)
+	seats := convene(t, root)
+	if err := ballot(t, root, "CH-1", seats, "keep"); err != nil {
 		t.Fatal(err)
 	}
-	if levels(t, root) != "DEEP STANDARD STANDARD DEEP" || mustLoad(t, root).Process.PolicyVersion != 3 {
-		t.Fatal(levels(t, root))
+	// the plan file is not needed any more
+	writeFile(t, root, process.PlanPath("M0", false), "{}")
+	if err := pick(t, root, "CH-1", Choice{New: strings.Replace(lower, `"AXI-002", `, "", 1)}, "owner"); err != nil {
+		t.Fatal(err)
 	}
-	_, err := RollbackChange(root, "C2", "owner", "x", rev(t, root))
-	wantKind(t, err, KindState, "a change made by a person")
+	if d := last(t, root); d.Option != "new" || d.Run != "" || levels(t, root) != "DEEP DEEP STANDARD DEEP" {
+		t.Fatalf("%+v", d)
+	}
+	wantText(t, ballot(t, root, "CH-2", seats, "keep"), KindGate, "owner takes part")
+	if due := domain.DecisionsDue(mustLoad(t, root)); len(due) != 3 || len(due[0].Waiting) != 0 {
+		t.Fatalf("%+v", due)
+	}
+	for change, c := range map[string]Choice{"CH-2": {New: "pair on the design"}, "CH-3": {Option: "keep"}, "CH-4": {Postpone: true}} {
+		if err := pick(t, root, change, c, "owner"); err != nil {
+			t.Fatal(change, err)
+		}
+	}
+	for _, d := range mustLoad(t, root).Process.Decisions {
+		if want := map[string]string{"CH-1": "applied", "CH-2": "applied", "CH-3": "refused", "CH-4": "postponed"}[d.Change]; d.Outcome != want || d.Change == "CH-2" && string(d.After) != `"pair on the design"` {
+			t.Errorf("%+v", d)
+		}
+	}
+	wantText(t, pick(t, root, "CH-3", option1("proposed"), "owner"), KindState, "already refused")
 	claimNext(t, root, "AXI-002")
 }
 
-// A rollback that lowers reviews is for a person, and it does not undo a later change.
+// Review M7-RUN, rounds 1 and 2: the retrospective of the same milestone, made
+// again, does not go around the person who took part in it.
+func TestAPersonStillTakesPartAfterReopening(t *testing.T) {
+	for _, how := range []string{"refused", "rolled back"} {
+		root := proposed(t, lower)
+		autopilot(t, root, nil)
+		if how == "refused" {
+			if err := pick(t, root, "CH-1", option1("keep"), "owner"); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			if err := ballot(t, root, "CH-1", convene(t, root), "proposed", "proposed", "proposed"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := RollbackChange(root, "C1", "owner", "keep DEEP", rev(t, root)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		_, err := RecordRetrospective(root, "M0", "helper", false, rev(t, root))
+		wantText(t, err, KindState, "already recorded")
+		edit(t, root, func(tr *domain.Tracker) { // redone, and the owner recorded it
+			tr.ExecutionPolicy.Retrospective.Recorded[0].SHA256 = strings.Repeat("0", 64)
+			tr.Process.Agents = append(tr.Process.Agents, "owner")
+		})
+		_, err = ConveneTeam(root, "M0", "coordinator", rev(t, root))
+		wantText(t, err, KindGate, "owner takes part")
+	}
+}
+
+// Who records proposals is an agent, a person says so (review M7-RUN G1).
+func TestAPersonRecords(t *testing.T) {
+	for _, person := range []bool{false, true} {
+		root := proposed(t, lower)
+		edit(t, root, func(tr *domain.Tracker) {
+			tr.ExecutionPolicy.Retrospective.Recorded, tr.ExecutionPolicy.Retrospective.Due, tr.Process = nil, []string{"M0"}, nil
+		})
+		if _, err := RecordRetrospective(root, "M0", "owner", person, rev(t, root)); err != nil {
+			t.Fatal(err)
+		}
+		err := pick(t, root, "CH-1", option1("keep"), "owner")
+		if person && err != nil {
+			t.Fatal(err)
+		}
+		if !person {
+			wantText(t, err, KindGate, "is in process.agents")
+		}
+	}
+}
+
+// A rollback that lowers reviews is for a person, it does not undo a later
+// change and keeps what has started.
 func TestRollbackLimits(t *testing.T) {
 	raise := strings.NewReplacer(`"from": "DEEP", "to": "STANDARD"`, `"from": "STANDARD", "to": "DEEP"`).Replace(lower)
-	root := proposed(t, lower, raise)
-	for _, c := range []string{"CH-1", "CH-2"} {
-		if _, err := Decide(root, "M0", c, domain.OutcomeApplied, "owner", "x", rev(t, root)); err != nil {
+	root := proposed(t, lower, raise, `"a note"`)
+	for _, c := range []string{"CH-1", "CH-2", "CH-3"} {
+		if err := pick(t, root, c, option1("proposed"), "owner"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	grant(t, root, dev("M1"))
-	_, err := RollbackChange(root, "C1", "owner", "x", rev(t, root))
-	wantText(t, err, KindState, "nothing to restore")
-	_, err = RollbackChange(root, "C2", "coordinator", "x", rev(t, root))
-	wantText(t, err, KindGate, "lowers reviews")
-	if _, err := RollbackChange(root, "C2", "owner", "x", rev(t, root)); err != nil {
-		t.Fatal(err)
-	}
-	if levels(t, root) != "DEEP STANDARD STANDARD DEEP" {
-		t.Fatal(levels(t, root))
-	}
-}
-
-// FAST, or anything malformed, does not even reach a decision.
-func TestRecalibrationIsStrict(t *testing.T) {
-	for _, bad := range []string{strings.Replace(lower, `"STANDARD"`, `"FAST"`, 1), strings.Replace(lower, `"STANDARD"`, `"DEEP"`, 1), strings.Replace(lower, `["AXI-002", "AXI-003"]`, `[]`, 1),
-		strings.Replace(lower, `"tasks"`, `"Tasks": ["AXI-004"], "tasks"`, 1), strings.Replace(lower, `"risk": "low"`, `"risk": "low", "checks": "none"`, 1), strings.Replace(lower, `"docs"`, `""`, 1)} {
-		if r, err := (process.Change{Proposed: json.RawMessage(bad)}).Recalibration(); err == nil {
-			t.Errorf("%s: %+v", bad, r)
-		}
-	}
-	if r, err := (process.Change{Proposed: json.RawMessage(lower)}).Recalibration(); err != nil || r == nil || len(r.Tasks) != 2 {
-		t.Error(r, err)
-	}
-	if r, err := (process.Change{Proposed: json.RawMessage(`["x"]`)}).Recalibration(); err != nil || r != nil {
-		t.Error(r, err)
-	}
-}
-
-func TestDecisionsAreValidated(t *testing.T) {
-	root := proposed(t, lower)
-	adaptive(t, root, proc("M1"))
-	if err := apply(t, root, "CH-1"); err != nil {
-		t.Fatal(err)
-	}
-	for i, change := range []func(d *domain.Decision){
-		func(d *domain.Decision) { d.ID = "C7" }, func(d *domain.Decision) { d.Outcome = "maybe" }, func(d *domain.Decision) { d.By = " " }, func(d *domain.Decision) { d.Reason = "" },
-		func(d *domain.Decision) { d.PolicyVersion = 9 }, func(d *domain.Decision) { d.Authorization = "" }, func(d *domain.Decision) { d.Outcome = domain.OutcomeRefused },
-		func(d *domain.Decision) { d.Tasks, d.Rollback = nil, &domain.Rollback{} },
-	} {
-		tr := mustLoad(t, root)
-		change(tr.Process.Decisions[0])
-		if errs := domain.Validate(tr, root); len(errs) == 0 || errs[0].Code != "run.invalid" {
-			t.Errorf("%d: %v", i, errs)
-		}
-	}
-	for _, class := range [][2]string{{"docs", ""}, {"", "low"}, {"a/b", "low"}, {"docs", "none"}} {
-		tr := mustLoad(t, root)
-		tr.Tasks[3].Category, tr.Tasks[3].Risk = class[0], class[1]
-		if errs := domain.Validate(tr, root); len(errs) == 0 || errs[0].Code != "schema.class" {
-			t.Errorf("%v: %v", class, errs)
-		}
-	}
-}
-
-func decideAs(t *testing.T, root, change, outcome, by string) error {
-	t.Helper()
-	_, err := Decide(root, "M0", change, outcome, by, "because", rev(t, root))
-	return err
-}
-
-// Review M7-RUN F1, F4: what a person decided is not undone by the agent.
-func TestDecisionOfAPersonLasts(t *testing.T) {
-	for _, outcome := range []string{domain.OutcomeRefused, domain.OutcomePostponed, "rolled back"} {
-		t.Run(outcome, func(t *testing.T) {
-			root := proposed(t, lower)
-			adaptive(t, root, proc("M1"))
-			if outcome == "rolled back" {
-				if err := apply(t, root, "CH-1"); err != nil {
-					t.Fatal(err)
-				}
-				if _, err := RollbackChange(root, "C1", "owner", "keep DEEP", rev(t, root)); err != nil {
-					t.Fatal(err)
-				}
-			} else if err := decideAs(t, root, "CH-1", outcome, "owner"); err != nil {
-				t.Fatal(err)
-			}
-			if apply(t, root, "CH-1") == nil {
-				t.Fatal("applied against a person")
-			}
-			// the plan cannot be recorded in its place
-			rewrite(t, root, func(p map[string]interface{}) { p["changes"] = []interface{}{} })
-			_, err := RecordRetrospective(root, "M0", "helper", rev(t, root))
-			wantText(t, err, KindState, "already recorded")
-			// nor proposed again under another name in a later retrospective
-			rewrite(t, root, func(p map[string]interface{}) {
-				p["changes"] = []interface{}{map[string]interface{}{"id": "CH-9", "current": "DEEP", "proposed": json.RawMessage(lower)}}
-			})
-			raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(process.PlanPath("M0", false))))
-			edit(t, root, func(tr *domain.Tracker) {
-				r := &tr.ExecutionPolicy.Retrospective.Recorded[0]
-				r.SHA256, r.Changes = fmt.Sprintf("%x", sha256.Sum256(raw)), []string{"CH-9"}
-			})
-			wantText(t, apply(t, root, "CH-9"), KindGate, "owner already decided otherwise")
-			if err := decideAs(t, root, "CH-9", domain.OutcomeApplied, "owner"); err != nil { // a person may
-				t.Fatal(err)
-			}
-		})
-	}
-}
-
-// Review M7-RUN F3, F5: agents do not decide for each other either.
-func TestAgentsAreNotPersons(t *testing.T) {
-	raise := strings.NewReplacer(`"from": "DEEP", "to": "STANDARD"`, `"from": "STANDARD", "to": "DEEP"`).Replace(lower)
-	root := proposed(t, lower, raise)
-	for _, c := range []string{"CH-1", "CH-2"} {
-		if err := decideAs(t, root, c, domain.OutcomeApplied, "owner"); err != nil {
-			t.Fatal(err)
-		}
-	}
-	try := func() error { // no authorization names the coordinator: it recorded the proposal
-		_, err := RollbackChange(root, "C2", "coordinator", "faster", rev(t, root))
+	back := func(id, by, why string) error {
+		_, err := RollbackChange(root, id, by, why, rev(t, root))
 		return err
 	}
-	wantText(t, try(), KindGate, "lowers reviews")
-	if _, err := Reopen(root, "AXI-001", "x", rev(t, root)); err != nil {
+	wantKind(t, back("C1", "owner", " "), KindInput, "no reason")
+	wantKind(t, back("C9", "owner", "x"), KindInput, "unknown")
+	wantText(t, back("C1", "owner", "x"), KindState, "nothing to restore")
+	wantText(t, back("C3", "owner", "x"), KindState, "changed no task")
+	wantText(t, back("C2", "coordinator", "x"), KindGate, "lowers reviews") // it recorded the proposal
+	claimNext(t, root, "AXI-002")
+	if err := back("C2", "owner", "x"); err != nil {
 		t.Fatal(err)
 	}
-	wantText(t, try(), KindGate, "lowers reviews")
-
-	helper := dev("M1")
-	helper.Agent = "helper"
-	grant(t, root, helper)
-	for _, by := range []string{"helper", "coordinator"} {
-		a := proc("M1")
-		a.Agent = "third"
-		p, err := ProposeAuthorization(mustLoad(t, root), a)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, err = Authorize(root, a, by, p.Fingerprint, rev(t, root))
-		wantText(t, err, KindGate, "is in process.agents")
+	tr := mustLoad(t, root)
+	r := tr.Process.Decisions[1].Rollback
+	if levels(t, root) != "DEEP DEEP STANDARD DEEP" || strings.Join(r.Restored, " ") != "AXI-003" || strings.Join(r.Kept, " ") != "AXI-002" || !r.Person || r.PolicyVersion != 5 {
+		t.Fatalf("%s %+v", levels(t, root), r)
 	}
+	if strings.Contains(*tr.Tasks[2].ModeRationale, "C2") || !strings.Contains(*tr.Tasks[1].ModeRationale, "[C2: STANDARD to DEEP]") {
+		t.Fatal(*tr.Tasks[2].ModeRationale)
+	}
+	wantText(t, back("C2", "owner", "x"), KindState, "already rolled back")
 }
 
-// Review M7-RUN F2: a gate reopened too early keeps holding what is new.
+// Review M7-RUN F2: a gate reopened too early keeps holding what is new, and
+// says so (G7).
 func TestReopenedGateStillHoldsNewPlans(t *testing.T) {
-	free := func(t *testing.T, root string) { // M1 does not depend on the gate of M0
-		edit(t, root, func(tr *domain.Tracker) { tr.Tasks[1].Dependencies = []string{} })
-	}
 	for _, concluded := range []bool{false, true} {
 		root := proposed(t, lower)
-		free(t, root)
+		edit(t, root, func(tr *domain.Tracker) { tr.Tasks[1].Dependencies = []string{} }) // M1 does not depend on the gate of M0
 		if concluded {
-			if err := decideAs(t, root, "CH-1", domain.OutcomeRefused, "owner"); err != nil {
+			if err := pick(t, root, "CH-1", option1("keep"), "owner"); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -434,6 +483,9 @@ func TestReopenedGateStillHoldsNewPlans(t *testing.T) {
 		if concluded {
 			claimNext(t, root, "AXI-002")
 			continue
+		}
+		if st := domain.Status(mustLoad(t, root)); strings.Join(st.Reopened, "") != "M0" {
+			t.Fatalf("%+v", st)
 		}
 		_, err := Claim(root, "AXI-002", "coordinator", "", "", rev(t, root))
 		wantText(t, err, KindGate, "was reopened before its retrospective was concluded")
@@ -449,65 +501,61 @@ func TestReopenedGateStillHoldsNewPlans(t *testing.T) {
 	}
 }
 
-// Review M7-RUN F6, F7: a change required by the core needs a decision too, and
-// no older proposal lowers reviews before it.
-func TestRequiredChangeIsDecided(t *testing.T) {
-	root := proposed(t, lower)
-	adaptive(t, root, proc("M1"))
-	edit(t, root, func(tr *domain.Tracker) {
-		r := tr.ExecutionPolicy.Retrospective
-		r.Recorded = append(r.Recorded, domain.RetroRecord{Milestone: "M1", Plan: "p", SHA256: strings.Repeat("0", 64), By: "coordinator", At: "t", Changes: []string{process.RestoreID}})
-	})
-	wantText(t, apply(t, root, "CH-1"), KindGate, "quality got worse")
-	// the file of that plan is not there: it can be refused, not approved
-	say := func(outcome string) error {
-		_, err := Decide(root, "M1", process.RestoreID, outcome, "owner", "x", rev(t, root))
-		return err
-	}
-	wantKind(t, say(domain.OutcomeApplied), KindInput, "lost plan")
-	if err := say(domain.OutcomeRefused); err != nil {
+func TestDecisionsAreValidated(t *testing.T) {
+	root := proposed(t, lower, lower)
+	autopilot(t, root, nil)
+	seats := convene(t, root)
+	if err := ballot(t, root, "CH-1", seats, "proposed", "proposed", "keep"); err != nil {
 		t.Fatal(err)
 	}
-	if err := apply(t, root, "CH-1"); err != nil {
+	if err := ballot(t, root, "CH-2", seats, "keep"); err != nil {
 		t.Fatal(err)
 	}
-
-	root = recorded(t, func(p map[string]interface{}) {
-		p["required_changes"] = []interface{}{map[string]interface{}{"id": process.RestoreID, "current": "a", "proposed": "b"}}
-	})
-	edit(t, root, func(tr *domain.Tracker) {
-		r := &tr.ExecutionPolicy.Retrospective.Recorded[0]
-		r.Changes = append(r.Changes, process.RestoreID)
-	})
-	if err := decideAs(t, root, process.RestoreID, domain.OutcomeApplied, "owner"); err != nil {
-		t.Fatal(err)
+	refused := func(name, code string, change func(tr *domain.Tracker, d *domain.Decision)) {
+		t.Helper()
+		tr := mustLoad(t, root)
+		change(tr, tr.Process.Decisions[0])
+		if errs := domain.Validate(tr, root); len(errs) == 0 || errs[0].Code != code {
+			t.Errorf("%s: %v", name, errs)
+		}
+	}
+	for name, change := range map[string]func(d *domain.Decision){
+		"id": func(d *domain.Decision) { d.ID = "C7" }, "outcome": func(d *domain.Decision) { d.Outcome = "maybe" }, "by": func(d *domain.Decision) { d.By = " " },
+		"reason": func(d *domain.Decision) { d.Reason = "" }, "policy": func(d *domain.Decision) { d.PolicyVersion = 9 }, "authorization": func(d *domain.Decision) { d.Authorization = "" },
+		"refused": func(d *domain.Decision) { d.Outcome = domain.OutcomeRefused }, "kept": func(d *domain.Decision) { d.Option = "keep" }, "not voted": func(d *domain.Decision) { d.Option = "other" },
+		"votes": func(d *domain.Decision) { d.Votes = nil }, "vote": func(d *domain.Decision) { d.Votes[0].Option = "keep" }, "rule": func(d *domain.Decision) { d.Rule = "" }, "name": func(d *domain.Decision) { d.By = "owner" },
+		"rollback": func(d *domain.Decision) { d.Tasks, d.Rollback = nil, &domain.Rollback{} },
+	} {
+		refused(name, "run.invalid", func(_ *domain.Tracker, d *domain.Decision) { change(d) })
+	}
+	for name, change := range map[string]func(r *domain.Retrospectives){
+		"size": func(r *domain.Retrospectives) { r.MaxAgents = -1 }, "rule": func(r *domain.Retrospectives) { r.Rule = "x" }, "team rule": func(r *domain.Retrospectives) { r.Recorded[0].Team.Rule = "" },
+		"no agent": func(r *domain.Retrospectives) { r.Recorded[0].Team.Seats = nil }, "stranger": func(r *domain.Retrospectives) { r.Recorded[0].Team.Votes[0].Agent = "x" },
+		"twice": func(r *domain.Retrospectives) {
+			r.Recorded[0].Team.Votes = append(r.Recorded[0].Team.Votes, r.Recorded[0].Team.Votes[0])
+		},
+	} {
+		refused(name, "retrospective.invalid", func(tr *domain.Tracker, _ *domain.Decision) { change(tr.ExecutionPolicy.Retrospective) })
+	}
+	for _, class := range [][2]string{{"docs", ""}, {"", "low"}, {"a/b", "low"}, {"docs", "none"}} {
+		refused(strings.Join(class[:], "/"), "schema.class", func(tr *domain.Tracker, _ *domain.Decision) {
+			tr.Tasks[3].Category, tr.Tasks[3].Risk = class[0], class[1]
+		})
 	}
 }
 
-// A person can postpone while the file is altered: the agent does not apply the
-// proposal once it is back. What the agent took back itself may be proposed again.
-func TestWhoSettledAProposal(t *testing.T) {
-	root := proposed(t, lower)
-	adaptive(t, root, proc("M1"))
-	path := process.PlanPath("M0", false)
-	raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
-	writeFile(t, root, path, "{}")
-	if err := decideAs(t, root, "CH-1", domain.OutcomePostponed, "owner"); err != nil {
-		t.Fatal(err)
+// FAST, or anything malformed, does not even reach a decision.
+func TestRecalibrationIsStrict(t *testing.T) {
+	for _, bad := range []string{strings.Replace(lower, `"STANDARD"`, `"FAST"`, 1), strings.Replace(lower, `"STANDARD"`, `"DEEP"`, 1), strings.Replace(lower, `["AXI-002", "AXI-003"]`, `[]`, 1),
+		strings.Replace(lower, `"tasks"`, `"Tasks": ["AXI-004"], "tasks"`, 1), strings.Replace(lower, `"risk": "low"`, `"risk": "low", "checks": "none"`, 1), strings.Replace(lower, `"docs"`, `""`, 1)} {
+		if r, err := process.ParseRecalibration(json.RawMessage(bad)); err == nil {
+			t.Errorf("%s: %+v", bad, r)
+		}
 	}
-	writeFile(t, root, path, string(raw))
-	wantText(t, apply(t, root, "CH-1"), KindGate, "owner already decided otherwise")
-
-	root = proposed(t, lower)
-	adaptive(t, root, proc("M1"))
-	if err := apply(t, root, "CH-1"); err != nil {
-		t.Fatal(err)
+	if r, err := process.ParseRecalibration(json.RawMessage(lower)); err != nil || r == nil || len(r.Tasks) != 2 {
+		t.Error(r, err)
 	}
-	if _, err := RollbackChange(root, "C1", "coordinator", "x", rev(t, root)); err != nil {
-		t.Fatal(err)
-	}
-	edit(t, root, func(tr *domain.Tracker) { tr.Process.Decisions[0].PlanSHA256 = strings.Repeat("0", 64) }) // of an earlier plan
-	if err := apply(t, root, "CH-1"); err != nil {
-		t.Fatal(err)
+	if r, err := process.ParseRecalibration(json.RawMessage(`["x"]`)); err != nil || r != nil {
+		t.Error(r, err)
 	}
 }

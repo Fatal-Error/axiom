@@ -709,8 +709,8 @@ def macro_hold(root):
         decided = {(x["milestone"], x["plan_sha256"], x["change"]) for x in (d.get("process") or {}).get("decisions") or []}
         for r in retro.get("recorded") or []:
             for change in r.get("changes") or []:
-                if (r["milestone"], r["sha256"], change) not in decided:
-                    return f"the retrospective of milestone {r['milestone']} proposes {change}, which has no decision yet"
+                if (r["milestone"], r["sha256"], change["id"]) not in decided:
+                    return f"the retrospective of milestone {r['milestone']} proposes {change['id']}, which has no decision yet"
     except (OSError, ValueError, LookupError, TypeError, AttributeError):
         pass
     return None
