@@ -1,0 +1,17 @@
+# AXI-031 evidence
+
+Code commit: `d0fee1b` (branch axiom/m7-skills). Linux amd64, Go 1.27.4. Commands run on a clean tree.
+
+| Check | Outcome |
+|---|---|
+| gofmt | exit=0 (0s) |
+| vet-linux | exit=0 (0s) |
+| vet-darwin | exit=0 (0s) |
+| vet-windows | exit=0 (0s) |
+| verify.py | exit=0 (30s) |
+| race | exit=0 (32s) |
+
+- AC01: `TestBuiltinFamilies` (six valid skills, exact list of `final` sections of the two bases); `axiom skills validate` and the `compile` plan exit 0 on this repository.
+- AC02: `TestSelect` (Go specialization, Java fallback with reason, every level equal to the plan's, required specialization, missing capability, browser evidence without a browser), `TestSelectProjectSkills` (project skill, ambiguity, unsupported level), `TestSkillsResolveInMicro` (CLI exit codes, Micro without `axiom init`).
+
+race = `go test -race ./...`; vet-* = `go vet ./...` with that GOOS. Limitations: no native Windows or macOS run.
