@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 269,
+  "revision": 271,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2590,65 +2590,20 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes review levels under delegation",
       "review_block": "M7-RUN",
-      "status": "BLOCKED",
-      "attempt": 2,
-      "evidence": [
-        {
-          "acceptance_id": "AXI-036-AC01",
-          "artifact": "docs/evidence/AXI-036/evidence.md",
-          "result": "PASS",
-          "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87"
-        },
-        {
-          "acceptance_id": "AXI-036-AC02",
-          "artifact": "docs/evidence/AXI-036/evidence.md",
-          "result": "PASS",
-          "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87"
-        },
-        {
-          "acceptance_id": "AXI-036-AC03",
-          "artifact": "docs/evidence/AXI-036/evidence.md",
-          "result": "PASS",
-          "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87"
-        },
-        {
-          "acceptance_id": "AXI-036-AC04",
-          "artifact": "docs/evidence/AXI-036/evidence.md",
-          "result": "PASS",
-          "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87"
-        },
-        {
-          "acceptance_id": "AXI-036-AC05",
-          "artifact": "docs/evidence/AXI-036/evidence.md",
-          "result": "PASS",
-          "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87"
-        }
-      ],
+      "status": "IN_PROGRESS",
+      "attempt": 3,
+      "evidence": [],
       "owner": "coordinator",
-      "claim_id": "0b3ff3df-630c-4544-8e0f-eb4955257e33",
+      "claim_id": "3b552255-41ff-45d1-8941-211fc3e2c086",
       "branch": "axiom/m7-run",
       "worktree": null,
-      "base_sha": "39129d24fbc0f17e14a1ad225032cd27213bb1e2",
-      "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87",
+      "base_sha": "f9f06bd8f3c3843619995cbf75c613491a0c2475",
+      "head_sha": null,
       "integrated_sha": null,
-      "claimed_at": "2026-12-30T15:41:40Z",
-      "updated_at": "2026-12-30T15:58:31Z",
-      "review": {
-        "type": "deep",
-        "block": "M7-RUN",
-        "reviewer": "block-reviewer-m7-run-3",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87",
-        "summary": "H1 blocking; docs/evidence/M7-RUN/review-round3.md",
-        "reviewed_at": "2026-12-30T15:58:31Z"
-      },
-      "blocker": {
-        "reason": "H1: a team of a later milestone reverses what a person chose; D015 does not say whether it may",
-        "owner": "product owner",
-        "unblock_condition": "The product owner says how long a person's choice binds the teams",
-        "continue_with": null,
-        "since": "2026-12-30T15:58:31Z"
-      },
+      "claimed_at": "2026-12-30T16:47:43Z",
+      "updated_at": "2026-12-30T16:47:43Z",
+      "review": null,
+      "blocker": null,
       "previous_attempts": [
         {
           "attempt": 1,
@@ -2692,6 +2647,55 @@
           ],
           "reason": "D015: the product owner redefined the decisions of a retrospective and authorized round 3",
           "at": "2026-12-30T15:36:11Z"
+        },
+        {
+          "attempt": 2,
+          "claim_id": "0b3ff3df-630c-4544-8e0f-eb4955257e33",
+          "status": "BLOCKED",
+          "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87",
+          "review": {
+            "type": "deep",
+            "block": "M7-RUN",
+            "reviewer": "block-reviewer-m7-run-3",
+            "result": "CHANGES_REQUESTED",
+            "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87",
+            "summary": "H1 blocking; docs/evidence/M7-RUN/review-round3.md",
+            "reviewed_at": "2026-12-30T15:58:31Z"
+          },
+          "evidence": [
+            {
+              "acceptance_id": "AXI-036-AC01",
+              "artifact": "docs/evidence/AXI-036/evidence.md",
+              "result": "PASS",
+              "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87"
+            },
+            {
+              "acceptance_id": "AXI-036-AC02",
+              "artifact": "docs/evidence/AXI-036/evidence.md",
+              "result": "PASS",
+              "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87"
+            },
+            {
+              "acceptance_id": "AXI-036-AC03",
+              "artifact": "docs/evidence/AXI-036/evidence.md",
+              "result": "PASS",
+              "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87"
+            },
+            {
+              "acceptance_id": "AXI-036-AC04",
+              "artifact": "docs/evidence/AXI-036/evidence.md",
+              "result": "PASS",
+              "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87"
+            },
+            {
+              "acceptance_id": "AXI-036-AC05",
+              "artifact": "docs/evidence/AXI-036/evidence.md",
+              "result": "PASS",
+              "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87"
+            }
+          ],
+          "reason": "D016: the product owner decided on H1 and H2",
+          "at": "2026-12-30T16:47:43Z"
         }
       ]
     },
