@@ -1,0 +1,75 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+
+	"axiom/internal/domain"
+)
+
+// AXI-035 from the command line: propose, approve, start, and find everything
+// again from another process.
+func TestRunFromTheCommandLine(t *testing.T) {
+	r, plain := closableProject(t, "M1")
+	run := func(want int, args ...string) string {
+		t.Helper()
+		now, _ := domain.Load(r.path("tasks.json"))
+		code, out := cli(t, append(append([]string{"run"}, args...), "--root", r.root, "--expect-revision", fmt.Sprint(now.Revision))...)
+		if code != want {
+			t.Fatalf("%v: exit %d, want %d: %s", args, code, want, out)
+		}
+		return string(out)
+	}
+	if out := plain(0, "status"); strings.Contains(out, `"run"`) {
+		t.Fatal("a project without runs shows one: " + out)
+	}
+	before, _ := os.ReadFile(r.path("tasks.json"))
+	ask := []string{"authorize", "--kind", "development", "--agent", "dev", "--milestone", "M1", "--mode", "AUTOPILOT", "--expires", "2101-01-01T01:00:00+01:00"}
+	var got struct {
+		Data struct {
+			Proposal domain.Authorization `json:"proposal"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(run(0, ask...)), &got); err != nil || got.Data.Proposal.ExpiresAt != "2101-01-01T00:00:00Z" {
+		t.Fatal(err, got)
+	}
+	if after, _ := os.ReadFile(r.path("tasks.json")); string(after) != string(before) {
+		t.Fatal("a proposal changed the tracker")
+	}
+	fp := got.Data.Proposal.Fingerprint
+	if code, _ := cli(t, append(append([]string{"run"}, ask...), "--by", "user", "--fingerprint", fp, "--root", r.root)...); code != exitBadInput {
+		t.Fatal("recorded without --expect-revision")
+	}
+	run(exitReviewGate, "start", "--agent", "dev", "--mode", "AUTOPILOT", "--authorization", "A1")
+	run(exitReviewGate, append(ask, "--by", "dev", "--fingerprint", fp)...)
+	run(exitBadInput, append(ask, "--by", "user")...)
+	run(0, append(ask, "--by", "user", "--fingerprint", fp)...)
+	run(0, "start", "--agent", "dev", "--mode", "AUTOPILOT", "--authorization", "A1")
+	run(exitState, "start", "--agent", "dev", "--mode", "AUTOPILOT", "--authorization", "A1")
+	if code, out := cli(t, "run", "status", "--root", r.root); code != 0 || !strings.Contains(string(out), `"action": "start"`) || !strings.Contains(string(out), `"policy_version": 1`) || !strings.Contains(string(out), `"approved_by": "user"`) {
+		t.Fatal(code, string(out))
+	}
+	for _, cmd := range []string{"status", "ready", "handoff"} {
+		if out := plain(0, cmd); !strings.Contains(out, `"mode": "AUTOPILOT"`) {
+			t.Error(cmd, out)
+		}
+	}
+	run(0, "stop", "--by", "user", "--reason", "pause")
+	if out := plain(0, "handoff", "--markdown"); !strings.Contains(out, "## Run\n\n- R1 AUTOPILOT STOPPED agent=dev milestones=M1") {
+		t.Error(out)
+	}
+	run(0, "resume", "--agent", "dev")
+	run(0, "revoke", "A1", "--by", "user", "--reason", "enough")
+	run(exitReviewGate, "resume", "--agent", "dev")
+	run(exitReviewGate, "stop", "--end", "--by", "dev", "--reason", "x")
+	run(0, "stop", "--end", "--by", "user", "--reason", "x")
+	for _, bad := range [][]string{{}, {"x"}, {"stop", "x", "--by", "a", "--reason", "b"}, {"revoke", "--by", "a", "--reason", "b"}, {"revoke", "A9", "--by", "a", "--reason", "b"}, {"start", "x"}, {"authorize", "x"}} {
+		run(exitBadInput, bad...)
+	}
+	if code, _ := cli(t, "--micro", "run", "status", "--root", r.root); code != exitBadInput {
+		t.Error("runs are Macro only")
+	}
+}

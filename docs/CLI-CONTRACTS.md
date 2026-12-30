@@ -401,3 +401,18 @@ Other exit codes: 1 unreadable tracker or write error, 2 invalid arguments, unkn
 | `levels.tasks`, `tokens.total` | tasks per level; declared tokens, with the total per level |
 
 **Restoring the previous policy.** If a time improved and `tasks.reopened`, `checks.missing` or `findings.gate_only` increased, `required_changes` proposes the configuration of the previous milestone (`RESTORE-PREVIOUS-POLICY`). Removing it is an alteration.
+
+### `axiom run authorize|revoke|start|stop|resume|status` (AXI-035)
+
+Delegations and runs of the Macro backlog, in the optional object `process` of `tasks.json`: `{policy_version, authorizations[], runs[]}`. Without it nothing changes. Axiom starts no agent. Axiom 0.2.2 cannot read a tracker with this object, and the Lite tracker refuses to write it.
+
+- `authorize --kind development --agent NAME --milestone M... --mode MODE... [--expires TIME]`, or `--kind process ... --change review_recalibration`: without `--by` and `--fingerprint` it records nothing and prints `proposal` with its `fingerprint` (id, kind, agent, milestones, modes or changes, expiry, requirements baseline). With `--by NAME --fingerprint FP --expect-revision N` it records that proposal. The milestones must be in `authorized_milestones` (exit 5), the approver cannot be the agent (exit 5), another content or a fingerprint already used does not match (exit 2).
+- `revoke ID --by NAME --reason R`: a run that works under this development authorization stops. Without its process authorization an adaptive run goes on and changes nothing.
+- `start --agent NAME --mode SUPERVISED|AUTOPILOT|ADAPTIVE_AUTOPILOT --authorization ID [--process-authorization ID] [--milestone M...]`: the default scope is that of the authorization. Exit 5 without a valid authorization for this agent, mode and scope; `ADAPTIVE_AUTOPILOT` needs a process one too. Exit 3 while another run is active; a stopped run is ended by the new one.
+- `stop --by NAME --reason R [--end]`: a stopped run can be resumed and still holds the claims. `--end` closes it for good and gives back the claims without a run, so its own agent cannot use it (exit 5).
+- `resume --agent NAME`: only the agent of the run, and only if its authorizations still hold (exit 5).
+- `status`: `run` (the open run, or null, with `problem` when nothing can be claimed and `process_problem` when no process change is possible), `authorized_milestones` and the whole `process` with the history. The other actions return the same data.
+
+An authorization stops being valid when it is revoked, when it expires, and when `requirements_sha256` changes. While a run is open, `claim` refuses (exit 5) a milestone outside its scope, any claim when the run is stopped or its authorization is not valid, and the person who approved it as owner; `ready` omits those tasks, and `status`, `ready` and `handoff` show `run`. Work already claimed can be submitted, reviewed and closed. `validate` reports `run.invalid` when an authorization is not the one that was approved, or a run goes beyond it.
+
+The names are declared: Axiom refuses an agent that approves itself, but cannot recognize one that uses the name of somebody else. The record stays in Git.

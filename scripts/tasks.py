@@ -218,7 +218,7 @@ def locked(root, micro=False):
 
 
 def governed(d):
-    """Fields only the Go CLI enforces (skill lock, typed evidence, findings, due retrospectives): this tool must not write around them.
+    """Fields only the Go CLI enforces (skill lock, typed evidence, findings, due retrospectives, runs): this tool must not write around them.
     It runs before validation, also on hand-written drafts: a missing or null key is not an error here."""
     def rows(x, key):
         return [r for r in x.get(key) or [] if isinstance(r, dict)]
@@ -226,6 +226,8 @@ def governed(d):
     found = ["execution_policy.skills"] if "skills" in policy else []
     if (policy.get("retrospective") or {}).get("due"):
         found.append("execution_policy.retrospective.due")
+    if "process" in d:
+        found.append("process")
     for t in rows(d, "tasks"):
         found += [f"{ac.get('id')}.evidence_type" for ac in rows(t, "acceptance_criteria") if "evidence_type" in ac]
         for x in [t, *rows(t, "previous_attempts")]:

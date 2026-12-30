@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	"axiom/internal/doctor"
 	"axiom/internal/domain"
@@ -78,7 +79,7 @@ func run(argv []string) int {
 	}
 	if len(argv) == 0 {
 		fmt.Fprintln(os.Stderr, "usage: axiom [--micro] <command> [flags]")
-		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify doctor handoff skills measure retrospective claim submit review done block unblock release reopen; with --micro also new approve")
+		fmt.Fprintln(os.Stderr, "commands: version validate status ready brief detect init import verify doctor handoff skills measure retrospective run claim submit review done block unblock release reopen; with --micro also new approve")
 		return exitBadInput
 	}
 	cmd, rest := argv[0], argv[1:]
@@ -114,6 +115,8 @@ func run(argv []string) int {
 		return cmdMeasure(rest)
 	case "retrospective":
 		return cmdRetrospective(rest)
+	case "run":
+		return cmdRun(rest)
 	case "doctor":
 		return cmdDoctor(rest)
 	case "handoff":
@@ -244,6 +247,9 @@ func cmdReady(argv []string) int {
 	if due := domain.RetrospectivesDue(t); len(due) > 0 {
 		data["retrospectives_due"] = due // before anything else
 	}
+	if r := domain.SummarizeRun(t, time.Now()); r != nil {
+		data["run"] = r
+	}
 	printJSON(envelope{SchemaVersion: 1, Command: "ready", Revision: t.Revision, Data: data})
 	return exitOK
 }
@@ -302,17 +308,26 @@ func parseFlags(fs *flag.FlagSet, argv []string) ([]string, *int, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	n, err := revisionFlag(fs)
+	if err != nil {
+		return nil, nil, err
+	}
+	return positional, n, nil
+}
+
+// revisionFlag reads the parsed --expect-revision.
+func revisionFlag(fs *flag.FlagSet) (*int, error) {
 	raw := fs.Lookup("expect-revision")
 	if raw.Value.String() == "" {
 		// every write is compare-and-set (D010): concurrent or resumed agents must not lose updates
 		fmt.Fprintln(os.Stderr, "ERROR: writes require --expect-revision (current revision: `axiom status`)")
-		return nil, nil, errors.New("missing --expect-revision")
+		return nil, errors.New("missing --expect-revision")
 	}
 	n, err := strconv.Atoi(raw.Value.String())
 	if err != nil {
-		return nil, nil, fmt.Errorf("invalid --expect-revision %q", raw.Value.String())
+		return nil, fmt.Errorf("invalid --expect-revision %q", raw.Value.String())
 	}
-	return positional, &n, nil
+	return &n, nil
 }
 
 // mapTransitionError maps lifecycle errors to stable exit codes:

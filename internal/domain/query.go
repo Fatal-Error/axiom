@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var priorityRank = map[string]int{"P0": 0, "P1": 1, "P2": 2}
@@ -72,8 +73,9 @@ func Ready(t *Tracker) []ReadyItem {
 	out := []ReadyItem{}
 	byID := t.TaskByID()
 	held := HeldByRetrospective(t)
+	now := time.Now()
 	for _, task := range t.Tasks {
-		if task.Status != "TODO" || !authorized[task.Milestone] || held[task.Milestone] != "" {
+		if task.Status != "TODO" || !authorized[task.Milestone] || held[task.Milestone] != "" || HeldByRun(t, task.Milestone, now) != "" {
 			continue
 		}
 		waiting := []*Task{}
@@ -153,6 +155,7 @@ type StatusData struct {
 	Ready      []ReadyItem         `json:"ready"`
 	Micro      *MicroSummary       `json:"micro,omitempty"`
 	RetroDue   []string            `json:"retrospectives_due,omitempty"` // closed milestones to run the milestone-retrospective skill on, now
+	Run        *RunSummary         `json:"run,omitempty"`                // the open run
 }
 
 // MicroSummary: state of the Micro work (in Micro status, or as a hint in Macro status).
@@ -217,7 +220,7 @@ func Status(t *Tracker) StatusData {
 	if len(ready) > 5 {
 		ready = ready[:5]
 	}
-	return StatusData{Revision: t.Revision, Counts: counts, Milestones: milestones, Active: active, Ready: ready, RetroDue: RetrospectivesDue(t)}
+	return StatusData{Revision: t.Revision, Counts: counts, Milestones: milestones, Active: active, Ready: ready, RetroDue: RetrospectivesDue(t), Run: SummarizeRun(t, time.Now())}
 }
 
 // RetrospectivesDue lists the closed milestones whose retrospective is not recorded.

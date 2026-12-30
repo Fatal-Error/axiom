@@ -243,6 +243,7 @@ func validate(t *Tracker, root string, micro bool) Errors {
 
 	validateGovernance(t, micro, err)
 	validateRetrospectives(t, err)
+	validateProcess(t, micro, err)
 
 	// Gate tasks: DEEP and alone in their review block (sorted for determinism).
 	gateMilestones := []string{}

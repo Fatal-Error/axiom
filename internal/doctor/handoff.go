@@ -124,6 +124,15 @@ func (h *Handoff) Markdown() string {
 		due = append(due, m+": run the milestone-retrospective skill, then `axiom retrospective record` (no new plan starts before it)")
 	}
 	section("Retrospective due", due)
+	if r := h.Status.Run; r != nil {
+		line := fmt.Sprintf("%s %s %s agent=%s milestones=%s (`axiom run status`)", r.ID, r.Mode, r.State, r.Agent, strings.Join(r.Milestones, ","))
+		for _, p := range []string{r.Problem, r.Process} {
+			if p != "" {
+				line += " — " + p
+			}
+		}
+		section("Run", []string{line})
+	}
 	section("In progress", items)
 	items = []string{}
 	for _, x := range h.Blocked {

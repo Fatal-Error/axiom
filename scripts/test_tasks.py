@@ -260,7 +260,8 @@ class TasksTool(unittest.TestCase):
         def findings(d): d["tasks"][0]["review"] = {"findings": []}
         def past(d): d["tasks"][0]["previous_attempts"] = [{"evidence": [], "review": {"findings": []}}]
         def due(d): d["execution_policy"]["retrospective"] = {"due": ["M1"]}
-        for change in (policy, criterion, recorded, typed, findings, past, due):
+        def runs(d): d["process"] = {"policy_version": 1}
+        for change in (policy, criterion, recorded, typed, findings, past, due, runs):
             data = json.loads(original)
             change(data)
             path.write_text(json.dumps(data), encoding="utf-8")

@@ -130,6 +130,7 @@ type Tracker struct {
 	ExecutionPolicy       ExecutionPolicy `json:"execution_policy"`
 	Milestones            []Milestone     `json:"milestones"`
 	Tasks                 []*Task         `json:"tasks"`
+	Process               *Process        `json:"process,omitempty"` // delegations and runs (AXI-035)
 }
 
 func (t *Tracker) TaskByID() map[string]*Task {
