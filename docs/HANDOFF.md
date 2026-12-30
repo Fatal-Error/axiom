@@ -283,6 +283,14 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - AXI-029..AXI-038 DONE on local `main`, not pushed. 0.3.0 is not published. Retrospective of M7 concluded: rules in `docs/DEVELOPMENT-PROTOCOL.md`, Rules adopted from retrospectives (D021).
 - `authorized_people` lists "owner" (D020). An agent never decides under that name without the owner's explicit answer.
 - `.build/axiom` must be built from `main` at or after the closure: older binaries cannot read the tracker.
-- Follow-ups of the gate, none blocking: `docs/evidence/M7-GATE/review-round4.md`. J1 (P2) first: Axiom 0.2.2 still approves a Micro plan for anybody, and the guide does not say so. The P3 of the other blocks are listed above.
+- Follow-ups of the gate, J1-J5: closed by the Micro work of 2026-12-31 (below). The P3 of the other blocks are listed above.
 - Proposed, not authorized: verified identity (`docs/evidence/M7-GATE/verified-identity.md`).
 - Nothing is ready. Not authorized: push, release, M4, M5, Gatling cutover, the follow-ups. NOT_RUN: native Windows and macOS for 0.3.0.
+
+## 2026-12-31 Micro work on J1-J5 of the M7 gate
+
+- Branch `fix/m7-gate-followups`, plan approved by the owner; MT-001 and MT-002 reviewed and approved, MT-003 is the gate. Everything in `docs/evidence/M7-FOLLOWUPS/`.
+- Next to a list of people a Micro plan needs the record of who approved it: `approval-table.md` has the states and the limits, `commands.md` the commands and their tests.
+- Do not use Axiom 0.2.2, or a binary built before this work, on a Micro plan approved with this version.
+- Open, all P3 and not authorized: M1-M5 (`review-mt001.md`), L1-L4, K3, K4 (`review-mt002.md`). M1 and L2 have one cause: a work's branch that does not resolve.
+- D021, rule 1: commit the table before the code, so that Git shows the order.
