@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 278,
+  "revision": 281,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2821,35 +2821,63 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Documentation and adoption of reviewed code",
       "review_block": "M7-DOCS",
-      "status": "REVIEW",
-      "attempt": 1,
-      "evidence": [
-        {
-          "acceptance_id": "AXI-037-AC01",
-          "artifact": "docs/evidence/AXI-037/evidence.md",
-          "result": "PASS",
-          "head_sha": "20d4877fd07b9be2fefa85dff7a021efbee44d9f",
-          "type": "integration-test"
-        },
-        {
-          "acceptance_id": "AXI-037-AC02",
-          "artifact": "docs/evidence/AXI-037/evidence.md",
-          "result": "PASS",
-          "head_sha": "20d4877fd07b9be2fefa85dff7a021efbee44d9f",
-          "type": "inspection"
-        }
-      ],
+      "status": "IN_PROGRESS",
+      "attempt": 2,
+      "evidence": [],
       "owner": "coordinator",
-      "claim_id": "c17c2217-4590-40b9-9039-7f7045b20248",
+      "claim_id": "6046f36b-670a-4a02-9b0a-a22d8c0d61a6",
       "branch": "axiom/m7-docs",
       "worktree": null,
-      "base_sha": "3fe4cf6c61eba479878890b1f8285af61c515267",
-      "head_sha": "20d4877fd07b9be2fefa85dff7a021efbee44d9f",
+      "base_sha": "3dd1e0d16be7d32f0f2220f31caa88cfe8ec32fb",
+      "head_sha": null,
       "integrated_sha": null,
-      "claimed_at": "2026-12-30T16:59:41Z",
-      "updated_at": "2026-12-30T17:06:34Z",
+      "claimed_at": "2026-12-30T17:06:48Z",
+      "updated_at": "2026-12-30T17:06:48Z",
       "review": null,
       "blocker": null,
+      "previous_attempts": [
+        {
+          "attempt": 1,
+          "claim_id": "c17c2217-4590-40b9-9039-7f7045b20248",
+          "status": "BLOCKED",
+          "head_sha": "20d4877fd07b9be2fefa85dff7a021efbee44d9f",
+          "review": null,
+          "evidence": [
+            {
+              "acceptance_id": "AXI-037-AC01",
+              "artifact": "docs/evidence/AXI-037/evidence.md",
+              "result": "PASS",
+              "head_sha": "20d4877fd07b9be2fefa85dff7a021efbee44d9f",
+              "type": "integration-test"
+            },
+            {
+              "acceptance_id": "AXI-037-AC02",
+              "artifact": "docs/evidence/AXI-037/evidence.md",
+              "result": "PASS",
+              "head_sha": "20d4877fd07b9be2fefa85dff7a021efbee44d9f",
+              "type": "inspection"
+            }
+          ],
+          "reason": "evidence corrected before the review",
+          "at": "2026-12-30T17:06:48Z",
+          "skills": [
+            {
+              "role": "implement",
+              "id": "implement-go",
+              "version": "1.0.0",
+              "sha256": "3de2e557f3e093c20291b9d85871c98d60e0de15bd3693b739120d888d85288f",
+              "reason": "specialization for stack go (skill lock)"
+            },
+            {
+              "role": "review",
+              "id": "review-go",
+              "version": "1.0.0",
+              "sha256": "3ad68478d126e30f18027c8b9d0ff34a9775cc3b49a8903fcd3c13dc0a1b2898",
+              "reason": "specialization for stack go (skill lock)"
+            }
+          ]
+        }
+      ],
       "skills": [
         {
           "role": "implement",
