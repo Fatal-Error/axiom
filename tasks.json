@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 215,
+  "revision": 216,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -2123,26 +2123,26 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes state invariants and approvals",
       "review_block": "M7-CONTRACTS",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
       "evidence": [
         {
           "acceptance_id": "AXI-032-AC01",
           "artifact": "docs/evidence/AXI-032/evidence.md",
           "result": "PASS",
-          "head_sha": "b9959ae6683fea276355344684f3882166cd88ad"
+          "head_sha": "a767464191e4a26e6fb589f11168215432819da8"
         },
         {
           "acceptance_id": "AXI-032-AC02",
           "artifact": "docs/evidence/AXI-032/evidence.md",
           "result": "PASS",
-          "head_sha": "b9959ae6683fea276355344684f3882166cd88ad"
+          "head_sha": "a767464191e4a26e6fb589f11168215432819da8"
         },
         {
           "acceptance_id": "AXI-032-AC03",
           "artifact": "docs/evidence/AXI-032/evidence.md",
           "result": "PASS",
-          "head_sha": "b9959ae6683fea276355344684f3882166cd88ad"
+          "head_sha": "a767464191e4a26e6fb589f11168215432819da8"
         }
       ],
       "owner": "coordinator",
@@ -2150,19 +2150,11 @@
       "branch": "axiom/m7-contracts",
       "worktree": null,
       "base_sha": "5ca2e260e984f0ef6f99fd65f4c87966650b4d4d",
-      "head_sha": "b9959ae6683fea276355344684f3882166cd88ad",
+      "head_sha": "a767464191e4a26e6fb589f11168215432819da8",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:14:59Z",
-      "updated_at": "2026-12-30T09:41:51Z",
-      "review": {
-        "type": "deep",
-        "block": "M7-CONTRACTS",
-        "reviewer": "block-reviewer-m7-contracts-2",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "b9959ae6683fea276355344684f3882166cd88ad",
-        "summary": "N1: Lite crashes on plans that omit evidence; docs/evidence/M7-CONTRACTS/review-round2.md",
-        "reviewed_at": "2026-12-30T09:41:51Z"
-      },
+      "updated_at": "2026-12-30T09:42:43Z",
+      "review": null,
       "blocker": null
     },
     {
