@@ -1,0 +1,6 @@
+[
+ {"id": "K1", "severity": "P2", "blocking": true, "category": "security", "phase": "design", "summary": "git() decodes names of branches and paths as UTF-8 too: with an 8-bit locale on POSIX and a non-ASCII branch the committed backlog is not found and a governed project is approved; legitimate branches and paths with accents stop working"},
+ {"id": "K2", "severity": "P3", "blocking": false, "category": "testing", "phase": "verification", "summary": "Three mutations survive: strict decoding, no space allowed before the colon, a key that only ends with process"},
+ {"id": "K3", "severity": "P3", "blocking": false, "category": "correctness", "phase": "design", "summary": "The text match misses a UTF-16 backlog, a text cut before the colon, and keys written with escapes or another case (the last two already before)"},
+ {"id": "K4", "severity": "P3", "blocking": false, "category": "compatibility", "phase": "implementation", "summary": "scripts/dist.py, scripts/verify.py and axiom.py still decode the output of programs with the code page (already before)"}
+]
