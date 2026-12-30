@@ -45,6 +45,9 @@ func Choose(root, milestone, change string, c Choice, by, reason string, expectR
 			return err
 		}
 		d := &domain.Decision{By: by, Reason: reason}
+		if rec.Team != nil {
+			d.Votes = rec.Team.TakeVotes(change) // cast before the person stepped in
+		}
 		if c.Postpone {
 			d.Outcome = domain.OutcomePostponed
 			return conclude(t, rec, p, d)
@@ -55,7 +58,7 @@ func Choose(root, milestone, change string, c Choice, by, reason string, expectR
 			if o, err = option(p, c.Option); err != nil {
 				return err
 			}
-		} else if json.Unmarshal(o.Proposed, &object) != nil {
+		} else if json.Unmarshal(o.Proposed, &object) != nil || object == nil {
 			o.Proposed, _ = json.Marshal(c.New) // a text
 		}
 		if err := take(t, p, d, o); err != nil {
@@ -86,7 +89,7 @@ func ConveneTeam(root, milestone, agent string, expectRevision *int, in ...store
 			return failf(KindState, "the retrospective of %s proposes nothing", milestone)
 		}
 		n, rule := t.ExecutionPolicy.Retrospective.TeamSettings()
-		team := &domain.Team{Rule: rule}
+		team := &domain.Team{Run: t.CurrentRun().ID, Rule: rule}
 		for i := 1; i <= n; i++ {
 			team.Seats = append(team.Seats, fmt.Sprintf("%s-%s-%d", milestone, rec.SHA256[:8], i))
 		}
@@ -119,16 +122,10 @@ func CastVote(root, milestone, change, agent, choice, reason string, expectRevis
 		if _, ok := domain.Within([]string{agent}, rec.Team.Seats); !ok {
 			return failf(KindGate, "%q is not an agent of the team (%s)", agent, strings.Join(rec.Team.Seats, ", "))
 		}
-		votes, rest := []domain.Vote{}, []domain.Vote{}
 		for _, v := range rec.Team.Votes {
-			if v.Change != change {
-				rest = append(rest, v)
-				continue
-			}
-			if v.Agent == agent {
+			if v.Change == change && v.Agent == agent {
 				return failf(KindState, "%s already voted on %s", agent, change)
 			}
-			votes = append(votes, v)
 		}
 		o, err := option(p, choice)
 		if err != nil {
@@ -137,17 +134,20 @@ func CastVote(root, milestone, change, agent, choice, reason string, expectRevis
 		if _, err := teamMay(t, rec, p, o); err != nil {
 			return err
 		}
-		votes = append(votes, domain.Vote{Agent: agent, Change: change, Option: o.ID, Reason: reason, At: now()})
+		votes := append(rec.Team.TakeVotes(change), domain.Vote{Agent: agent, Change: change, Option: o.ID, Reason: reason, At: now()})
 		if len(votes) < len(rec.Team.Seats) {
-			rec.Team.Votes = append(rest, votes...)
+			rec.Team.Votes = append(rec.Team.Votes, votes...)
 			return nil
 		}
-		rec.Team.Votes = rest
 		r := t.CurrentRun()
 		d := &domain.Decision{By: domain.TeamName, Run: r.ID, Authorization: r.Development, Rule: rec.Team.Rule, Votes: votes, Outcome: domain.OutcomePostponed}
 		won := domain.Winner(d.Rule, votes)
 		if won == "" {
 			d.Reason = "no option won by " + d.Rule
+			return conclude(t, rec, p, d)
+		}
+		if reserved := reservedOptions(t, rec, p); won == domain.OptionKeep && len(reserved) > 0 {
+			d.Reason = fmt.Sprintf("%s won by %s; a person may still adopt %s", won, d.Rule, strings.Join(reserved, ", "))
 			return conclude(t, rec, p, d)
 		}
 		o, _ = option(p, won)
@@ -270,6 +270,11 @@ func teamMay(t *domain.Tracker, rec *domain.RetroRecord, p *domain.Proposal, o d
 	if err := possible(t, p.ID, rc); err != nil {
 		return "", err
 	}
+	for _, u := range domain.DecisionsDue(t) {
+		if u.Change == process.RestoreID && rc.From == "DEEP" {
+			return no("quality got worse in %s: %s is decided first", u.Milestone, u.Change)
+		}
+	}
 	auth, started := r.Development, domain.StartedMilestones(t)
 	for _, id := range rc.Tasks {
 		m := findTask(t, id).Milestone
@@ -302,6 +307,17 @@ func teamMay(t *domain.Tracker, rec *domain.RetroRecord, p *domain.Proposal, o d
 	return auth, nil
 }
 
+// reservedOptions are those a team may not adopt: its vote does not close them
+// for a person (D016).
+func reservedOptions(t *domain.Tracker, rec *domain.RetroRecord, p *domain.Proposal) (out []string) {
+	for _, o := range p.Options {
+		if _, err := teamMay(t, rec, p, o); err != nil {
+			out = append(out, o.ID)
+		}
+	}
+	return out
+}
+
 // take makes an option the decision, and carries it out if Axiom can.
 func take(t *domain.Tracker, p *domain.Proposal, d *domain.Decision, o domain.Option) error {
 	d.Outcome, d.Option, d.After = domain.OutcomeApplied, o.ID, o.Proposed
@@ -326,7 +342,7 @@ func conclude(t *domain.Tracker, rec *domain.RetroRecord, p *domain.Proposal, d 
 	}
 	d.ID, d.Milestone, d.PlanSHA256, d.Change = fmt.Sprintf("C%d", len(t.Process.Decisions)+1), rec.Milestone, rec.SHA256, p.ID
 	d.At, d.Before, d.Metrics = now(), p.Current, domain.Values(rec.Metrics, rec.Acceptance)
-	if d.Run != "" && d.Authorization == t.CurrentRun().Process {
+	if d.Run != "" && d.Authorization == t.RunByID(d.Run).Process {
 		d.Metrics = domain.Values(rec.Metrics, t.AuthorizationByID(d.Authorization).Criteria)
 	}
 	if d.Outcome == domain.OutcomeApplied {

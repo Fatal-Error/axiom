@@ -36,7 +36,7 @@
 - Each change names its bottlenecks and gives current and proposed configuration, rationale, risks, benefit and impact on quality.
 - To let Axiom carry out a change of review level, `proposed` is `{"kind": "review_recalibration", "category": ..., "risk": ..., "from": "DEEP", "to": "STANDARD", "tasks": [...]}` (or back), with tasks of that class never claimed. Any other change is adopted as a rule: say what to do.
 - Make each change a real choice: `proposed` is what you recommend, `alternatives` are the other sensible options, each with `id`, `description` and `proposed`. Keeping the current rules is always an option: do not list it.
-- Say in `touches` whether an option concerns `gates`, `checks` (mandatory ones), `criteria` (acceptance) or `scope`: `[]` when none. Without it, or with one of them, only a person can choose it.
+- Say in `touches` whether an option concerns `gates`, `checks` (mandatory ones), `criteria` (acceptance) or `scope`: `[]` when none. Without it, or with one of them, only a person can choose it. A `review_recalibration` does not need it.
 - Never propose fewer mandatory checks, weaker acceptance criteria, a lighter gate, self-review, wider authorizations or edits to closed work.
 - `acceptance` lists the metrics, with operator and value, that decide whether the changes stay. `rollback` says how to go back and when: at least if regressions, missing checks or blocking findings at the gate increase.
 - When times improved and quality got worse, the core adds the change that restores the previous policy. Discuss it in the summary, do not remove it.
@@ -53,3 +53,4 @@ Compare review rounds with the kind of defect found, waiting with the order of t
 - In an AUTOPILOT or ADAPTIVE_AUTOPILOT run convene the team at once: `axiom retrospective convene`, then start one independent agent with fresh context per id. Neither the coordinator nor who wrote the plan votes. Give each the plan, the evidence and its id, not the votes of the others or your preference.
 - Whoever votes reads the evidence and chooses what is best for the project and its improvement, never what is easier for the agents or gets around a check, and gives the reason with `axiom retrospective vote`. When unsure, `keep`.
 - If a person steps in, stop the vote: the choices left are theirs.
+- At the end tell the person what was decided and which changes were postponed: those may still be adopted with `choose`.

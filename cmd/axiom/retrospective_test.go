@@ -336,4 +336,14 @@ func TestDecisionsFromTheCommandLine(t *testing.T) {
 	}
 	run(0, "claim", "PRJ-003", "--owner", "dev")
 	run(0, "validate")
+	raw, _ = os.ReadFile(r.path("tasks.json"))
+	mustWrite(t, r.path("tasks.json"), []byte(strings.Replace(string(raw), `"retrospective": {`, `"retrospective": {"reopened": ["M1"],`, 1)))
+	for _, cmd := range []string{"status", "ready", "handoff"} {
+		if out := run(0, cmd); !strings.Contains(out, `"gates_reopened": [`) {
+			t.Error(cmd, out)
+		}
+	}
+	if out := run(0, "handoff", "--markdown"); !strings.Contains(out, "## Gates reopened\n\n- M1:") {
+		t.Error(out)
+	}
 }

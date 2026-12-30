@@ -497,13 +497,13 @@ func validateRetrospectives(t *Tracker, err func(code, msg string)) {
 			err("retrospective.invalid", fmt.Sprintf("retrospective of milestone %s: incomplete record", x.Milestone))
 		}
 		if x.Team != nil {
-			voted, ok := map[[2]string]bool{}, len(x.Team.Seats) > 0 && within([]string{x.Team.Rule}, Rules)
+			voted, ok := map[[2]string]bool{}, t.RunByID(x.Team.Run) != nil && len(x.Team.Seats) > 0 && within([]string{x.Team.Rule}, Rules)
 			for _, v := range x.Team.Votes {
 				ok = ok && within([]string{v.Agent}, x.Team.Seats) && !voted[[2]string{v.Agent, v.Change}]
 				voted[[2]string{v.Agent, v.Change}] = true
 			}
 			if !ok {
-				err("retrospective.invalid", fmt.Sprintf("retrospective of milestone %s: a team has a rule and agents, and each votes once per change", x.Milestone))
+				err("retrospective.invalid", fmt.Sprintf("retrospective of milestone %s: a team has a run, a rule and agents, and each votes once per change", x.Milestone))
 			}
 		}
 	}

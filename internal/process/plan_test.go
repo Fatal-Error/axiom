@@ -320,6 +320,9 @@ func TestCheckPlan(t *testing.T) {
 			p.Changes[0].Alternatives = []domain.Option{{ID: "keep", Description: "d", Proposed: raw("x")}}
 		},
 		func(p *ProcessImprovementPlan) {
+			p.Changes[0].Alternatives = []domain.Option{{ID: "new", Description: "d", Proposed: raw("x")}}
+		},
+		func(p *ProcessImprovementPlan) {
 			p.Changes[0].Alternatives = []domain.Option{{ID: "a", Description: "d", Proposed: raw("x")}, {ID: "a", Description: "d", Proposed: raw("x")}}
 		},
 		func(p *ProcessImprovementPlan) {

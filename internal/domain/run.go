@@ -146,6 +146,18 @@ func (t *Tracker) AuthorizationByID(id string) *Authorization {
 	return nil
 }
 
+// RunByID returns nil when there is none.
+func (t *Tracker) RunByID(id string) *Run {
+	if t.Process != nil {
+		for _, r := range t.Process.Runs {
+			if r != nil && r.ID == id {
+				return r
+			}
+		}
+	}
+	return nil
+}
+
 // CurrentRun is the run that is not ended, or nil.
 func (t *Tracker) CurrentRun() *Run {
 	if t.Process != nil {

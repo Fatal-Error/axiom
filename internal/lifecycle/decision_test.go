@@ -135,6 +135,16 @@ func TestTeamVotes(t *testing.T) {
 	_, err = ConveneTeam(root, "M0", "coordinator", rev(t, root))
 	wantText(t, err, KindGate, "a person chooses")
 	edit(t, root, func(tr *domain.Tracker) { tr.Process.Runs[0].Mode = domain.ModeAutopilot })
+	defer func() { // nobody waits for the team where a person chooses
+		edit(t, root, func(tr *domain.Tracker) {
+			tr.Process.Runs[0].Mode = domain.ModeSupervised
+			tr.ExecutionPolicy.Retrospective.Recorded[0].Changes[0].ID = "CH-0"
+			if due := domain.DecisionsDue(tr); len(due) != 1 || len(due[0].Waiting) != 0 {
+				t.Errorf("%+v", due)
+			}
+			tr.Process.Runs[0].Mode = domain.ModeAutopilot
+		})
+	}()
 	_, err = ConveneTeam(root, "M0", "somebody", rev(t, root))
 	wantText(t, err, KindGate, "belongs to")
 	seats := convene(t, root)
@@ -346,7 +356,7 @@ func TestAPersonChooses(t *testing.T) {
 			wantText(t, pick(t, root, "CH-1", option1("keep"), by), KindGate, text)
 		}
 	}
-	for _, c := range []Choice{{}, {Option: "keep", New: "x"}, {Option: "keep", Postpone: true}, {New: " "}, {Option: "nothing"}, {New: strings.Replace(lower, "STANDARD", "FAST", 1)}, {New: strings.Replace(lower, "AXI-003", "AXI-999", 1)}} {
+	for _, c := range []Choice{{}, {Option: "keep", New: "x"}, {Option: "keep", Postpone: true}, {New: " "}, {Option: "nothing"}, {Option: "new"}, {New: strings.Replace(lower, "STANDARD", "FAST", 1)}, {New: strings.Replace(lower, "AXI-003", "AXI-999", 1)}} {
 		wantKind(t, pick(t, root, "CH-1", c, "owner"), KindInput, "choice")
 	}
 	wantKind(t, pick(t, root, "CH-1", option1("keep"), " "), KindInput, "nobody")
@@ -362,20 +372,20 @@ func TestAPersonChooses(t *testing.T) {
 	if err := pick(t, root, "CH-1", Choice{New: strings.Replace(lower, `"AXI-002", `, "", 1)}, "owner"); err != nil {
 		t.Fatal(err)
 	}
-	if d := last(t, root); d.Option != "new" || d.Run != "" || levels(t, root) != "DEEP DEEP STANDARD DEEP" {
+	if d := last(t, root); d.Option != "new" || d.Run != "" || len(d.Votes) != 1 || levels(t, root) != "DEEP DEEP STANDARD DEEP" {
 		t.Fatalf("%+v", d)
 	}
 	wantText(t, ballot(t, root, "CH-2", seats, "keep"), KindGate, "owner takes part")
 	if due := domain.DecisionsDue(mustLoad(t, root)); len(due) != 3 || len(due[0].Waiting) != 0 {
 		t.Fatalf("%+v", due)
 	}
-	for change, c := range map[string]Choice{"CH-2": {New: "pair on the design"}, "CH-3": {Option: "keep"}, "CH-4": {Postpone: true}} {
+	for change, c := range map[string]Choice{"CH-2": {New: "null"}, "CH-3": {Option: "keep"}, "CH-4": {Postpone: true}} {
 		if err := pick(t, root, change, c, "owner"); err != nil {
 			t.Fatal(change, err)
 		}
 	}
 	for _, d := range mustLoad(t, root).Process.Decisions {
-		if want := map[string]string{"CH-1": "applied", "CH-2": "applied", "CH-3": "refused", "CH-4": "postponed"}[d.Change]; d.Outcome != want || d.Change == "CH-2" && string(d.After) != `"pair on the design"` {
+		if want := map[string]string{"CH-1": "applied", "CH-2": "applied", "CH-3": "refused", "CH-4": "postponed"}[d.Change]; d.Outcome != want || d.Change == "CH-2" && string(d.After) != `"null"` {
 			t.Errorf("%+v", d)
 		}
 	}
@@ -530,7 +540,7 @@ func TestDecisionsAreValidated(t *testing.T) {
 	}
 	for name, change := range map[string]func(r *domain.Retrospectives){
 		"size": func(r *domain.Retrospectives) { r.MaxAgents = -1 }, "rule": func(r *domain.Retrospectives) { r.Rule = "x" }, "team rule": func(r *domain.Retrospectives) { r.Recorded[0].Team.Rule = "" },
-		"no agent": func(r *domain.Retrospectives) { r.Recorded[0].Team.Seats = nil }, "stranger": func(r *domain.Retrospectives) { r.Recorded[0].Team.Votes[0].Agent = "x" },
+		"team run": func(r *domain.Retrospectives) { r.Recorded[0].Team.Run = "R9" }, "no agent": func(r *domain.Retrospectives) { r.Recorded[0].Team.Seats = nil }, "stranger": func(r *domain.Retrospectives) { r.Recorded[0].Team.Votes[0].Agent = "x" },
 		"twice": func(r *domain.Retrospectives) {
 			r.Recorded[0].Team.Votes = append(r.Recorded[0].Team.Votes, r.Recorded[0].Team.Votes[0])
 		},
@@ -557,5 +567,89 @@ func TestRecalibrationIsStrict(t *testing.T) {
 	}
 	if r, err := process.ParseRecalibration(json.RawMessage(`["x"]`)); err != nil || r != nil {
 		t.Error(r, err)
+	}
+}
+
+// D016: the vote of a team does not close what only a person may adopt, and the
+// team of a later milestone may choose otherwise than a person did.
+func TestWhatATeamLeavesToAPerson(t *testing.T) {
+	root := proposed(t, `"fewer checks"`, lower)
+	autopilot(t, root, nil)
+	seats := convene(t, root)
+	for i := range seats { // each agent votes on everything
+		for _, c := range []string{"CH-1", "CH-2"} {
+			if err := ballot(t, root, c, seats[i:], "keep"); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	d := mustLoad(t, root).Process.Decisions
+	if d[0].Outcome != domain.OutcomePostponed || !strings.Contains(d[0].Reason, "a person may still adopt proposed") || d[1].Outcome != domain.OutcomeRefused {
+		t.Fatalf("%+v %+v", d[0], d[1])
+	}
+	if held := domain.NewPlansHeld(mustLoad(t, root)); held != "" {
+		t.Fatal(held)
+	}
+	if err := pick(t, root, "CH-1", option1("proposed"), "owner"); err != nil {
+		t.Fatal(err)
+	}
+
+	root = proposed(t, lower)
+	autopilot(t, root, nil)
+	if err := pick(t, root, "CH-1", option1("keep"), "owner"); err != nil {
+		t.Fatal(err)
+	}
+	edit(t, root, func(tr *domain.Tracker) { // as if it was of an earlier milestone
+		tr.Process.Decisions[0].Milestone, tr.Process.Decisions[0].PlanSHA256 = "M1", strings.Repeat("0", 64)
+	})
+	if err := ballot(t, root, "CH-1", convene(t, root), "proposed", "proposed", "proposed"); err != nil || levels(t, root) != "DEEP STANDARD STANDARD DEEP" {
+		t.Fatal(err, levels(t, root))
+	}
+}
+
+// Review M7-RUN H3, H4, H6.
+func TestVotesStayOnRecord(t *testing.T) {
+	root := proposed(t, lower, `"a note"`)
+	autopilot(t, root, nil)
+	seats := convene(t, root)
+	if err := ballot(t, root, "CH-1", seats, "keep", "keep"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := StopRun(root, "owner", "x", true, rev(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Reopen(root, "AXI-001", "defect", rev(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	tr := mustLoad(t, root)
+	if d := last(t, root); len(tr.Process.Decisions) != 1 || d.Change != "CH-1" || d.Outcome != domain.OutcomePostponed || len(d.Votes) != 2 || d.Run != "R1" || tr.TakesPart("M0") != "" || len(domain.GatesReopened(tr)) != 1 {
+		t.Fatalf("%+v", d)
+	}
+	for _, seat := range seats {
+		if !domain.IsAgent(tr, seat) {
+			t.Errorf("%s could act as a person", seat)
+		}
+	}
+
+	root = proposed(t, lower)
+	autopilot(t, root, nil)
+	seats = convene(t, root)
+	edit(t, root, func(tr *domain.Tracker) { // the retrospective of M1 asks for the previous policy
+		r := tr.ExecutionPolicy.Retrospective
+		r.Recorded = append(r.Recorded, domain.RetroRecord{Milestone: "M1", Plan: "p", SHA256: strings.Repeat("0", 64), By: "coordinator", At: "t",
+			Changes: []domain.Proposal{{ID: process.RestoreID, Current: json.RawMessage(`"a"`), Options: []domain.Option{{ID: "proposed", Proposed: json.RawMessage(`"b"`), Touches: &[]string{}}}}}})
+	})
+	wantText(t, ballot(t, root, "CH-1", seats, "proposed"), KindGate, "quality got worse in M1")
+	if _, err := Choose(root, "M1", process.RestoreID, option1("keep"), "owner", "x", rev(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	if err := ballot(t, root, "CH-1", seats, "proposed", "proposed", "proposed"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := RollbackChange(root, "C2", "coordinator", "x", rev(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	if by := mustLoad(t, root).TakesPart("M0"); by != "" { // the rollback of an agent
+		t.Fatal(by)
 	}
 }

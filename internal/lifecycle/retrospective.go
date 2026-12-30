@@ -49,10 +49,27 @@ func reopenRetrospective(t *domain.Tracker, milestone string) {
 	for _, u := range domain.DecisionsDue(t) {
 		pending = pending || u.Milestone == milestone
 	}
+	keepVotes(t, milestone)
 	clearRetrospective(t, milestone)
 	if pending {
 		r := t.ExecutionPolicy.Retrospective
 		r.Reopened = append(r.Reopened, milestone)
+	}
+}
+
+// keepVotes records as postponed the changes whose vote is not over, so that the
+// votes cast stay on record.
+func keepVotes(t *domain.Tracker, milestone string) {
+	rec, err := record(t, milestone)
+	if err != nil || rec.Team == nil {
+		return
+	}
+	for i := range rec.Changes {
+		p := &rec.Changes[i]
+		if votes := rec.Team.TakeVotes(p.ID); len(votes) > 0 && t.DecisionOn(*rec, p.ID) == nil {
+			_ = conclude(t, rec, p, &domain.Decision{By: domain.TeamName, Run: rec.Team.Run, Authorization: t.RunByID(rec.Team.Run).Development, Rule: rec.Team.Rule,
+				Votes: votes, Outcome: domain.OutcomePostponed, Reason: "the gate was reopened before the vote was over"})
+		}
 	}
 }
 

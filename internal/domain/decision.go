@@ -61,6 +61,7 @@ func (p Proposal) OptionIDs() []string {
 // Team votes on the changes of one retrospective, with the rule in force when it
 // was convened.
 type Team struct {
+	Run   string   `json:"run"` // that convened it
 	Rule  string   `json:"rule"`
 	Seats []string `json:"seats"`           // the ids of its agents
 	Votes []Vote   `json:"votes,omitempty"` // on changes without a decision
@@ -242,6 +243,8 @@ type Undecided struct {
 // DecisionsDue lists the proposals that hold new plans (D014).
 func DecisionsDue(t *Tracker) []Undecided {
 	var out []Undecided
+	run := t.CurrentRun()
+	voting := run != nil && run.Mode != ModeSupervised
 	if r := t.ExecutionPolicy.Retrospective; r != nil {
 		for _, rec := range r.Recorded {
 			for _, c := range rec.Changes {
@@ -249,7 +252,7 @@ func DecisionsDue(t *Tracker) []Undecided {
 					continue
 				}
 				u := Undecided{Milestone: rec.Milestone, Change: c.ID, Options: c.OptionIDs()}
-				if rec.Team != nil && t.TakesPart(rec.Milestone) == "" {
+				if voting && rec.Team != nil && t.TakesPart(rec.Milestone) == "" {
 					for _, seat := range rec.Team.Seats {
 						if !rec.Team.voted(seat, c.ID) {
 							u.Waiting = append(u.Waiting, seat)
@@ -261,6 +264,20 @@ func DecisionsDue(t *Tracker) []Undecided {
 		}
 	}
 	return out
+}
+
+// TakeVotes removes the votes on a change from the team, to record them.
+func (team *Team) TakeVotes(change string) (votes []Vote) {
+	rest := []Vote{}
+	for _, v := range team.Votes {
+		if v.Change == change {
+			votes = append(votes, v)
+		} else {
+			rest = append(rest, v)
+		}
+	}
+	team.Votes = rest
+	return votes
 }
 
 func (team *Team) voted(agent, change string) bool {
