@@ -33,7 +33,9 @@ func cmdSkills(argv []string) int {
 }
 
 // loadSkills parses only --root (plus the caller's flags) and loads the skills.
-func loadSkills(fs *flag.FlagSet, argv []string) (string, *skills.Set, domain.Errors, int) {
+// top: without --root use the repository root, also from a subdirectory; commands
+// that read a tracker take the directory as given, like every tracker command.
+func loadSkills(fs *flag.FlagSet, argv []string, top bool) (string, *skills.Set, domain.Errors, int) {
 	root := fs.String("root", ".", "repository root")
 	if err := fs.Parse(argv); err != nil {
 		return "", nil, nil, exitBadInput
@@ -53,11 +55,10 @@ func loadSkills(fs *flag.FlagSet, argv []string) (string, *skills.Set, domain.Er
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		return "", nil, nil, exitBadInput
 	}
-	explicit := false
-	fs.Visit(func(f *flag.Flag) { explicit = explicit || f.Name == "root" })
-	if !explicit { // an explicit --root is taken as given, like every tracker command
-		if top, err := store.GitOut(rootAbs, "rev-parse", "--show-toplevel"); err == nil && top != "" {
-			rootAbs = filepath.FromSlash(top)
+	fs.Visit(func(f *flag.Flag) { top = top && f.Name != "root" })
+	if top {
+		if dir, err := store.GitOut(rootAbs, "rev-parse", "--show-toplevel"); err == nil && dir != "" {
+			rootAbs = filepath.FromSlash(dir)
 		}
 	}
 	set, errs, err := skills.Load(rootAbs)
@@ -70,7 +71,7 @@ func loadSkills(fs *flag.FlagSet, argv []string) (string, *skills.Set, domain.Er
 
 // cmdSkillsValidate prints the report even when it finds errors (exit 1).
 func cmdSkillsValidate(argv []string) int {
-	_, set, errs, code := loadSkills(flag.NewFlagSet("skills validate", flag.ContinueOnError), argv)
+	_, set, errs, code := loadSkills(flag.NewFlagSet("skills validate", flag.ContinueOnError), argv, true)
 	if code != exitOK {
 		return code
 	}
@@ -91,7 +92,7 @@ func cmdSkillsCompile(argv []string) int {
 	fs := flag.NewFlagSet("skills compile", flag.ContinueOnError)
 	apply := fs.Bool("apply", false, "write the compiled skills (default: plan only)")
 	adapters := fs.String("adapters", "", "comma-separated adapters that need their own copy (claude), or none")
-	root, _, _, code := loadSkills(fs, argv)
+	root, _, _, code := loadSkills(fs, argv, true)
 	if code != exitOK {
 		return code
 	}
@@ -141,7 +142,7 @@ func cmdSkillsResolve(argv []string) int {
 	markdown := fs.Bool("markdown", false, "print the skill itself instead of JSON")
 	var capabilities listFlag
 	fs.Var(&capabilities, "capability", "capability the agent has, besides programs on PATH (repeatable)")
-	root, set, errs, code := loadSkills(fs, argv)
+	root, set, errs, code := loadSkills(fs, argv, false)
 	if code != exitOK {
 		return code
 	}

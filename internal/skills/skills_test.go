@@ -146,6 +146,13 @@ func TestRefused(t *testing.T) {
 		"comment prerequisite":    {child(`"prerequisites":["a <!-- b"]`, fill), "skill.prerequisites", "plain text"},
 		"html inside a line":      {child("", fill+"text <details><summary>x\n"), "section.html", "line 3"},
 		"escaped backtick":        {child("", fill+"\\` <div hidden> `\n"), "section.html", "line 3"},
+		"double backtick span":    {child("", fill+"`` <details>x `\n"), "section.html", "line 3"},
+		"span across lines":       {child("", fill+"a ` b\n` <details> `\n"), "section.html", "line 4"},
+		"entity in title":         {child("", fill+"## default: Checks (m&#97;ndatory) {#c}\nx\n"), "section.title", "letters"},
+		"emphasis in title":       {child("", fill+"## default: Checks (man**d**atory) {#c}\nx\n"), "section.title", "letters"},
+		"closing hash in title":   {child("", fill+"## default: Claim # {#c}\nx\n"), "section.title", "letters"},
+		"title twice in a source": {child("", fill+"## default: Extra {#x}\nx\n## default: extra {#y}\ny\n"), "section.title", "repeated"},
+		"reserved title":          {child("", fill+"## default: Contract {#c}\nx\n"), "section.title", "reserved"},
 		"fence in purpose":        {child("\"purpose\":\"```\"", fill), "skill.purpose", "plain text"},
 		"tilde fence in purpose":  {child(`"purpose":"~~~ note"`, fill), "skill.purpose", "plain text"},
 		"no-break space":          {child("", fill+"\u00a0## Claim (mandatory)\n"), "skill.encoding", "space"},
@@ -195,7 +202,7 @@ func TestContractsBeforeExecution(t *testing.T) {
 // Ordinary Markdown stays allowed, and a rule or list after blank lines is no heading.
 func TestAllowedMarkdown(t *testing.T) {
 	withoutBuiltin(t)
-	body := fill + "\n### Sub\n\n- item with `<name>`, `<!-- x -->` and a < b\n<https://example.com/a>\n\n---\n\n| a | b |\n|---|---|\n\n~~~sh\n# comment\n<!-- x -->\n## x\n~~~\n"
+	body := fill + "\n### Sub\n\n- item with `<name>`, `<!-- x -->` and a < b\nodd ` tick\n\nthen `<name>` again\n<https://example.com/a>\n\n---\n\n| a | b |\n|---|---|\n\n~~~sh\n# comment\n<!-- x -->\n## x\n~~~\n"
 	set, errs := loadSources(t, map[string]string{"base": base, "child": src(m("child", `"extends":"base"`), body)})
 	r, rerrs := set.Resolve("child")
 	if len(errs)+len(rerrs) > 0 || !strings.Contains(string(Render(r)), "# comment\n<!-- x -->") {
@@ -203,18 +210,39 @@ func TestAllowedMarkdown(t *testing.T) {
 	}
 }
 
-// Whatever text a child manages to write, it comes after every mandatory rule.
+// Whatever a child writes comes after every rule of its ancestors, also when it
+// fills a slot of the base with a final section. Checked on every built-in skill.
 func TestFinalSectionsComeFirst(t *testing.T) {
-	r := &Resolved{Meta: Meta{ID: "x", Purpose: "PURPOSE"}, Sections: []Section{{Kind: Default, Title: "A", Body: "```\nDEFAULT"},
-		{Kind: Final, Title: "Rule", Body: "RULE"}, {Kind: Default, Title: "B", Body: "x"}, {Kind: Final, Title: "Own", Body: "OWN"}}}
-	text := string(Render(r))
-	last := -1
-	for _, want := range []string{"first 2 sections: Rule; Own.", "## Rule (mandatory)\n\nRULE\n", "## Own (mandatory)\n\nOWN\n", "PURPOSE", "DEFAULT"} {
-		i := strings.Index(text, want)
-		if i <= last {
-			t.Fatalf("%q missing or out of order:\n%s", want, text)
+	for role, base := range map[string]string{"implement": "implement-task", "review": "review-task"} {
+		set, _ := loadSources(t, nil)
+		body, own, rules := "", []string{}, []string{}
+		for _, s := range set.Get(base).Sections {
+			if s.Kind == Final {
+				rules = append(rules, "## "+s.Title+" (mandatory)\n\n"+s.Body)
+				continue
+			}
+			body += "## final: Child " + s.ID + " {#" + s.ID + "}\nCHILD " + s.ID + "\n"
+			own = append(own, "## Child "+s.ID+" (mandatory)\n\nCHILD "+s.ID)
 		}
-		last = i
+		mid := src(m("mid", `"extends":"`+base+`"`), body+"## final: Middle {#middle}\nMID\n")
+		leaf := src(m("leaf", `"extends":"mid","purpose":"PURPOSE"`), "## final: Leaf {#leaf}\nLEAF\n\n## default: Free {#free}\nFREE\n")
+		set, errs := loadSources(t, map[string]string{"mid": mid, "leaf": leaf})
+		r, rerrs := set.Resolve("leaf")
+		if len(errs)+len(rerrs) > 0 || r.Role != role {
+			t.Fatal(errs, rerrs)
+		}
+		text, last := string(Render(r)), -1
+		want := append(append(append([]string{}, rules...), own...), "## Middle (mandatory)", "## Leaf (mandatory)", "## Purpose\n\nPURPOSE", "## Free\n")
+		for _, w := range want {
+			if i := strings.Index(text, w); i <= last {
+				t.Fatalf("%s: %q missing or out of order:\n%s", base, w, text)
+			} else {
+				last = i
+			}
+		}
+		if intro, _, _ := strings.Cut(text, "\n## "); strings.Contains(intro, "Child") || strings.Contains(intro, "Middle") || strings.Contains(intro, "PURPOSE") {
+			t.Fatalf("text of a child before the rules:\n%s", intro)
+		}
 	}
 }
 

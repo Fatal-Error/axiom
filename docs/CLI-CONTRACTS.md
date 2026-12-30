@@ -285,7 +285,7 @@ Exit: 0 without `fail`; 1 with at least one `fail`; 4 outside Git. Warnings also
 
 Reads the built-in skills and the project skills in `.axiom/skills/<id>/SKILL.src.md`. It writes nothing and does not need `axiom init` or a tracker. `data` contains `valid`, `skills[{id, version, origin, role, stack, extends, abstract, sha256}]` and `errors[{code, message}]`; `abstract: true` marks a base skill, usable only through a child. The report is printed on errors too. Exit: 0 valid; 1 at least one error, or unreadable or symlinked source directory; 2 invalid arguments.
 
-**Source format.** A JSON object between `---` lines (unknown keys refused), then sections `## final|abstract|default: Title {#id}`. Headings of level 1-2, in any Markdown form, are reserved for sections; code fences start at column 1; HTML is refused outside fences and inline code; a title cannot contain "mandatory" or repeat another one; metadata is plain text on one line. The compiled file lists the `final` sections by title and puts them first, base before child, so no text of a child can precede or hide them; later text that contradicts them has no value. The source is UTF-8 without control, invisible or non-ASCII space characters; CRLF and LF give the same hash. Entries of `.axiom/skills/` starting with a dot are ignored.
+**Source format.** A JSON object between `---` lines (unknown keys refused), then sections `## final|abstract|default: Title {#id}`. Headings of level 1-2, in any Markdown form, are reserved for sections; code fences start at column 1; HTML is refused outside fences and inline code; a title is plain text (letters, digits, spaces and `, . : ; ( ) ' / -`), cannot contain "mandatory", repeat another title or be `Purpose` or `Contract`; metadata is plain text on one line. The compiled file puts the `final` sections first, ordered by author from the base to the skill itself, whatever slot they fill; the introduction names only those of the base. No section or purpose of a child can therefore precede or hide a rule of its ancestors, and later text that contradicts one has no value. Only `name` and `description` in the front matter, required there by the format, come before. The source is UTF-8 without control, invisible or non-ASCII space characters; CRLF and LF give the same hash. Entries of `.axiom/skills/` starting with a dot are ignored.
 
 | Key | Meaning |
 |---|---|
@@ -313,7 +313,7 @@ Without `--apply` it is a plan and writes nothing. Every usable skill (bases exc
 
 ### `axiom [--micro] skills resolve --task ID --role implement|review` (AXI-031)
 
-Options: `--root DIR`, `--stack S`, `--require-specialization`, `--capability NAME` (repeatable), `--markdown`. It writes nothing and does not need `axiom init`; in Micro it reads the Micro work.
+Options: `--root DIR`, `--stack S`, `--require-specialization`, `--capability NAME` (repeatable), `--markdown`. It writes nothing and does not need `axiom init`; in Micro it reads the Micro work. The directory is `--root` or the current one, as for every tracker command.
 
 - **Stack:** `--stack`, otherwise the only code stack of `.axiom/config.toml`, otherwise the only detected one. `compose` and `generic` are not code stacks. With none or several, no stack is assumed.
 - **Choice:** the skill specialized in that stack, otherwise the generic one with `fallback: true` and the `reason`. A project skill wins over the built-in one; two project skills for the same role and stack are ambiguous and refused.

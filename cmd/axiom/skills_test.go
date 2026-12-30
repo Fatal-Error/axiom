@@ -48,7 +48,7 @@ func TestSkillsResolveInMicro(t *testing.T) {
 	}
 }
 
-// An explicit --root wins over the enclosing repository: the level must come from the tracker asked for.
+// The directory given, or the current one, wins over the enclosing repository: the level must come from the tracker asked for.
 func TestSkillsExplicitRootInsideAnotherRepository(t *testing.T) {
 	outer := newMicroRepo(t)
 	outer.micro(0, "new")
@@ -59,5 +59,16 @@ func TestSkillsExplicitRootInsideAnotherRepository(t *testing.T) {
 	code, out := cli(t, "--micro", "skills", "resolve", "--root", inner, "--task", "MT-001", "--role", "review", "--stack", "java")
 	if code != exitOK || !strings.Contains(string(out), `"review_level": "STANDARD"`) {
 		t.Fatalf("exit %d %s", code, out)
+	}
+	t.Chdir(inner) // and so does the current directory, as for the tracker commands
+	code, out = cli(t, "--micro", "skills", "resolve", "--task", "MT-001", "--role", "review", "--stack", "java")
+	if code != exitOK || !strings.Contains(string(out), `"review_level": "STANDARD"`) {
+		t.Fatalf("exit %d %s", code, out)
+	}
+	if code, _ = cli(t, "skills", "compile", "--apply"); code != exitOK {
+		t.Fatal("compile", code)
+	}
+	if _, err := os.Stat(outer.path(".agents/skills/review-go/SKILL.md")); err != nil {
+		t.Fatal("compile without --root must use the repository root", err)
 	}
 }

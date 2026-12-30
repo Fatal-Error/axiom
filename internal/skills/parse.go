@@ -110,14 +110,20 @@ func Parse(raw []byte, origin string) (*Skill, domain.Errors) {
 	}
 	errs := s.checkMeta()
 	scan := &scanner{}
+	titles := map[string]bool{"purpose": true, "contract": true} // written by Render
 	var cur *Section
 	for n, line := range strings.Split(body, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if m := sectionRe.FindStringSubmatch(line); m != nil && scan.fence == "" {
-			scan.prev = ""
-			if strings.Contains(strings.ToLower(m[2]), "mandatory") || strings.ContainsAny(m[2], "<>") {
-				errs = append(errs, e("section.title", "%s: body line %d: a title cannot contain \"mandatory\" (reserved for final sections) or < >", s.ID, n+1))
+			scan.prev, scan.open = "", false
+			title := strings.ToLower(m[2])
+			if !titleRe.MatchString(m[2]) || strings.Contains(title, "mandatory") {
+				errs = append(errs, e("section.title", "%s: body line %d: a title has only letters, digits, spaces and , . : ; ( ) ' / - and not \"mandatory\", reserved for final sections", s.ID, n+1))
 			}
+			if titles[title] {
+				errs = append(errs, e("section.title", "%s: body line %d: title %q is repeated or reserved", s.ID, n+1, m[2]))
+			}
+			titles[title] = true
 			s.Sections = append(s.Sections, Section{Kind: m[1], Title: m[2], ID: m[3], From: s.ID})
 			cur = &s.Sections[len(s.Sections)-1]
 			continue
@@ -239,6 +245,7 @@ var (
 	containerRe = regexp.MustCompile(`^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*`) // indentation, quotes and list markers
 	headingRe   = regexp.MustCompile(`^#{1,2}(?:[ \t]|$)`)
 	underlineRe = regexp.MustCompile(`^(?:=+|-+)[ \t]*$`)
+	titleRe     = regexp.MustCompile(`^[\p{L}\p{N} ,.:;()'/-]+$`) // no markup, entity or escape
 	codeSpanRe  = regexp.MustCompile("`[^`]+`")
 	htmlRe      = regexp.MustCompile(`<[!?/A-Za-z]`)
 	autolinkRe  = regexp.MustCompile(`<https?://[^<>\s]+>`)
@@ -248,7 +255,10 @@ var (
 // document, so that sections stay sections. It is stricter than CommonMark where
 // the two could disagree. The mandatory rules do not depend on it: Render puts
 // them before any text a child controls.
-type scanner struct{ fence, prev string }
+type scanner struct {
+	fence, prev string
+	open        bool // the paragraph has backticks whose pairing is not certain
+}
 
 func (c *scanner) line(line string) (code, why string) {
 	if c.fence != "" {
@@ -263,6 +273,10 @@ func (c *scanner) line(line string) (code, why string) {
 	rest := line[len(containerRe.FindString(line)):]
 	prev := c.prev
 	c.prev = strings.TrimSpace(line)
+	if c.prev == "" {
+		c.open = false
+	}
+	c.open = c.open || strings.Contains(line, "``") || strings.Contains(line, "\\`") || strings.Count(line, "`")%2 != 0
 	switch {
 	case strings.HasPrefix(rest, "```") || strings.HasPrefix(rest, "~~~"):
 		run := rest[:len(rest)-len(strings.TrimLeft(rest, rest[:1]))]
@@ -274,16 +288,15 @@ func (c *scanner) line(line string) (code, why string) {
 		return "section.heading", "headings of level 1-2 must be `## final|abstract|default: Title {#id}`"
 	case prev != "" && underlineRe.MatchString(strings.TrimLeft(line, " \t>")):
 		return "section.heading", "underlined headings are not allowed; leave a blank line before a rule"
-	case htmlRe.MatchString(visible(line)):
+	case htmlRe.MatchString(visible(line, !c.open)):
 		return "section.html", "HTML is only allowed inside a code fence or inline code"
 	}
 	return "", ""
 }
 
-// visible drops autolinks and inline code; with an escaped backtick the spans
-// are ambiguous and nothing is dropped.
-func visible(line string) string {
-	if !strings.Contains(line, "\\`") {
+// visible drops autolinks and, when their pairing is certain, inline code spans.
+func visible(line string, certain bool) string {
+	if certain {
 		line = codeSpanRe.ReplaceAllString(line, "")
 	}
 	return autolinkRe.ReplaceAllString(line, "")

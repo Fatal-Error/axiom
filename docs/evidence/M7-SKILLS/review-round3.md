@@ -25,3 +25,7 @@ Blocking findings by round: 4 (F1-F4), 2 root causes (F1 through G1/G2; G3), 2 (
 3. `cmd/axiom/skills.go`: only `compile` and `validate` move to the repository root; `resolve` uses the directory as given, like `status` and `claim`.
 4. H3, H4: refuse `&` and trailing `#` in titles, compare titles within the same source, reserve `Purpose` and `Contract`.
 5. Tests: a child that fills `conventions` as `final`, with order checked by author, on every built-in base; `resolve` from a subdirectory with its own tracker; a mutation for each.
+
+Measured by the coordinator's harness: 151 s, 144111 tokens (reviewer agent).
+
+Owner's decision, 2026-12-30: round 4 authorized ("autorizzo il round 4, procedi").
