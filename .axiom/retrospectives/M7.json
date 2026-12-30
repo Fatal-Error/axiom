@@ -1,0 +1,426 @@
+{
+  "version": 1,
+  "milestone": "M7",
+  "interim": false,
+  "as_of": {
+    "revision": 302,
+    "at": "2026-12-30T22:48:17Z"
+  },
+  "coverage": {
+    "revisions": 302,
+    "observed": 217,
+    "unobserved": [
+      {
+        "from": 2,
+        "to": 2
+      },
+      {
+        "from": 4,
+        "to": 6
+      },
+      {
+        "from": 10,
+        "to": 10
+      },
+      {
+        "from": 12,
+        "to": 12
+      },
+      {
+        "from": 15,
+        "to": 55
+      },
+      {
+        "from": 62,
+        "to": 66
+      },
+      {
+        "from": 73,
+        "to": 73
+      },
+      {
+        "from": 75,
+        "to": 75
+      },
+      {
+        "from": 83,
+        "to": 83
+      },
+      {
+        "from": 86,
+        "to": 86
+      },
+      {
+        "from": 95,
+        "to": 96
+      },
+      {
+        "from": 98,
+        "to": 98
+      },
+      {
+        "from": 102,
+        "to": 102
+      },
+      {
+        "from": 105,
+        "to": 105
+      },
+      {
+        "from": 120,
+        "to": 120
+      },
+      {
+        "from": 134,
+        "to": 134
+      },
+      {
+        "from": 136,
+        "to": 137
+      },
+      {
+        "from": 139,
+        "to": 140
+      },
+      {
+        "from": 144,
+        "to": 144
+      },
+      {
+        "from": 161,
+        "to": 162
+      },
+      {
+        "from": 164,
+        "to": 164
+      },
+      {
+        "from": 223,
+        "to": 223
+      },
+      {
+        "from": 228,
+        "to": 228
+      },
+      {
+        "from": 233,
+        "to": 233
+      },
+      {
+        "from": 238,
+        "to": 238
+      },
+      {
+        "from": 251,
+        "to": 251
+      },
+      {
+        "from": 255,
+        "to": 257
+      },
+      {
+        "from": 260,
+        "to": 261
+      },
+      {
+        "from": 266,
+        "to": 267
+      },
+      {
+        "from": 270,
+        "to": 270
+      },
+      {
+        "from": 274,
+        "to": 274
+      }
+    ],
+    "malformed": [],
+    "unmatched_measures": 1,
+    "notes": []
+  },
+  "configuration": {
+    "milestone": "M7",
+    "review_policy": {
+      "DEEP": "independent deep",
+      "FAST": "self + gate",
+      "STANDARD": "independent block"
+    },
+    "max_open_blocks": 1,
+    "levels": {
+      "DEEP": 6,
+      "STANDARD": 4
+    }
+  },
+  "metrics": [
+    {
+      "id": "time.implementation",
+      "unit": "seconds per task",
+      "value": 1035,
+      "by": {
+        "DEEP": 1035
+      },
+      "sample": 1,
+      "expected": 10,
+      "source": "axiom measure",
+      "reason": "only the 1 of 10 tasks observed: no `axiom measure` for this phase, or a start or end without the other"
+    },
+    {
+      "id": "time.verification",
+      "unit": "seconds per task",
+      "value": 194.5,
+      "by": {
+        "DEEP": 230,
+        "STANDARD": 159
+      },
+      "sample": 2,
+      "expected": 10,
+      "source": "axiom measure",
+      "reason": "only the 2 of 10 tasks observed: no `axiom measure` for this phase, or a start or end without the other"
+    },
+    {
+      "id": "time.review",
+      "unit": "seconds per task",
+      "value": 1442,
+      "by": {
+        "DEEP": 2229,
+        "STANDARD": 655
+      },
+      "sample": 2,
+      "expected": 10,
+      "source": "axiom measure",
+      "reason": "only the 2 of 10 tasks observed: no `axiom measure` for this phase, or a start or end without the other"
+    },
+    {
+      "id": "time.in_progress",
+      "unit": "seconds per task",
+      "value": 804.8,
+      "by": {
+        "DEEP": 785.7,
+        "STANDARD": 824
+      },
+      "sample": 6,
+      "expected": 10,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 6 of 10 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.in_review",
+      "unit": "seconds per task",
+      "value": 1399,
+      "by": {
+        "DEEP": 1724,
+        "STANDARD": 1074
+      },
+      "sample": 6,
+      "expected": 10,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 6 of 10 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.blocked",
+      "unit": "seconds per task",
+      "value": 2661.5,
+      "by": {
+        "DEEP": 5023.7,
+        "STANDARD": 299.3
+      },
+      "sample": 6,
+      "expected": 10,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 6 of 10 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.integration",
+      "unit": "seconds per task",
+      "value": 13.2,
+      "by": {
+        "DEEP": 15.7,
+        "STANDARD": 10.7
+      },
+      "sample": 6,
+      "expected": 10,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 6 of 10 tasks observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "time.start_delay",
+      "unit": "seconds per task",
+      "value": 36.5,
+      "by": {
+        "DEEP": 5.7,
+        "STANDARD": 67.3
+      },
+      "sample": 6,
+      "expected": 10,
+      "source": "journal and Git history of tasks.json",
+      "reason": "only the 6 of 10 tasks observed: the closure of the dependencies or the first claim was not observed"
+    },
+    {
+      "id": "time.elapsed",
+      "unit": "seconds",
+      "value": 51011,
+      "sample": 1,
+      "expected": 1,
+      "source": "journal and Git history of tasks.json"
+    },
+    {
+      "id": "tasks.delayed_by_dependencies",
+      "unit": "tasks",
+      "value": 9,
+      "sample": 10,
+      "expected": 10,
+      "source": "journal and Git history of tasks.json"
+    },
+    {
+      "id": "tasks.blocked",
+      "unit": "tasks",
+      "value": 8,
+      "sample": 6,
+      "expected": 10,
+      "source": "journal and Git history of tasks.json",
+      "reason": "lower bound, 6 of 10 observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "tasks.reopened",
+      "unit": "reopenings of DONE tasks",
+      "value": null,
+      "sample": 6,
+      "expected": 10,
+      "source": "journal and Git history of tasks.json",
+      "reason": "some revisions of these tasks were not observed"
+    },
+    {
+      "id": "rounds.correction",
+      "unit": "reviews that requested changes",
+      "value": 17,
+      "sample": 6,
+      "expected": 10,
+      "source": "journal and Git history of tasks.json",
+      "reason": "lower bound, 6 of 10 observed: some revisions of these tasks were not observed"
+    },
+    {
+      "id": "findings.blocking",
+      "unit": "findings",
+      "value": 6,
+      "by": {
+        "category:documentation": 1,
+        "category:privacy": 1,
+        "category:security": 3,
+        "category:usability": 1,
+        "phase:design": 4,
+        "phase:implementation": 1,
+        "phase:verification": 1,
+        "severity:P2": 6
+      },
+      "sample": 14,
+      "expected": 33,
+      "source": "axiom review --findings",
+      "reason": "lower bound, 14 of 33 observed: some reviews requested changes without structured findings, or were not observed"
+    },
+    {
+      "id": "findings.gate_only",
+      "unit": "blocking findings of the gate review",
+      "value": 4,
+      "by": {
+        "category:security": 3,
+        "category:usability": 1,
+        "phase:design": 4,
+        "severity:P2": 4
+      },
+      "sample": 4,
+      "expected": 4,
+      "source": "axiom review --findings"
+    },
+    {
+      "id": "checks.missing",
+      "unit": "mandatory checks not executed on DONE tasks",
+      "value": 0,
+      "sample": 38,
+      "expected": 38,
+      "source": "tasks.json"
+    },
+    {
+      "id": "levels.tasks",
+      "unit": "tasks",
+      "value": 10,
+      "by": {
+        "DEEP": 6,
+        "STANDARD": 4
+      },
+      "sample": 10,
+      "expected": 10,
+      "source": "tasks.json"
+    },
+    {
+      "id": "tokens.total",
+      "unit": "tokens declared",
+      "value": 1426411,
+      "by": {
+        "DEEP": 1070461,
+        "STANDARD": 355950
+      },
+      "sample": 1,
+      "expected": 10,
+      "source": "axiom measure",
+      "reason": "lower bound, 1 of 10 observed: no tokens declared with `axiom measure end --tokens`, or a measure without its end"
+    }
+  ],
+  "comparison": {
+    "baseline": "M6",
+    "faster": [],
+    "slower": [],
+    "quality_worse": [],
+    "not_comparable": [
+      "time.implementation",
+      "time.verification",
+      "time.review",
+      "time.in_progress",
+      "time.in_review",
+      "time.start_delay",
+      "time.blocked",
+      "time.integration",
+      "tasks.reopened",
+      "findings.gate_only"
+    ]
+  },
+  "required_changes": [],
+  "summary": "",
+  "bottlenecks": [
+    {
+      "id": "B1",
+      "metrics": [
+        "time.blocked"
+      ],
+      "evidence": "time.blocked = 2661.5 seconds per task (6 of 10 observed)",
+      "cause": ""
+    },
+    {
+      "id": "B2",
+      "metrics": [
+        "rounds.correction"
+      ],
+      "evidence": "rounds.correction = 17 reviews that requested changes (6 of 10 observed)",
+      "cause": ""
+    },
+    {
+      "id": "B3",
+      "metrics": [
+        "findings.gate_only"
+      ],
+      "evidence": "findings.gate_only = 4 blocking findings of the gate review (4 of 4 observed)",
+      "cause": ""
+    },
+    {
+      "id": "B4",
+      "metrics": [
+        "tasks.blocked"
+      ],
+      "evidence": "tasks.blocked = 8 tasks (6 of 10 observed)",
+      "cause": ""
+    }
+  ],
+  "changes": [],
+  "acceptance": [],
+  "rollback": ""
+}

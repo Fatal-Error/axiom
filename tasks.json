@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 301,
+  "revision": 302,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -112,7 +112,11 @@
         "fingerprint": "e85db12097213fc302c82e84919b9cb1eb5bb99f9f9beca109aad3c85ddd2ad5"
       }
     },
-    "retrospective": {}
+    "retrospective": {
+      "due": [
+        "M7"
+      ]
+    }
   },
   "milestones": [
     {
@@ -2987,7 +2991,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Milestone gate",
       "review_block": "M7-GATE",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 3,
       "evidence": [
         {
@@ -3018,9 +3022,9 @@
       "worktree": null,
       "base_sha": "cbec8dc362cd4bb9784aeb7e6610d7dfb5928378",
       "head_sha": "d0611718a415834a0e2c0561f2a3eb1a41a4c452",
-      "integrated_sha": null,
+      "integrated_sha": "a440c491a0095c715b449f32d0413de2f92bf3ba",
       "claimed_at": "2026-12-30T22:30:19Z",
-      "updated_at": "2026-12-30T22:47:52Z",
+      "updated_at": "2026-12-30T22:48:17Z",
       "review": {
         "type": "deep",
         "block": "M7-GATE",
