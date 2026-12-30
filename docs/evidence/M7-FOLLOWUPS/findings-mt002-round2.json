@@ -1,0 +1,6 @@
+[
+ {"id": "L1", "severity": "P3", "blocking": false, "category": "correctness", "phase": "implementation", "summary": "In Lite `--micro new --cancel` on a branch whose name cannot be written as UTF-8 fails after the wipe of request and evidence, no longer before; it leaves a temporary file. Rerunning it from another branch recovers"},
+ {"id": "L2", "severity": "P3", "blocking": false, "category": "security", "phase": "design", "summary": "In Lite, if the work's branch is not found and tasks.json is missing, the committed backlog counts as no rule and the plan is approved (already before)"},
+ {"id": "L3", "severity": "P3", "blocking": false, "category": "testing", "phase": "implementation", "summary": "Two new tests leave temporary repositories behind"},
+ {"id": "L4", "severity": "P3", "blocking": false, "category": "documentation", "phase": "design", "summary": "The request says decoded as UTF-8; the code decodes as the file system does, with the required behaviour"}
+]
