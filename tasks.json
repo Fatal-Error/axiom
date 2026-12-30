@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 273,
+  "revision": 275,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2486,7 +2486,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Authorization boundary",
       "review_block": "M7-RUN",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 2,
       "evidence": [
         {
@@ -2508,9 +2508,9 @@
       "worktree": null,
       "base_sha": "15a28364c4474cc213ee4337d67f162427cb02f6",
       "head_sha": "da5cf7edf2eafe07638f4d6216bf0d7087c3a13c",
-      "integrated_sha": null,
+      "integrated_sha": "010ceff694085bfe8c037d7b5d21695c11afeaff",
       "claimed_at": "2026-12-30T15:36:30Z",
-      "updated_at": "2026-12-30T15:58:30Z",
+      "updated_at": "2026-12-30T16:56:18Z",
       "review": {
         "type": "deep",
         "block": "M7-RUN",
@@ -2590,7 +2590,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes review levels under delegation",
       "review_block": "M7-RUN",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 3,
       "evidence": [
         {
@@ -2630,9 +2630,9 @@
       "worktree": null,
       "base_sha": "f9f06bd8f3c3843619995cbf75c613491a0c2475",
       "head_sha": "b0c255bbc015242a6eb0641fcb9277bf2db48e5b",
-      "integrated_sha": null,
+      "integrated_sha": "010ceff694085bfe8c037d7b5d21695c11afeaff",
       "claimed_at": "2026-12-30T16:47:43Z",
-      "updated_at": "2026-12-30T16:55:54Z",
+      "updated_at": "2026-12-30T16:56:19Z",
       "review": {
         "type": "deep",
         "block": "M7-RUN",
