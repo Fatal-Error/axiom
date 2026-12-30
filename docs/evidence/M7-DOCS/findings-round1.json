@@ -1,0 +1,8 @@
+[
+ {"id": "K1", "severity": "P2", "blocking": true, "category": "documentation", "phase": "verification", "summary": "AC01: the test does not prove every documented command; the inline init command of SKILLS-GUIDE is wrong and the four-target build is not recorded"},
+ {"id": "K2", "severity": "P2", "blocking": true, "category": "privacy", "phase": "implementation", "summary": "Commit 09dc87b, about to be integrated, holds a home path with the local username"},
+ {"id": "K3", "severity": "P2", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "The documented cycle commits neither the journal nor the retrospective"},
+ {"id": "K4", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "The upgrade note does not say that the first Macro write creates the journal"},
+ {"id": "K5", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "Leftovers of the old governance in HANDOFF, CLI-CONTRACTS and AGENTS"},
+ {"id": "K6", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "N is not defined for the --micro commands of SKILLS-GUIDE"}
+]
