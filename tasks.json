@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 247,
+  "revision": 248,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "2de6d1ea4aeb7424e58b8052a029e6aa6840c651c8f16b21fa1a8e28c37000e4",
   "state_owner": "coordinator",
@@ -2486,18 +2486,31 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Authorization boundary",
       "review_block": "M7-RUN",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-035-AC01",
+          "artifact": "docs/evidence/AXI-035/evidence.md",
+          "result": "PASS",
+          "head_sha": "af9464d322fcdb35e0e7f6f803355f14cb3c23b3"
+        },
+        {
+          "acceptance_id": "AXI-035-AC02",
+          "artifact": "docs/evidence/AXI-035/evidence.md",
+          "result": "PASS",
+          "head_sha": "af9464d322fcdb35e0e7f6f803355f14cb3c23b3"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "983166ed-2ed3-4255-9591-c18f21d06580",
       "branch": "axiom/m7-run",
       "worktree": null,
       "base_sha": "df8e6eb74623406e1b03149ae9e4e45e71868f0c",
-      "head_sha": null,
+      "head_sha": "af9464d322fcdb35e0e7f6f803355f14cb3c23b3",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T14:33:52Z",
-      "updated_at": "2026-12-30T14:33:52Z",
+      "updated_at": "2026-12-30T14:39:00Z",
       "review": null,
       "blocker": null
     },
