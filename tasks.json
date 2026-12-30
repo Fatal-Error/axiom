@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 219,
+  "revision": 220,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -2188,18 +2188,31 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Additive data; the write path is covered by the block's deep review",
       "review_block": "M7-RETRO",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-033-AC01",
+          "artifact": "docs/evidence/AXI-033/evidence.md",
+          "result": "PASS",
+          "head_sha": "af5ce2f674e68a4115941fc98d0e0685e026c93e"
+        },
+        {
+          "acceptance_id": "AXI-033-AC02",
+          "artifact": "docs/evidence/AXI-033/evidence.md",
+          "result": "PASS",
+          "head_sha": "af5ce2f674e68a4115941fc98d0e0685e026c93e"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "6560a749-fe54-4321-8c9c-b9e25c0ebc3b",
       "branch": "axiom/m7-retro",
       "worktree": null,
       "base_sha": "9b27a0c7ff5db53769a528b81331f7a2f9170820",
-      "head_sha": null,
+      "head_sha": "af5ce2f674e68a4115941fc98d0e0685e026c93e",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:56:00Z",
-      "updated_at": "2026-12-30T09:56:00Z",
+      "updated_at": "2026-12-30T09:59:54Z",
       "review": null,
       "blocker": null
     },
