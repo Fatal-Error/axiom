@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 207,
+  "revision": 208,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1789,7 +1789,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Core model without writes to user files; reviewed in depth with its block",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 2,
       "evidence": [
         {
@@ -1811,9 +1811,9 @@
       "worktree": null,
       "base_sha": "d08d6d74d428377fb90db731570b16b1d6522292",
       "head_sha": "aeac4edbe7749ad1f1d19ed01a33b2c789b85c0d",
-      "integrated_sha": null,
+      "integrated_sha": "d5825f849e65481a87d3131dca8a928795b5ca4e",
       "claimed_at": "2026-12-30T09:10:48Z",
-      "updated_at": "2026-12-30T09:14:43Z",
+      "updated_at": "2026-12-30T09:14:53Z",
       "review": {
         "type": "block",
         "block": "M7-SKILLS",
