@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 290,
+  "revision": 291,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2987,7 +2987,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Milestone gate",
       "review_block": "M7-GATE",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -3020,8 +3020,50 @@
       "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T17:44:05Z",
-      "updated_at": "2026-12-30T18:00:33Z",
-      "review": null,
+      "updated_at": "2026-12-30T18:10:28Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-GATE",
+        "reviewer": "reviewer-gate-2",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
+        "summary": "G1-G7 resolved; H1 blocking: the coordinator or a worker can act as the person outside the skill lock",
+        "reviewed_at": "2026-12-30T18:10:28Z",
+        "findings": [
+          {
+            "id": "H1",
+            "severity": "P2",
+            "blocking": true,
+            "category": "security",
+            "phase": "design",
+            "summary": "The coordinator, or a worker holding a claim, acts as the person in run authorize, run stop --end, retrospective choose, config and rollback: only the skill lock refuses them"
+          },
+          {
+            "id": "H2",
+            "severity": "P2",
+            "blocking": false,
+            "category": "security",
+            "phase": "design",
+            "summary": "The coordinator, or the owner of a live microtask, can approve a changed Micro plan"
+          },
+          {
+            "id": "H3",
+            "severity": "P3",
+            "blocking": false,
+            "category": "contract",
+            "phase": "implementation",
+            "summary": "Blank names are accepted by --micro approve --by and review --reviewer"
+          },
+          {
+            "id": "H4",
+            "severity": "P3",
+            "blocking": false,
+            "category": "testing",
+            "phase": "verification",
+            "summary": "No test covers the refusal of the owners of unfinished tasks as approvers of the lock"
+          }
+        ]
+      },
       "blocker": null,
       "skills": [
         {
