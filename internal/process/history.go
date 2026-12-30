@@ -63,14 +63,19 @@ type History struct {
 
 	now       *snapshot
 	snaps     map[int]*snapshot
+	lines     int             // of the journal, read
 	uncertain map[string]bool // tasks that unobserved revisions may have changed after their last step
 }
 
-// Point is a moment of the history; the zero value is now.
+// Point is a moment of the history.
 type Point struct {
-	Revision int    `json:"revision"`
-	At       string `json:"at"`
+	Revision int    `json:"revision"`      // 0: the current one
+	Lines    int    `json:"journal_lines"` // of the journal, negative: all
+	At       string `json:"at"`            // for the reader: clocks may go back
 }
+
+// Now is the point with everything known.
+var Now = Point{Lines: -1}
 
 // snapshot is one version of tasks.json, decoded leniently: old versions have
 // other fields.
@@ -85,7 +90,7 @@ type snapshot struct {
 }
 
 // Read builds the history of the backlog in root.
-func Read(root string) (*History, error) { return ReadAt(root, Point{}) }
+func Read(root string) (*History, error) { return ReadAt(root, Now) }
 
 // ReadAt builds the history as it was at a point, so that what was computed then
 // can be computed again.
@@ -106,7 +111,7 @@ func ReadAt(root string, at Point) (*History, error) {
 		h.Revision = at.Revision
 	}
 	snaps, unreadable, err := gitSnapshots(root, h)
-	if unreadable > 0 && at.At == "" { // of now: a plan sees them as unobserved revisions
+	if unreadable > 0 && at.Lines < 0 && at.At == "" { // of now: a plan sees them as unobserved revisions
 		h.Notes = append(h.Notes, fmt.Sprintf("%d committed versions of tasks.json cannot be read", unreadable))
 	}
 	if err != nil {
@@ -121,7 +126,7 @@ func ReadAt(root string, at Point) (*History, error) {
 		return nil, err
 	}
 	h.snaps = snaps
-	h.replay(snaps, h.journal(journal, at.At))
+	h.replay(snaps, h.journal(journal, at.Lines))
 	return h, nil
 }
 
@@ -133,7 +138,7 @@ func ParseJournal(raw []byte) (events []store.Event, malformed []int) {
 			continue
 		}
 		var ev store.Event
-		if json.Unmarshal(line, &ev) != nil || ev.Version != 1 || ev.Revision < 1 || ev.Kind != store.EventWrite && ev.Kind != store.EventMeasure {
+		if json.Unmarshal(line, &ev) != nil || ev.Version != 1 || ev.Revision < 0 || !(ev.Kind == store.EventMeasure || ev.Kind == store.EventWrite && ev.Revision > 0) {
 			malformed = append(malformed, i+1)
 			continue
 		}
@@ -143,39 +148,27 @@ func ParseJournal(raw []byte) (events []store.Event, malformed []int) {
 }
 
 // journal returns the writes up to the revision of the history and pairs the
-// measures made before at ("" for all). What is appended later changes neither:
-// a measure in the same second is out, and an unreadable line counts only when a
-// line that is in follows it.
-func (h *History) journal(raw []byte, at string) map[int]store.Event {
-	h.Malformed = []int{}
+// measures, from the first lines of the journal (limit < 0: all). It only grows at
+// the end, so the same lines give the same result later, whatever the clock does.
+func (h *History) journal(raw []byte, limit int) map[int]store.Event {
+	lines := bytes.Split(raw, []byte("\n"))
+	if len(lines[len(lines)-1]) == 0 {
+		lines = lines[:len(lines)-1]
+	}
+	if limit >= 0 && limit < len(lines) {
+		lines = lines[:limit]
+	}
+	h.lines = len(lines)
+	events, malformed := ParseJournal(bytes.Join(lines, []byte("\n")))
+	h.Malformed = malformed
 	writes := map[int]store.Event{}
 	marks := []store.Event{}
-	pending := []int{}
-	for i, line := range bytes.Split(raw, []byte("\n")) {
-		events, malformed := ParseJournal(line)
-		if len(malformed) > 0 {
-			pending = append(pending, i+1)
-		}
-		if len(events) == 0 {
-			continue
-		}
-		ev := events[0]
+	for _, ev := range events {
 		if ev.Kind == store.EventMeasure {
-			if at != "" && ev.At >= at {
-				continue
-			}
 			marks = append(marks, ev)
-		} else {
-			if ev.Revision > h.Revision { // later, or logged but never written
-				continue
-			}
+		} else if ev.Revision <= h.Revision { // a later one was logged but never written
 			writes[ev.Revision] = ev // the last wins
 		}
-		h.Malformed = append(h.Malformed, pending...)
-		pending = nil
-	}
-	if at == "" {
-		h.Malformed = append(h.Malformed, pending...)
 	}
 	h.Measures, h.Unmatched = Pair(marks)
 	return writes

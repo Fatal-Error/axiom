@@ -402,7 +402,7 @@ func TestGapHidesEveryTaskUntilSeenAgain(t *testing.T) {
 	}
 	// drafted when the last thing known of A-009 precedes the gap
 	w.save(func(i int) bool { return i == 0 || i == 4 })
-	h, err := ReadAt(w.root, Point{Revision: 5})
+	h, err := ReadAt(w.root, Point{Revision: 5, Lines: -1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -436,6 +436,41 @@ func TestReviewsOfOneRound(t *testing.T) {
 	}
 }
 
+// A phase with a start and no end, or the opposite, is not complete.
+func TestHalfMeasures(t *testing.T) {
+	w := sample(t)
+	w.measure("implementation", 9, 10, 50, "A-001")
+	w.save(func(i int) bool { return i != len(w.lines)-1 })
+	m := read(t, w.root).Metrics("M1")
+	for id, exp := range map[string]string{"time.implementation": "null 0/2", "tokens.total": "1000 0/2"} {
+		if got := metric(t, m, id); show(got) != exp || got.Reason == "" {
+			t.Errorf("%s: %+v, want %s", id, got, exp)
+		}
+	}
+}
+
+// The milestone may have begun before the first claim seen: whether A-009 waited
+// for A-001 is then unknown (G4).
+func TestDelayWithAnUnknownBeginning(t *testing.T) {
+	w := newWorld(t)
+	w.add("A-001", "M0", "DEEP")
+	w.add("A-002", "M1", "DEEP")
+	w.add("A-009", "M1", "DEEP", "A-001")
+	w.claim(0, "A-002")
+	w.claim(1, "A-001")
+	w.step(2, "A-002", func(x *domain.Task) { x.Status, x.ClaimedAt = "TODO", nil })
+	w.submit(3, "A-001")
+	w.review(4, "A-001", "APPROVED")
+	w.done(5, "A-001")
+	w.claim(6, "A-009")
+	for i, exp := range map[int]string{0: "1 2/2", 6: "null 1/2"} { // what precedes the claim of A-009 is lost
+		w.save(func(line int) bool { return line >= i })
+		if got := show(metric(t, read(t, w.root).Metrics("M1"), "tasks.delayed_by_dependencies")); got != exp {
+			t.Errorf("without %d lines: %s, want %s", i, got, exp)
+		}
+	}
+}
+
 // Partial times are not compared (F5).
 func TestPartialTimesAreNotCompared(t *testing.T) {
 	five, three := 5.0, 3.0
@@ -459,15 +494,13 @@ func TestPlanIsStableAndNotOverwritten(t *testing.T) {
 		t.Fatal(err)
 	}
 	path, p := load(t, w, "M1")
-	// as if drafted right after the closure, and not now
-	p.AsOf.At = at(57)
 	complete(p)
 	text, _ := json.Marshal(p)
 	if err := os.WriteFile(path, text, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	w.claim(100, "B-001")
-	w.measure("review", 57, 102, 5, "A-001")    // starts in the second of the draft
+	w.measure("review", 1, 2, 5, "A-001")       // the clock went back before the draft
 	w.step(0, "B-001", func(x *domain.Task) {}) // a clock set back
 	w.lines = append(w.lines, "not json")
 	w.save(nil)
@@ -529,7 +562,7 @@ func TestRestoreIsProposedWhenQualityWorsens(t *testing.T) {
 		w.done(from+3, id)
 	}
 	required := func(w *world) ([]Change, *Comparison) {
-		c, err := Compute(w.root, "M2", Point{})
+		c, err := Compute(w.root, "M2", Now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -542,7 +575,7 @@ func TestRestoreIsProposedWhenQualityWorsens(t *testing.T) {
 		t.Fatal("restore without a quality loss", got)
 	}
 	w := build(func(w *world) { quick(w, 60, "B-001"); quick(w, 70, "B-009") })
-	if c, err := Compute(w.root, "M1", Point{}); err != nil || c.Comparison != nil {
+	if c, err := Compute(w.root, "M1", Now); err != nil || c.Comparison != nil {
 		t.Fatalf("M1 compared with a milestone closed after it: %+v %v", c, err)
 	}
 	// B-001 waited 4 minutes for M1, before its own milestone began; B-009 waited 7 for B-001

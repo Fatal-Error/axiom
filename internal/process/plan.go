@@ -152,7 +152,7 @@ func Compute(root, milestone string, at Point) (*Computed, error) {
 	if !known {
 		return nil, fmt.Errorf("%w: milestone %q has no tasks", ErrInput, milestone)
 	}
-	c := &Computed{Milestone: milestone, Interim: closed(milestone) == "", AsOf: Point{h.Revision, at.At},
+	c := &Computed{Milestone: milestone, Interim: closed(milestone) == "", AsOf: Point{h.Revision, h.lines, at.At},
 		Coverage:      Coverage{h.Revision, h.Observed, h.Unobserved, h.Malformed, len(h.Unmatched), h.Notes},
 		Configuration: h.config(milestone, h.Revision, all), Metrics: h.Metrics(milestone), Required: []Change{}}
 	limit, base := closed(milestone), ""
@@ -248,7 +248,7 @@ func byID(list []Metric) map[string]Metric {
 // complete. A plan somebody worked on is replaced only on request.
 func Draft(root, milestone string, replace bool) (*ProcessImprovementPlan, string, error) {
 	root = filepath.Clean(root)
-	c, err := Compute(root, milestone, Point{At: time.Now().UTC().Format("2006-01-02T15:04:05Z")})
+	c, err := Compute(root, milestone, Point{Lines: -1, At: time.Now().UTC().Format("2006-01-02T15:04:05Z")})
 	if err != nil {
 		return nil, "", err
 	}
@@ -410,7 +410,7 @@ func Check(root, milestone string, interim bool) (*ProcessImprovementPlan, []byt
 	if p.Milestone != milestone || p.Interim != interim {
 		return nil, nil, nil, fmt.Errorf("%w: %s holds another retrospective (milestone %s, interim %v)", ErrInput, path, p.Milestone, p.Interim)
 	}
-	if _, err := time.Parse(time.RFC3339, p.AsOf.At); err != nil || p.AsOf.Revision < 1 {
+	if _, err := time.Parse(time.RFC3339, p.AsOf.At); err != nil || p.AsOf.Revision < 1 || p.AsOf.Lines < 0 {
 		return nil, nil, nil, fmt.Errorf("%w: %s: as_of is not valid", ErrInput, path)
 	}
 	c, err := Compute(root, milestone, p.AsOf)

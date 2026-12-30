@@ -20,3 +20,5 @@ The reviewer ran every check (exit 0), 9 mutations (7 killed; G4 and a shortcut 
 ## Outcome
 
 D007: the correction of a finding introduced a new blocking one (G1), so the task is blocked and the product owner decides on round 3. Blocking findings went from 4 to 2.
+
+Decision (2026-12-30): the product owner authorized round 3.

@@ -3,12 +3,13 @@
   "milestone": "M2",
   "interim": false,
   "as_of": {
-    "revision": 224,
-    "at": "2026-12-30T10:27:36Z"
+    "revision": 229,
+    "journal_lines": 0,
+    "at": "2026-12-30T10:44:49Z"
   },
   "coverage": {
-    "revisions": 224,
-    "observed": 152,
+    "revisions": 229,
+    "observed": 156,
     "unobserved": [
       {
         "from": 2,
@@ -97,6 +98,10 @@
       {
         "from": 223,
         "to": 223
+      },
+      {
+        "from": 228,
+        "to": 228
       }
     ],
     "malformed": [],
@@ -124,7 +129,7 @@
       "sample": 0,
       "expected": 4,
       "source": "axiom measure",
-      "reason": "no `axiom measure` start and end for this phase"
+      "reason": "no `axiom measure` for this phase, or a start or end without the other"
     },
     {
       "id": "time.verification",
@@ -133,7 +138,7 @@
       "sample": 0,
       "expected": 4,
       "source": "axiom measure",
-      "reason": "no `axiom measure` start and end for this phase"
+      "reason": "no `axiom measure` for this phase, or a start or end without the other"
     },
     {
       "id": "time.review",
@@ -142,7 +147,7 @@
       "sample": 0,
       "expected": 4,
       "source": "axiom measure",
-      "reason": "no `axiom measure` start and end for this phase"
+      "reason": "no `axiom measure` for this phase, or a start or end without the other"
     },
     {
       "id": "time.in_progress",
@@ -291,7 +296,7 @@
       "sample": 0,
       "expected": 4,
       "source": "axiom measure",
-      "reason": "no tokens declared with `axiom measure end --tokens`"
+      "reason": "no tokens declared with `axiom measure end --tokens`, or a measure without its end"
     }
   ],
   "comparison": {
@@ -312,7 +317,7 @@
     ]
   },
   "required_changes": [],
-  "summary": "M2 took 73088 s, about 20 hours, from the first claim to the closed gate. The cause that can be shown is AXI-012, blocked twice waiting for native Windows runs; the first one failed and found a real installer defect. Only the gate was observed without gaps, so the mean times describe one task of four and support no conclusion. Findings, tokens and declared phase times were not recorded.",
+  "summary": "M2 took 73088 s, about 20 hours, from the first claim to the closed gate. The cause that can be shown is AXI-012, blocked twice waiting for native Windows runs; the first one failed and found a real installer defect. Only the gate was observed without gaps, so the mean times describe one task of four and support no conclusion. Findings were recorded as prose, not as structured data; tokens and declared phase times were not recorded.",
   "bottlenecks": [
     {
       "id": "B1",

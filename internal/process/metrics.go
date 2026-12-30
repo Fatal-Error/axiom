@@ -90,7 +90,8 @@ func (h *History) tracks() map[string]*track {
 			out[id] = t
 		}
 		switch x := s.State; {
-		case s.Exact, isNew && x.Attempt == 0, !isNew && x.UpdatedAt == t.last.UpdatedAt: // every write stamps the task
+		case isNew && x.Attempt == 0 && x.Status == "TODO": // no past
+		case !isNew && (s.Exact || x.UpdatedAt == t.last.UpdatedAt): // every write stamps the task
 		case x.Status == "IN_PROGRESS" && x.Attempt == 1 && x.ClaimedAt == x.UpdatedAt && t.last.Status != "DONE": // nothing to hide before a first claim
 		default:
 			t.hidden = true
@@ -155,10 +156,10 @@ func (h *History) Metrics(milestone string) []Metric {
 	begin, beginKnown := "", true // the first claim; not known: an earlier one was not observed
 	for _, id := range ids {
 		t := all[id]
-		if t.claimed != "" || t.last.Attempt > 0 {
+		if t.claimed != "" || t.last.Attempt > 0 || t.last.Status == "DONE" {
 			started = append(started, id)
 		}
-		if !t.first && (t.claimed != "" || t.last.Attempt > 0 || t.last.Status == "DONE") {
+		if !t.first && len(started) > 0 && started[len(started)-1] == id {
 			beginKnown = false
 		}
 		if t.last.Status == "DONE" {
@@ -231,10 +232,16 @@ func (h *History) Metrics(milestone string) []Metric {
 			}
 		}
 	}
+	half := map[string]bool{} // a start without end, or the opposite: that phase lasted longer
+	for _, ev := range h.Unmatched {
+		for _, id := range ev.Tasks {
+			half[id], half[id+" "+ev.Phase] = true, true
+		}
+	}
 	for _, p := range Phases {
-		mean("time."+p, fromMeasures, "no `axiom measure` start and end for this phase", done, func(id string) (float64, bool) {
+		mean("time."+p, fromMeasures, "no `axiom measure` for this phase, or a start or end without the other", done, func(id string) (float64, bool) {
 			v, ok := spent[p][id]
-			return v, ok
+			return v, ok && !half[id+" "+p]
 		})
 	}
 
@@ -348,7 +355,7 @@ func (h *History) Metrics(milestone string) []Metric {
 	reviewed, reviewedSeen := 0, 0
 	for _, id := range started {
 		t := all[id]
-		if len(t.reviews) > 0 || t.last.Status == "DONE" && t.last.Mode != "FAST" {
+		if len(t.reviews) > 0 || t.hidden || t.last.Status == "DONE" && t.last.Mode != "FAST" {
 			reviewed++
 			if !t.hidden {
 				reviewedSeen++
@@ -408,7 +415,9 @@ func (h *History) Metrics(milestone string) []Metric {
 	total, with, byLevel := 0.0, 0, map[string]float64{}
 	for _, id := range started {
 		if v, ok := tokens[id]; ok {
-			with++
+			if !half[id] {
+				with++
+			}
 			total += v
 			byLevel[all[id].last.Mode] += v
 		}
@@ -416,6 +425,6 @@ func (h *History) Metrics(milestone string) []Metric {
 	for k, v := range byLevel {
 		byLevel[k] = round(v)
 	}
-	count("tokens.total", "tokens declared", fromMeasures, "no tokens declared with `axiom measure end --tokens`", int(math.Round(total)), byLevel, with, len(started))
+	count("tokens.total", "tokens declared", fromMeasures, "no tokens declared with `axiom measure end --tokens`, or a measure without its end", int(math.Round(total)), byLevel, with, len(started))
 	return out
 }

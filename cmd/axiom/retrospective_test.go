@@ -69,6 +69,9 @@ func TestRetrospectiveStartsWhenAGateCloses(t *testing.T) {
 	if out := run(0, "ready"); strings.Contains(out, "retrospectives_due") {
 		t.Fatal(out)
 	}
+	// measured until the second of the closure, as when commands are chained (review M7-RETRO G1)
+	run(0, "measure", "start", "PRJ-001", "--phase", "review")
+	run(0, "measure", "end", "PRJ-001", "--phase", "review", "--tokens", "7")
 	out := run(0, "done", "PRJ-001")
 	if !strings.Contains(out, `"plan": ".axiom/retrospectives/M1.json"`) || strings.Contains(out, `"error"`) {
 		t.Fatal(out)
@@ -76,6 +79,18 @@ func TestRetrospectiveStartsWhenAGateCloses(t *testing.T) {
 	raw, err := os.ReadFile(r.path(".axiom/retrospectives/M1.json"))
 	if err != nil || !strings.Contains(string(raw), `"interim": false`) {
 		t.Fatal(err, string(raw))
+	}
+	var draft struct {
+		Metrics []struct {
+			ID    string   `json:"id"`
+			Value *float64 `json:"value"`
+		} `json:"metrics"`
+	}
+	_ = json.Unmarshal(raw, &draft)
+	for _, m := range draft.Metrics {
+		if m.ID == "tokens.total" && (m.Value == nil || *m.Value != 7) || m.ID == "time.review" && m.Value == nil {
+			t.Errorf("%+v", m)
+		}
 	}
 	for _, cmd := range [][]string{{"status"}, {"ready"}, {"handoff"}} {
 		if out := run(0, cmd...); !strings.Contains(out, `"retrospectives_due": [`) || strings.Contains(out, `"kind": "ready"`) {
