@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 297,
+  "revision": 298,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2987,105 +2987,20 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Milestone gate",
       "review_block": "M7-GATE",
-      "status": "BLOCKED",
+      "status": "TODO",
       "attempt": 2,
-      "evidence": [
-        {
-          "acceptance_id": "AXI-038-AC01",
-          "artifact": "docs/evidence/AXI-038/evidence.md",
-          "result": "PASS",
-          "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
-          "type": "e2e"
-        },
-        {
-          "acceptance_id": "AXI-038-AC02",
-          "artifact": "docs/evidence/AXI-038/evidence.md",
-          "result": "PASS",
-          "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
-          "type": "inspection"
-        },
-        {
-          "acceptance_id": "AXI-038-AC03",
-          "artifact": ".axiom/retrospectives/M7.interim.json",
-          "result": "PASS",
-          "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
-          "type": "document"
-        }
-      ],
-      "owner": "coordinator",
-      "claim_id": "618fc1f5-189e-496e-b95b-d34d90851669",
-      "branch": "axiom/m7-gate",
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
       "worktree": null,
-      "base_sha": "66ad16dfd3648b7a81230ba5d985913db1405d59",
-      "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
+      "base_sha": null,
+      "head_sha": null,
       "integrated_sha": null,
-      "claimed_at": "2026-12-30T21:13:30Z",
-      "updated_at": "2026-12-30T21:29:02Z",
-      "review": {
-        "type": "deep",
-        "block": "M7-GATE",
-        "reviewer": "reviewer-gate-3",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
-        "summary": "H1-H4 resolved; I1 (introduced by the correction) and I2 blocking, both on Micro approval",
-        "reviewed_at": "2026-12-30T21:29:02Z",
-        "findings": [
-          {
-            "id": "I1",
-            "severity": "P2",
-            "blocking": true,
-            "category": "usability",
-            "phase": "design",
-            "summary": "Introduced by the correction of H1/H2: who approves a Micro plan and works on it under the same name is locked out when the plan changes, because approve asks for a release and release asks for an approval"
-          },
-          {
-            "id": "I2",
-            "severity": "P2",
-            "blocking": true,
-            "category": "security",
-            "phase": "design",
-            "summary": "The Lite tracker approves a Micro plan for anybody, also next to a Macro backlog with authorized_people; the guide says it refuses such a tracker"
-          },
-          {
-            "id": "I3",
-            "severity": "P2",
-            "blocking": false,
-            "category": "security",
-            "phase": "implementation",
-            "summary": "Micro approval falls back to the weaker rule when the list cannot be read, is null, or an older commit is checked out"
-          },
-          {
-            "id": "I4",
-            "severity": "P3",
-            "blocking": false,
-            "category": "testing",
-            "phase": "verification",
-            "summary": "Three mutations of the new rule survive: Macro workers in a Micro approval, owners in REVIEW or BLOCKED, identity of a rollback"
-          },
-          {
-            "id": "I5",
-            "severity": "P3",
-            "blocking": false,
-            "category": "clarity",
-            "phase": "design",
-            "summary": "A rollback to stricter reviews by who is not an authorized person does not count as stepping in, and nothing says so"
-          },
-          {
-            "id": "I6",
-            "severity": "P3",
-            "blocking": false,
-            "category": "documentation",
-            "phase": "documentation",
-            "summary": "HANDOFF does not say that this repository needs a name in authorized_people before the final retrospective"
-          }
-        ]
-      },
-      "blocker": {
-        "reason": "D007: the correction introduced a blocking finding (I1); I2 also open",
-        "owner": "coordinator",
-        "unblock_condition": "The owner decides I1 and I2 and authorizes round 4",
-        "since": "2026-12-30T21:29:02Z"
-      },
+      "claimed_at": null,
+      "updated_at": "2026-12-30T22:30:18Z",
+      "review": null,
+      "blocker": null,
       "previous_attempts": [
         {
           "attempt": 1,
@@ -3176,22 +3091,112 @@
               "reason": "specialization for stack go (skill lock)"
             }
           ]
-        }
-      ],
-      "skills": [
-        {
-          "role": "implement",
-          "id": "implement-go",
-          "version": "1.0.0",
-          "sha256": "3de2e557f3e093c20291b9d85871c98d60e0de15bd3693b739120d888d85288f",
-          "reason": "specialization for stack go (skill lock)"
         },
         {
-          "role": "review",
-          "id": "review-go",
-          "version": "1.0.0",
-          "sha256": "3ad68478d126e30f18027c8b9d0ff34a9775cc3b49a8903fcd3c13dc0a1b2898",
-          "reason": "specialization for stack go (skill lock)"
+          "attempt": 2,
+          "claim_id": "618fc1f5-189e-496e-b95b-d34d90851669",
+          "status": "BLOCKED",
+          "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
+          "review": {
+            "type": "deep",
+            "block": "M7-GATE",
+            "reviewer": "reviewer-gate-3",
+            "result": "CHANGES_REQUESTED",
+            "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
+            "summary": "H1-H4 resolved; I1 (introduced by the correction) and I2 blocking, both on Micro approval",
+            "reviewed_at": "2026-12-30T21:29:02Z",
+            "findings": [
+              {
+                "id": "I1",
+                "severity": "P2",
+                "blocking": true,
+                "category": "usability",
+                "phase": "design",
+                "summary": "Introduced by the correction of H1/H2: who approves a Micro plan and works on it under the same name is locked out when the plan changes, because approve asks for a release and release asks for an approval"
+              },
+              {
+                "id": "I2",
+                "severity": "P2",
+                "blocking": true,
+                "category": "security",
+                "phase": "design",
+                "summary": "The Lite tracker approves a Micro plan for anybody, also next to a Macro backlog with authorized_people; the guide says it refuses such a tracker"
+              },
+              {
+                "id": "I3",
+                "severity": "P2",
+                "blocking": false,
+                "category": "security",
+                "phase": "implementation",
+                "summary": "Micro approval falls back to the weaker rule when the list cannot be read, is null, or an older commit is checked out"
+              },
+              {
+                "id": "I4",
+                "severity": "P3",
+                "blocking": false,
+                "category": "testing",
+                "phase": "verification",
+                "summary": "Three mutations of the new rule survive: Macro workers in a Micro approval, owners in REVIEW or BLOCKED, identity of a rollback"
+              },
+              {
+                "id": "I5",
+                "severity": "P3",
+                "blocking": false,
+                "category": "clarity",
+                "phase": "design",
+                "summary": "A rollback to stricter reviews by who is not an authorized person does not count as stepping in, and nothing says so"
+              },
+              {
+                "id": "I6",
+                "severity": "P3",
+                "blocking": false,
+                "category": "documentation",
+                "phase": "documentation",
+                "summary": "HANDOFF does not say that this repository needs a name in authorized_people before the final retrospective"
+              }
+            ]
+          },
+          "evidence": [
+            {
+              "acceptance_id": "AXI-038-AC01",
+              "artifact": "docs/evidence/AXI-038/evidence.md",
+              "result": "PASS",
+              "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
+              "type": "e2e"
+            },
+            {
+              "acceptance_id": "AXI-038-AC02",
+              "artifact": "docs/evidence/AXI-038/evidence.md",
+              "result": "PASS",
+              "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
+              "type": "inspection"
+            },
+            {
+              "acceptance_id": "AXI-038-AC03",
+              "artifact": ".axiom/retrospectives/M7.interim.json",
+              "result": "PASS",
+              "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
+              "type": "document"
+            }
+          ],
+          "reason": "Owner: release, block and unblock pass on a changed Micro plan (I1); Lite refuses a project with authorized_people or runs (I2); round 4 and following authorized with the same limits; owner to be added to authorized_people after the integration",
+          "at": "2026-12-30T22:30:18Z",
+          "skills": [
+            {
+              "role": "implement",
+              "id": "implement-go",
+              "version": "1.0.0",
+              "sha256": "3de2e557f3e093c20291b9d85871c98d60e0de15bd3693b739120d888d85288f",
+              "reason": "specialization for stack go (skill lock)"
+            },
+            {
+              "role": "review",
+              "id": "review-go",
+              "version": "1.0.0",
+              "sha256": "3ad68478d126e30f18027c8b9d0ff34a9775cc3b49a8903fcd3c13dc0a1b2898",
+              "reason": "specialization for stack go (skill lock)"
+            }
+          ]
         }
       ]
     }
