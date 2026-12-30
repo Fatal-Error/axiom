@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 209,
+  "revision": 210,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1989,7 +1989,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Skill content and read-only resolution; reviewed in depth with its block",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 4,
       "evidence": [
         {
@@ -2011,9 +2011,9 @@
       "worktree": null,
       "base_sha": "3b88b28713cb466ad3ca25adf4b7b2edc3071b5f",
       "head_sha": "d6afbea4bba19e180df43f0275bb0a6217d79f64",
-      "integrated_sha": null,
+      "integrated_sha": "d5825f849e65481a87d3131dca8a928795b5ca4e",
       "claimed_at": "2026-12-30T09:11:24Z",
-      "updated_at": "2026-12-30T09:14:43Z",
+      "updated_at": "2026-12-30T09:14:53Z",
       "review": {
         "type": "block",
         "block": "M7-SKILLS",
