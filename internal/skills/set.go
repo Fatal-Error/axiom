@@ -285,11 +285,15 @@ func inherit(p *Resolved, c *Skill) (*Resolved, domain.Errors) {
 	refs("outputs", &r.Outputs, p.Outputs)
 
 	r.Sections = append([]Section{}, p.Sections...)
-	at := map[string]int{}
+	at, titles := map[string]int{}, map[string]string{}
 	for i, x := range r.Sections {
 		at[x.ID] = i
+		titles[strings.ToLower(x.Title)] = x.ID
 	}
 	for _, x := range c.Sections {
+		if other := titles[strings.ToLower(x.Title)]; other != "" && other != x.ID {
+			errs = append(errs, e("section.title", "%s: section %s repeats the title of section %s", c.ID, x.ID, other))
+		}
 		i, known := at[x.ID]
 		switch {
 		case !known:

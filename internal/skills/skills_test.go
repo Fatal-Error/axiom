@@ -144,6 +144,14 @@ func TestRefused(t *testing.T) {
 		"structured purpose":      {child(`"purpose":"## Claim (mandatory)"`, fill), "skill.purpose", "plain text"},
 		"multi-line purpose":      {child(`"purpose":"x\n\n## Claim"`, fill), "skill.purpose", "one line"},
 		"comment prerequisite":    {child(`"prerequisites":["a <!-- b"]`, fill), "skill.prerequisites", "plain text"},
+		"html inside a line":      {child("", fill+"text <details><summary>x\n"), "section.html", "line 3"},
+		"escaped backtick":        {child("", fill+"\\` <div hidden> `\n"), "section.html", "line 3"},
+		"fence in purpose":        {child("\"purpose\":\"```\"", fill), "skill.purpose", "plain text"},
+		"tilde fence in purpose":  {child(`"purpose":"~~~ note"`, fill), "skill.purpose", "plain text"},
+		"no-break space":          {child("", fill+"\u00a0## Claim (mandatory)\n"), "skill.encoding", "space"},
+		"zero-width space":        {child("", fill+"a\u200bb\n"), "skill.encoding", "invisible"},
+		"repeated title":          {child("", fill+"## final: claim {#claim-two}\nx\n"), "section.title", "claim-two repeats the title of section claim"},
+		"nested key":              {child(`"inputs":[{"contract":"TaskBrief","fields":["task_id"],"Fields":["spec"]}]`, fill), "skill.front_matter", `"Fields"`},
 		"invalid UTF-8":           {child("", fill+"\xff\n"), "skill.encoding", "UTF-8"},
 		"lone carriage return":    {child("", fill+"x\r## Claim\n"), "skill.encoding", "control"},
 		"repeated key":            {child(`"stack":"go","stack":"java"`, fill), "skill.front_matter", `"stack"`},
@@ -187,11 +195,26 @@ func TestContractsBeforeExecution(t *testing.T) {
 // Ordinary Markdown stays allowed, and a rule or list after blank lines is no heading.
 func TestAllowedMarkdown(t *testing.T) {
 	withoutBuiltin(t)
-	body := fill + "\n### Sub\n\n- item with `<name>` and `a < b`\n\n---\n\n| a | b |\n|---|---|\n\n~~~sh\n# comment\n<!-- x -->\n## x\n~~~\n"
+	body := fill + "\n### Sub\n\n- item with `<name>`, `<!-- x -->` and a < b\n<https://example.com/a>\n\n---\n\n| a | b |\n|---|---|\n\n~~~sh\n# comment\n<!-- x -->\n## x\n~~~\n"
 	set, errs := loadSources(t, map[string]string{"base": base, "child": src(m("child", `"extends":"base"`), body)})
 	r, rerrs := set.Resolve("child")
 	if len(errs)+len(rerrs) > 0 || !strings.Contains(string(Render(r)), "# comment\n<!-- x -->") {
 		t.Fatal(errs, rerrs)
+	}
+}
+
+// Whatever text a child manages to write, it comes after every mandatory rule.
+func TestFinalSectionsComeFirst(t *testing.T) {
+	r := &Resolved{Meta: Meta{ID: "x", Purpose: "PURPOSE"}, Sections: []Section{{Kind: Default, Title: "A", Body: "```\nDEFAULT"},
+		{Kind: Final, Title: "Rule", Body: "RULE"}, {Kind: Default, Title: "B", Body: "x"}, {Kind: Final, Title: "Own", Body: "OWN"}}}
+	text := string(Render(r))
+	last := -1
+	for _, want := range []string{"first 2 sections: Rule; Own.", "## Rule (mandatory)\n\nRULE\n", "## Own (mandatory)\n\nOWN\n", "PURPOSE", "DEFAULT"} {
+		i := strings.Index(text, want)
+		if i <= last {
+			t.Fatalf("%q missing or out of order:\n%s", want, text)
+		}
+		last = i
 	}
 }
 

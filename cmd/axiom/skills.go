@@ -53,8 +53,12 @@ func loadSkills(fs *flag.FlagSet, argv []string) (string, *skills.Set, domain.Er
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		return "", nil, nil, exitBadInput
 	}
-	if top, err := store.GitOut(rootAbs, "rev-parse", "--show-toplevel"); err == nil && top != "" {
-		rootAbs = filepath.FromSlash(top) // as init: a subdirectory means its repository
+	explicit := false
+	fs.Visit(func(f *flag.Flag) { explicit = explicit || f.Name == "root" })
+	if !explicit { // an explicit --root is taken as given, like every tracker command
+		if top, err := store.GitOut(rootAbs, "rev-parse", "--show-toplevel"); err == nil && top != "" {
+			rootAbs = filepath.FromSlash(top)
+		}
 	}
 	set, errs, err := skills.Load(rootAbs)
 	if err != nil {

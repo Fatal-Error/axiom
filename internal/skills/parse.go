@@ -88,7 +88,7 @@ func e(code, format string, a ...interface{}) domain.Error {
 func Parse(raw []byte, origin string) (*Skill, domain.Errors) {
 	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
 	if !utf8.ValidString(text) || strings.IndexFunc(text, hidden) >= 0 {
-		return nil, domain.Errors{e("skill.encoding", "the source must be UTF-8 without control characters")}
+		return nil, domain.Errors{e("skill.encoding", "the source must be UTF-8 without control, invisible or non-ASCII space characters")}
 	}
 	sum := sha256.Sum256([]byte(text))
 	s := &Skill{Origin: origin, SourceSHA256: hex.EncodeToString(sum[:])}
@@ -168,8 +168,9 @@ func (s *Skill) checkMeta() domain.Errors {
 	}
 	for name, list := range map[string][]string{"description": {s.Description}, "purpose": {s.Purpose}, "prerequisites": s.Prerequisites} {
 		for _, v := range list { // rendered in the document: one line, no structure
-			code, _ := (&scanner{}).line(v)
-			if code != "" || strings.ContainsAny(v, "\n\t") || strings.IndexFunc(v, hidden) >= 0 {
+			scan := &scanner{}
+			code, _ := scan.line(v)
+			if code != "" || scan.fence != "" || strings.ContainsAny(v, "\n\t") || strings.IndexFunc(v, hidden) >= 0 {
 				bad("skill."+name, "%s must be plain text on one line", name)
 			}
 		}
@@ -228,21 +229,25 @@ func (s *Skill) checkMeta() domain.Errors {
 	return errs
 }
 
-// hidden matches characters that can alter lines or structure unseen.
+// hidden matches characters that can alter lines or structure unseen: Markdown
+// knows only space and tab, Go's trimming also the others.
 func hidden(r rune) bool {
-	return r != '\n' && r != '\t' && unicode.IsControl(r) || r == '\u2028' || r == '\u2029'
+	return r != '\n' && r != '\t' && r != ' ' && (unicode.IsControl(r) || unicode.IsSpace(r) || unicode.In(r, unicode.Cf, unicode.Z))
 }
 
 var (
 	containerRe = regexp.MustCompile(`^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*`) // indentation, quotes and list markers
 	headingRe   = regexp.MustCompile(`^#{1,2}(?:[ \t]|$)`)
 	underlineRe = regexp.MustCompile(`^(?:=+|-+)[ \t]*$`)
-	htmlRe      = regexp.MustCompile(`^<[!?/A-Za-z]`)
+	codeSpanRe  = regexp.MustCompile("`[^`]+`")
+	htmlRe      = regexp.MustCompile(`<[!?/A-Za-z]`)
+	autolinkRe  = regexp.MustCompile(`<https?://[^<>\s]+>`)
 )
 
 // scanner refuses body lines that would change the structure of the compiled
-// document: a section could otherwise hide or imitate the mandatory ones after
-// it. It is stricter than CommonMark where the two could disagree.
+// document, so that sections stay sections. It is stricter than CommonMark where
+// the two could disagree. The mandatory rules do not depend on it: Render puts
+// them before any text a child controls.
 type scanner struct{ fence, prev string }
 
 func (c *scanner) line(line string) (code, why string) {
@@ -269,10 +274,19 @@ func (c *scanner) line(line string) (code, why string) {
 		return "section.heading", "headings of level 1-2 must be `## final|abstract|default: Title {#id}`"
 	case prev != "" && underlineRe.MatchString(strings.TrimLeft(line, " \t>")):
 		return "section.heading", "underlined headings are not allowed; leave a blank line before a rule"
-	case htmlRe.MatchString(rest) || strings.Contains(line, "<!--"):
+	case htmlRe.MatchString(visible(line)):
 		return "section.html", "HTML is only allowed inside a code fence or inline code"
 	}
 	return "", ""
+}
+
+// visible drops autolinks and inline code; with an escaped backtick the spans
+// are ambiguous and nothing is dropped.
+func visible(line string) string {
+	if !strings.Contains(line, "\\`") {
+		line = codeSpanRe.ReplaceAllString(line, "")
+	}
+	return autolinkRe.ReplaceAllString(line, "")
 }
 
 // exactKeys refuses repeated and differently cased keys, which the decoder accepts.
@@ -292,9 +306,19 @@ func exactKeys(object string) error {
 			return fmt.Errorf("repeated or uppercase key %q", key)
 		}
 		seen[key] = true
-		var skip json.RawMessage
-		if err := dec.Decode(&skip); err != nil {
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
 			return err
+		}
+		var items []json.RawMessage // the format nests objects only inside lists
+		if json.Unmarshal(value, &items) == nil {
+			for _, x := range items {
+				if len(x) > 0 && x[0] == '{' {
+					if err := exactKeys(string(x)); err != nil {
+						return err
+					}
+				}
+			}
 		}
 	}
 	return nil

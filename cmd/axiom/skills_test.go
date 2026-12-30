@@ -47,3 +47,17 @@ func TestSkillsResolveInMicro(t *testing.T) {
 		t.Fatal("validate", code)
 	}
 }
+
+// An explicit --root wins over the enclosing repository: the level must come from the tracker asked for.
+func TestSkillsExplicitRootInsideAnotherRepository(t *testing.T) {
+	outer := newMicroRepo(t)
+	outer.micro(0, "new")
+	outer.plan("MT-002", microtask("MT-001", "FAST", ""), microtask("MT-002", "DEEP", "FINAL", "MT-001"))
+	raw, _ := os.ReadFile(outer.path(".axiom/tasks.json"))
+	inner := outer.path("pkg")
+	mustWrite(t, inner+"/.axiom/tasks.json", []byte(strings.Replace(strings.Replace(string(raw), `"execution_mode": "FAST"`, `"execution_mode": "STANDARD"`, 1), `"review_block": null`, `"review_block": "B"`, 1)))
+	code, out := cli(t, "--micro", "skills", "resolve", "--root", inner, "--task", "MT-001", "--role", "review", "--stack", "java")
+	if code != exitOK || !strings.Contains(string(out), `"review_level": "STANDARD"`) {
+		t.Fatalf("exit %d %s", code, out)
+	}
+}

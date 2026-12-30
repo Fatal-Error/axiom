@@ -17,3 +17,5 @@ Round 1: F2-F15 resolved (F7 only for top-level keys). F1 still open through G1 
 The coordinator reclassifies G3 as blocking: the level must always be the plan's. The reviewer reran gofmt, vet (three systems), `go test -race ./...`, `scripts/verify.py` (all exit 0) and ten mutations (all killed). `axiom init` identical before and after. Not checked: native Windows and macOS, concurrent `compile --apply`, browser rendering.
 
 Fix by construction in round 3: the compiled file puts every `final` section, base first, before any text a child controls.
+
+Measured by the coordinator's harness: 280 s, 134341 tokens (reviewer agent).
