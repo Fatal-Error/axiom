@@ -129,6 +129,9 @@ func TestOnlyAuthorizedPeopleDecide(t *testing.T) {
 	for _, forge := range []func(tr *domain.Tracker){
 		func(tr *domain.Tracker) { tr.Process.Authorizations[0].Identity = "verified" },
 		func(tr *domain.Tracker) { tr.Process.Decisions[0].Identity = "verified" },
+		func(tr *domain.Tracker) {
+			tr.Process.Decisions[len(tr.Process.Decisions)-1].Rollback = &domain.Rollback{Identity: "verified"}
+		},
 		func(tr *domain.Tracker) { tr.Process.Runs[0].History[0].Identity = "verified" },
 		func(tr *domain.Tracker) { tr.ExecutionPolicy.Skills.Approval.Identity = "verified" },
 		func(tr *domain.Tracker) { tr.AuthorizedPeople = []string{"ada", " ADA"} },

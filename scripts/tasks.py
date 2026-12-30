@@ -218,7 +218,7 @@ def locked(root, micro=False):
 
 
 def governed(d):
-    """Fields only the Go CLI enforces (skill lock, typed evidence, findings, due retrospectives, runs): this tool must not write around them.
+    """Fields only the Go CLI enforces (skill lock, typed evidence, findings, due retrospectives, runs, who decides): this tool must not write around them.
     It runs before validation, also on hand-written drafts: a missing or null key is not an error here."""
     def rows(x, key):
         return [r for r in x.get(key) or [] if isinstance(r, dict)]
@@ -229,8 +229,7 @@ def governed(d):
             found.append(f"execution_policy.retrospective.{key}")
     if any(r.get("changes") for r in rows(policy.get("retrospective") or {}, "recorded")):
         found.append("execution_policy.retrospective.recorded.changes")
-    if "process" in d:
-        found.append("process")
+    found += [key for key in ("process", "authorized_people") if key in d]
     for t in rows(d, "tasks"):
         found += [f"{ac.get('id')}.evidence_type" for ac in rows(t, "acceptance_criteria") if "evidence_type" in ac]
         for x in [t, *rows(t, "previous_attempts")]:
@@ -716,8 +715,19 @@ def macro_hold(root):
     return None
 
 
+def macro_people(root, branch):
+    """Whether the Macro backlog says who decides, or has agents and runs: then only `axiom` checks who approves.
+    Text, not JSON, and the work's branch too: a damaged, missing or older tasks.json does not hide it."""
+    path = Path(root) / "tasks.json"
+    texts = [path.read_text(encoding="utf-8", errors="replace") if path.is_file() else "",
+             git(root, "show", f"refs/heads/{branch}:./tasks.json", check=False).stdout or ""]
+    return any('"execution_policy"' in x and ('"authorized_people"' in x or '"process"' in x) for x in texts)
+
+
 def do_approve(b, args):
     d = b.data
+    if macro_people(args.root, b.policy.get("integration_branch")):
+        fail("the Macro backlog says who decides, which only the `axiom` CLI enforces: approve with `axiom --micro approve`")
     if not d["tasks"] or any(m["id"] not in b.policy["gates"] for m in d["milestones"]):
         fail("approve needs microtasks and, per milestone, a DEEP gate validating the result against the request")
     for m in d["milestones"]:

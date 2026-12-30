@@ -13,7 +13,7 @@ import (
 //
 // micro is the Micro plan being approved, t the Macro backlog beside it, empty
 // if there is none. Without a list in the backlog, as before 0.3.0 or without
-// `axiom init`, only who works here is refused.
+// `axiom init`, only who works here is refused: see macroTracker.
 //
 // The name is declared by the caller: Axiom cannot verify who runs the command.
 func person(t *domain.Tracker, name, does string, micro ...*domain.Tracker) error {

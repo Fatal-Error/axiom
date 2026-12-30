@@ -40,6 +40,14 @@ runpy.run_path(tool, run_name="__main__")
 """
 
 
+def lite(data):
+    """This repository is governed by the Go CLI (D017): without its fields Lite may write."""
+    for key in ("process", "authorized_people"):
+        data.pop(key, None)
+    for key in ("retrospective", "skills"):
+        data["execution_policy"].pop(key, None)
+
+
 class TasksTool(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
@@ -53,10 +61,7 @@ class TasksTool(unittest.TestCase):
                          status="TODO", attempt=0, evidence=[])
                 t.pop("previous_attempts", None)
                 t.pop("skills", None)
-        # this repository is governed by the Go CLI (D017): without its fields Lite may write
-        data.pop("process", None)
-        for key in ("retrospective", "skills"):
-            data["execution_policy"].pop(key, None)
+        lite(data)
         (self.root / "tasks.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         for name in ("AXIOM-TASKS.md", "DECISIONS.md"):
             shutil.copy(REPO / "docs" / name, self.root / "docs")
@@ -266,7 +271,8 @@ class TasksTool(unittest.TestCase):
         def due(d): d["execution_policy"]["retrospective"] = {"due": ["M1"]}
         def runs(d): d["process"] = {"policy_version": 1}
         def proposals(d): d["execution_policy"]["retrospective"] = {"recorded": [{"changes": [{"id": "X"}]}]}
-        for change in (policy, criterion, recorded, typed, findings, past, due, runs, proposals):
+        def people(d): d["authorized_people"] = []
+        for change in (policy, criterion, recorded, typed, findings, past, due, runs, proposals, people):
             data = json.loads(original)
             change(data)
             path.write_text(json.dumps(data), encoding="utf-8")
@@ -798,6 +804,29 @@ class MicroMode(unittest.TestCase):
         self.micro("approve", "--by", "u", "--summary", "old plan", "--fingerprint", fp, ok=False)
         self.micro("approve", "--by", "u", "--summary", "new plan", "--fingerprint", new)
 
+    def test_who_decides_is_checked_by_the_go_cli(self):
+        """M7-GATE I2: next to a backlog that lists who decides, or has agents, this tool approves for nobody."""
+        path = self.root / "tasks.json"
+        original = path.read_text(encoding="utf-8")
+        self.micro("new", cas=False)
+        self.plan()
+        approve = ("approve", "--by", "agent", "--summary", "x", "--fingerprint", self.fingerprint())
+        listed = json.dumps({**json.loads(original), "authorized_people": ["ada"]})
+        for text in (listed, json.dumps({**json.loads(original), "authorized_people": []}), json.dumps({**json.loads(original), "process": {"agents": ["agent"]}}),
+                     "<<<<<<< HEAD\n" + listed):
+            path.write_text(text, encoding="utf-8")
+            self.assertIn("approve with `axiom --micro approve`", self.micro(*approve, ok=False))
+        path.write_text(listed, encoding="utf-8")
+        self.git("add", "tasks.json")
+        self.git("commit", "-qm", "who decides")
+        for text in (original, ""):  # an older or damaged file does not hide the list of the work's branch
+            path.write_text(text, encoding="utf-8")
+            self.assertIn("approve with `axiom --micro approve`", self.micro(*approve, ok=False))
+        path.write_text(original, encoding="utf-8")
+        self.git("add", "tasks.json")
+        self.git("commit", "-qm", "no list")
+        self.micro(*approve)
+
     def test_new_plan_waits_for_a_due_retrospective(self):
         """D014: a Macro retrospective holds a new Micro plan, not a running one; another tasks.json holds nothing."""
         path = self.root / "tasks.json"
@@ -823,7 +852,7 @@ class MicroMode(unittest.TestCase):
         (self.root / ".axiom" / "tasks.json").write_text(json.dumps(micro), encoding="utf-8")
         data["process"] = {"decisions": [{"milestone": "M1", "plan_sha256": "s", "change": "X"}]}
         path.write_text(json.dumps(data), encoding="utf-8")
-        self.micro(*approve)
+        self.assertIn("approve with `axiom --micro approve`", self.micro(*approve, ok=False))  # decided: Axiom checks who approves
 
     def test_one_approval_runs_the_work_past_a_blocked_microtask(self):
         """One approval authorizes every microtask; one waiting for a user decision is blocked without stopping
@@ -936,6 +965,10 @@ class MicroMode(unittest.TestCase):
             subprocess.run(["git", "clone", "-q", str(REPO), str(clone)], check=True, env=ENV, capture_output=True)
             self.root, self.tool = clone, clone / "scripts" / "tasks.py"
             self.git("checkout", "-q", "-B", "main")
+            tracker = json.loads((clone / "tasks.json").read_text(encoding="utf-8"))
+            lite(tracker)
+            (clone / "tasks.json").write_text(json.dumps(tracker, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            self.git("commit", "-q", "--allow-empty", "-am", "without what only the Go CLI writes")
             macro = (self.root / "tasks.json").read_bytes()
             self.complete()
             self.assertEqual((self.root / "tasks.json").read_bytes(), macro)

@@ -149,8 +149,32 @@ func TestWhoApprovesAMicroPlan(t *testing.T) {
 	try(exitReviewGate, "dev") // changes its own plan
 	try(0, "user")
 
-	// a backlog of before 0.3.0, or none: nobody is listed, who works here is refused
+	// I3: the list committed on the work's branch holds, whatever is checked out
 	raw, _ := os.ReadFile(r.path("tasks.json"))
+	r.git("add", "tasks.json")
+	r.git("commit", "-qm", "who decides")
+	for _, broken := range []string{"", "<<<<<<< HEAD\n" + string(raw), strings.Replace(string(raw), "authorized_people", "authorised_people", 1),
+		regexp.MustCompile(`"authorized_people": \[[^\]]*\]`).ReplaceAllString(string(raw), `"authorized_people": "bob"`),
+		regexp.MustCompile(`"authorized_people": \[[^\]]*\]`).ReplaceAllString(string(raw), `"authorized_people": null`)} {
+		mustWrite(t, r.path("tasks.json"), []byte(broken))
+		try(exitReviewGate, "bob")
+		try(0, "user")
+	}
+	r.git("checkout", "-q", "--", "tasks.json")
+	r.git("checkout", "-q", "HEAD~2") // before axiom init
+	try(exitReviewGate, "bob")
+	try(0, "user")
+	r.git("checkout", "-q", "main")
+
+	// who works in the Macro backlog does not approve either, even if listed
+	d, _ := domain.Load(r.path("tasks.json"))
+	who := "User"
+	d.Tasks = append(d.Tasks, &domain.Task{ID: "X-1", Status: "REVIEW", Owner: &who})
+	with, _ := json.Marshal(d)
+	mustWrite(t, r.path("tasks.json"), with)
+	try(exitReviewGate, "user")
+
+	// a backlog of before 0.3.0, or none: nobody is listed, who works here is refused
 	old := regexp.MustCompile(`(?s)"authorized_people": \[[^\]]*\],\s*`).ReplaceAll(raw, nil)
 	for _, macro := range [][]byte{old, nil} {
 		if macro == nil {
@@ -160,6 +184,8 @@ func TestWhoApprovesAMicroPlan(t *testing.T) {
 		} else {
 			mustWrite(t, r.path("tasks.json"), macro)
 		}
+		r.git("add", "-A", "tasks.json")
+		r.git("commit", "-qm", "backlog without a list")
 		try(exitReviewGate, "dev")
 		try(exitReviewGate, "coordinator")
 		try(0, "bob")

@@ -273,6 +273,7 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - AXI-029..AXI-036 DONE on local `main`. AXI-037 on branch `axiom/m7-docs`, then the gate AXI-038 and the retrospective of M7.
 - This repository is governed by the `axiom` CLI (D017): build it on `main` as `docs/DEVELOPMENT-PROTOCOL.md` (Self-hosting) says. The Lite tracker cannot write `tasks.json` any more.
 - The skill lock (fingerprint `e85db1209721`) was approved by the owner: a change to `implement-go`, `review-go` or the workflow contracts needs a new approval.
+- This repository has no `authorized_people` yet: until "owner" is in it, `retrospective choose` and `skills lock` are refused. The owner agreed (2026-12-30) to have it added in a commit of its own, after AXI-038 is integrated and `.build/axiom` rebuilt (the binary before it cannot read the field).
 - When the gate closes, its retrospective is due at once and the owner chooses among the options of each proposal (D015).
 - Open P3 follow-ups: `docs/evidence/M7-SKILLS/review-round4.md`, `docs/evidence/M7-CONTRACTS/review-round3.md`, `docs/evidence/M7-RETRO/followups.md`, `docs/evidence/M7-RUN/review-round4.md`, `docs/evidence/M7-DOCS/review-round2.md`.
 - Not authorized: push, release, M4, M5, Gatling cutover.

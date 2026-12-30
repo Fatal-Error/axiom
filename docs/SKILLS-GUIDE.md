@@ -261,4 +261,4 @@ axiom doctor
 - Axiom starts no agent. Who coordinates starts reviewers and voters.
 - Names (also those of `authorized_people`), tokens, capabilities given with `--capability`, evidence types and what an option touches are declared: Axiom records them and cannot prove them.
 - The only specialization included is Go. Skills are local files: there is no marketplace.
-- Axiom 0.2.2 and earlier cannot read a tracker that uses `authorized_people`, a lock, a retrospective, runs or typed evidence, and Axiom Lite refuses to write one.
+- Axiom 0.2.2 and earlier cannot read a tracker that uses `authorized_people`, a lock, a retrospective, runs or typed evidence. Axiom Lite refuses to write one, and to approve a Micro plan next to a backlog with `authorized_people` or runs.

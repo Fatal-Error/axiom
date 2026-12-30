@@ -15,8 +15,8 @@ type Scope struct {
 	Micro   bool
 	Command string // recorded in .axiom/journal.jsonl (Macro) or, with Message, in .axiom/events.jsonl (Micro)
 	Message string
-	// PlanChange: Micro, the write changes the approved plan; it is saved with the
-	// old fingerprint, so every other write is refused until a new approval.
+	// PlanChange: Micro, the write changes the approved plan or passes on a changed
+	// one; it is saved with the old fingerprint, so the work waits for an approval.
 	PlanChange bool
 }
 

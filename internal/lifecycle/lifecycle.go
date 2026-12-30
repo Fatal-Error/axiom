@@ -215,7 +215,7 @@ func Block(root, taskID, claimID, reason, owner, unblock, continueWith string, e
 	if owner == "" {
 		owner = "coordinator"
 	}
-	return write(root, in, expectRevision, func(t *domain.Tracker) error {
+	return write(root, givesBack(in), expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -247,7 +247,7 @@ func Unblock(root, taskID, reason string, expectRevision *int, in ...store.Scope
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
 	}
-	return write(root, in, expectRevision, func(t *domain.Tracker) error {
+	return write(root, givesBack(in), expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -270,7 +270,7 @@ func Release(root, taskID, claimID, reason string, expectRevision *int, in ...st
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
 	}
-	return write(root, in, expectRevision, func(t *domain.Tracker) error {
+	return write(root, givesBack(in), expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)

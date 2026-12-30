@@ -169,7 +169,7 @@ axiom --micro approve --by you --summary "plan ok" --fingerprint F --expect-revi
 axiom --micro status
 ```
 
-In a project with a Macro backlog, `--by` must be one of its `authorized_people`. Approving a plan authorizes all of its microtasks. Changing the plan or the request afterwards blocks every write until a new approval.
+In a project with a Macro backlog, `--by` must be one of its `authorized_people`. Approving a plan authorizes all of its microtasks. Changing the plan or the request afterwards stops the work until a new approval.
 
 The work runs on the branch checked out at `new`, recorded in the Micro state: never the Macro integration branch, never a fallback to `main`. Microtasks and the final gate close only with that branch checked out. Axiom never merges or pushes: opening a pull request and integrating into main, develop or release branches is up to you.
 

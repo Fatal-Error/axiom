@@ -72,3 +72,6 @@
 {"v":1,"kind":"measure","at":"2026-12-30T22:30:18Z","revision":297,"tasks":["AXI-038"],"phase":"review","mark":"end","tokens":272742}
 {"v":1,"kind":"write","at":"2026-12-30T22:30:18Z","revision":298,"command":"unblock","changed":[{"id":"AXI-038","milestone":"M7","execution_mode":"DEEP","review_block":"M7-GATE","status":"TODO","attempt":2,"updated_at":"2026-12-30T22:30:18Z"}]}
 {"v":1,"kind":"write","at":"2026-12-30T22:30:19Z","revision":299,"command":"claim","changed":[{"id":"AXI-038","milestone":"M7","execution_mode":"DEEP","review_block":"M7-GATE","status":"IN_PROGRESS","attempt":3,"claimed_at":"2026-12-30T22:30:19Z","updated_at":"2026-12-30T22:30:19Z"}]}
+{"v":1,"kind":"measure","at":"2026-12-30T22:30:19Z","revision":299,"tasks":["AXI-038"],"phase":"implementation","mark":"start"}
+{"v":1,"kind":"measure","at":"2026-12-30T22:35:18Z","revision":299,"tasks":["AXI-038"],"phase":"implementation","mark":"end"}
+{"v":1,"kind":"measure","at":"2026-12-30T22:35:18Z","revision":299,"tasks":["AXI-038"],"phase":"verification","mark":"start"}

@@ -306,7 +306,60 @@ func TestMicroPlanChangeNeedsNewApproval(t *testing.T) {
 	f, _ := os.OpenFile(r.path(".axiom/request.md"), os.O_APPEND|os.O_WRONLY, 0)
 	f.WriteString("scope creep\n")
 	f.Close()
-	r.micro(1, "release", "MT-001", "--claim", fmt.Sprint(r.task("MT-001")["claim_id"]), "--reason", "x")
+	claim := fmt.Sprint(r.task("MT-001")["claim_id"])
+	r.micro(1, "submit", "MT-001", "--claim", claim, "--evidence", "MT-001-AC01:"+r.evidence("x.txt", "x")+":PASS")
+	r.micro(3, "release", "MT-001", "--claim", "wrong", "--reason", "x")
+	r.micro(0, "release", "MT-001", "--claim", claim, "--reason", "x")
+	r.micro(1, "claim", "MT-001", "--owner", "dev") // it gave back the task, it approved nothing
+}
+
+// Review M7-GATE I1: one person who approves the plan and works on it can always
+// approve again, from every state, with and without a skill lock.
+func TestWhoWorksOnAMicroPlanCanApproveItAgain(t *testing.T) {
+	for _, state := range []string{"IN_PROGRESS", "REVIEW", "BLOCKED"} {
+		for _, locked := range []bool{false, true} {
+			r := newMicroRepo(t)
+			r.micro(0, "new")
+			r.twoStepPlan()
+			lock := func() {
+				if code, out := cli(t, "--micro", "skills", "lock", "--root", r.root, "--stack", "go", "--apply", "--expect-revision", r.rev()); locked && code != 0 {
+					t.Fatalf("%s: %d %s", state, code, out)
+				}
+			}
+			if locked {
+				lock()
+			}
+			r.approve()
+			r.micro(0, "claim", "MT-001", "--owner", "user")
+			claim := fmt.Sprint(r.task("MT-001")["claim_id"])
+			if state == "REVIEW" {
+				r.submit(0, "MT-001", r.evidence("one.txt", "ok"))
+			}
+			if state == "BLOCKED" {
+				r.micro(0, "block", "MT-001", "--claim", claim, "--reason", "x", "--unblock", "y")
+			}
+			f, _ := os.OpenFile(r.path(".axiom/request.md"), os.O_APPEND|os.O_WRONLY, 0)
+			f.WriteString("more\n")
+			f.Close()
+			if locked {
+				mustWrite(t, r.path(".axiom/skills/house/SKILL.src.md"), []byte("---\n{\"id\":\"house\",\"version\":\"1.0.0\",\"description\":\"d\",\"stack\":\"go\",\"extends\":\"implement-go\"}\n---\n\n## default: House {#house}\nx\n"))
+				lock()
+			}
+			r.micro(exitReviewGate, "approve", "--by", "user", "--summary", "x", "--fingerprint", r.fingerprint()[:12])
+			switch state {
+			case "IN_PROGRESS":
+				r.micro(0, "release", "MT-001", "--claim", claim, "--reason", "x")
+			case "REVIEW":
+				r.micro(0, "block", "MT-001", "--claim", claim, "--reason", "x", "--unblock", "y")
+				fallthrough
+			case "BLOCKED":
+				r.micro(0, "unblock", "MT-001", "--reason", "x")
+			}
+			r.micro(1, "claim", "MT-001", "--owner", "user")
+			r.approve()
+			r.micro(0, "claim", "MT-001", "--owner", "user")
+		}
+	}
 }
 
 func TestMicroResetGuardsAndStaleAgents(t *testing.T) {

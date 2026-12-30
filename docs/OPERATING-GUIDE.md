@@ -183,7 +183,7 @@ axiom --micro approve --by <you> --summary "plan ok" --fingerprint F --expect-re
 axiom --micro status                  # resumes after a closed session
 ```
 
-- **Approval.** It authorizes all microtasks. If you change the plan or the request after approval, every write is refused until a new `approve`.
+- **Approval.** It authorizes all microtasks. If you change the plan or the request after approval, the work stops until a new `approve`: only `release`, `block` and `unblock` pass. If you also work on a microtask yourself, give it back before approving.
 - **Execution.** The same commands as Macro are used, prefixed by `--micro`.
 - **Parallel agents (optional).** Only when microtasks really run at the same time: each agent works in its own worktree, on a branch named `micro/<work branch>/<name>` started from the work's branch, and the coordinator merges it back only into the work's branch:
   ```sh

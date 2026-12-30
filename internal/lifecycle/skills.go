@@ -21,6 +21,15 @@ func write(root string, in []store.Scope, expectRevision *int, action func(t *do
 	})
 }
 
+// givesBack is the scope of the writes that only end a claim. In Micro they pass
+// also after the plan changed, and leave it to be approved again: who approves it
+// must first be able to release the tasks they work on.
+func givesBack(in []store.Scope) []store.Scope {
+	sc := scopeOf(in)
+	sc.PlanChange = sc.Micro
+	return []store.Scope{sc}
+}
+
 func lockCurrent(root string, t *domain.Tracker, micro bool) error {
 	if errs := skills.CheckLock(root, t); len(errs) > 0 {
 		how := "restore them, or have the owner approve `axiom skills lock`"
