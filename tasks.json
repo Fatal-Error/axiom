@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 272,
+  "revision": 273,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2632,8 +2632,16 @@
       "head_sha": "b0c255bbc015242a6eb0641fcb9277bf2db48e5b",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T16:47:43Z",
-      "updated_at": "2026-12-30T16:49:57Z",
-      "review": null,
+      "updated_at": "2026-12-30T16:55:54Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-RUN",
+        "reviewer": "block-reviewer-m7-run-4",
+        "result": "APPROVED",
+        "head_sha": "b0c255bbc015242a6eb0641fcb9277bf2db48e5b",
+        "summary": "P3 J1-J4 open; docs/evidence/M7-RUN/review-round4.md",
+        "reviewed_at": "2026-12-30T16:55:54Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
