@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 185,
+  "revision": 186,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1789,7 +1789,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Core model without writes to user files; reviewed in depth with its block",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -1813,8 +1813,16 @@
       "head_sha": "0ff3be5ccde060b7b6481aacd82e388e005660b2",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T08:38:06Z",
-      "updated_at": "2026-12-30T08:53:31Z",
-      "review": null,
+      "updated_at": "2026-12-30T08:59:13Z",
+      "review": {
+        "type": "block",
+        "block": "M7-SKILLS",
+        "reviewer": "block-reviewer-m7-skills-2",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "0ff3be5ccde060b7b6481aacd82e388e005660b2",
+        "summary": "G1, G2: final sections can still be hidden or forged; docs/evidence/M7-SKILLS/review-round2.md",
+        "reviewed_at": "2026-12-30T08:59:13Z"
+      },
       "blocker": null
     },
     {
