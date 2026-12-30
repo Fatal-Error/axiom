@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 214,
+  "revision": 215,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -2123,7 +2123,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes state invariants and approvals",
       "review_block": "M7-CONTRACTS",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -2153,8 +2153,16 @@
       "head_sha": "b9959ae6683fea276355344684f3882166cd88ad",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:14:59Z",
-      "updated_at": "2026-12-30T09:35:31Z",
-      "review": null,
+      "updated_at": "2026-12-30T09:41:51Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-CONTRACTS",
+        "reviewer": "block-reviewer-m7-contracts-2",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "b9959ae6683fea276355344684f3882166cd88ad",
+        "summary": "N1: Lite crashes on plans that omit evidence; docs/evidence/M7-CONTRACTS/review-round2.md",
+        "reviewed_at": "2026-12-30T09:41:51Z"
+      },
       "blocker": null
     },
     {
