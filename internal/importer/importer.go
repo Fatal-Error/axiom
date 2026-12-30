@@ -25,6 +25,7 @@ import (
 	"unicode/utf8"
 
 	"axiom/internal/domain"
+	"axiom/internal/skills"
 	"axiom/internal/store"
 )
 
@@ -241,7 +242,7 @@ func ImportPlan(root, source string, apply bool, expectRevision *int) (*Report, 
 	addPlan(trial, &p)
 	trial.Revision++
 	rep.Revision = trial.Revision
-	if errs := domain.Validate(trial, root); len(errs) > 0 {
+	if errs := append(domain.Validate(trial, root), skills.CheckLock(root, trial)...); len(errs) > 0 {
 		rep.Errors = errs
 		return rep, fmt.Errorf("%w: the tracker would be invalid after the import (%d errors)", ErrInput, len(errs))
 	}

@@ -22,6 +22,7 @@ type Request struct {
 	Required     bool     // the plan demands the stack specialization: no fallback
 	Evidence     []string // evidence types the task's criteria require
 	Capabilities []string // declared by the agent, besides programs on PATH
+	PlanOnly     bool     // what the plan fixes, not what this machine can run
 }
 
 // Selection is the resolver's answer, with the reason that can be checked.
@@ -102,7 +103,7 @@ func (s *Set) Select(root string, q Request) (*Selection, domain.Errors) {
 		needed = append(needed, "browser") // no browser, no browser evidence
 	}
 	for _, c := range needed {
-		if contains(q.Capabilities, c) {
+		if q.PlanOnly || contains(q.Capabilities, c) {
 			continue
 		}
 		if _, err := lookPath(c); err != nil {

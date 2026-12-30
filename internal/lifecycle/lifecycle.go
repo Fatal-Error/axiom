@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"axiom/internal/domain"
+	"axiom/internal/skills"
 	"axiom/internal/store"
 )
 
@@ -84,7 +85,9 @@ func resetTask(task *domain.Task, reason string) {
 		Evidence: append([]domain.Evidence{}, task.Evidence...),
 		Reason:   reason,
 		At:       stamp,
+		Skills:   task.Skills,
 	})
+	task.Skills = nil
 	task.Owner = nil
 	task.ClaimID = nil
 	task.Branch = nil
@@ -105,6 +108,13 @@ func resetTask(task *domain.Task, reason string) {
 // branch must match the actual current branch — no implicit git mutation is
 // performed (git is only read).
 func Claim(root, taskID, owner, branch, worktree string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
+	return ClaimWith(root, taskID, owner, branch, worktree, nil, expectRevision, in...)
+}
+
+// ClaimWith is Claim by an agent that declares capabilities. Under a skill lock
+// the skills of the task are resolved and recorded; if they cannot be, or this
+// machine lacks a capability, the task does not start.
+func ClaimWith(root, taskID, owner, branch, worktree string, capabilities []string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if owner == "" {
 		return nil, fmt.Errorf("owner is required")
@@ -114,7 +124,7 @@ func Claim(root, taskID, owner, branch, worktree string, expectRevision *int, in
 		if err != nil {
 			return nil, err
 		}
-		return claimAt(root, taskID, owner, branch, worktree, head, expectRevision, in)
+		return claimAt(root, taskID, owner, branch, worktree, head, capabilities, expectRevision, in)
 	}
 	if worktree != "" {
 		// shortcut: secondary worktrees are not writers, so a recorded worktree cannot be verified against
@@ -138,11 +148,11 @@ func Claim(root, taskID, owner, branch, worktree string, expectRevision *int, in
 	if branch != curBranch {
 		return nil, fmt.Errorf("branch %q does not match current branch %q", branch, curBranch)
 	}
-	return claimAt(root, taskID, owner, branch, "", head, expectRevision, in)
+	return claimAt(root, taskID, owner, branch, "", head, capabilities, expectRevision, in)
 }
 
-func claimAt(root, taskID, owner, branch, worktree, head string, expectRevision *int, in []store.Scope) (*domain.Tracker, error) {
-	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
+func claimAt(root, taskID, owner, branch, worktree, head string, capabilities []string, expectRevision *int, in []store.Scope) (*domain.Tracker, error) {
+	return write(root, in, expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -157,6 +167,16 @@ func claimAt(root, taskID, owner, branch, worktree, head string, expectRevision 
 			if err := checkFromWorkBranch(root, t, branch, head); err != nil {
 				return err
 			}
+		}
+		if t.ExecutionPolicy.Skills != nil {
+			used, errs := skills.TaskSkills(root, t, task)
+			if len(errs) == 0 {
+				errs = skills.CheckCapabilities(root, t, task, capabilities)
+			}
+			if len(errs) > 0 {
+				return failf(KindGate, "%s: %v", taskID, errs)
+			}
+			task.Skills = used
 		}
 		stamp := now()
 		task.Status = "IN_PROGRESS"
@@ -189,7 +209,7 @@ func Block(root, taskID, claimID, reason, owner, unblock, continueWith string, e
 	if owner == "" {
 		owner = "coordinator"
 	}
-	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
+	return write(root, in, expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -221,7 +241,7 @@ func Unblock(root, taskID, reason string, expectRevision *int, in ...store.Scope
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
 	}
-	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
+	return write(root, in, expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -244,7 +264,7 @@ func Release(root, taskID, claimID, reason string, expectRevision *int, in ...st
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
 	}
-	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
+	return write(root, in, expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -269,7 +289,7 @@ func Reopen(root, taskID, reason string, expectRevision *int, in ...store.Scope)
 	if reason == "" {
 		return nil, fmt.Errorf("reason is required")
 	}
-	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
+	return write(root, in, expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)

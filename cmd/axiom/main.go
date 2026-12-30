@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -19,6 +21,7 @@ import (
 	"axiom/internal/importer"
 	"axiom/internal/lifecycle"
 	"axiom/internal/project"
+	"axiom/internal/skills"
 	"axiom/internal/store"
 	"axiom/internal/verify"
 )
@@ -161,7 +164,7 @@ func cmdValidate(argv []string) int {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		return exitError
 	}
-	errs := domain.ValidateIn(t, rootAbs, microMode)
+	errs := append(domain.ValidateIn(t, rootAbs, microMode), skills.CheckLock(rootAbs, t)...)
 	for _, e := range errs {
 		fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", e.Code, e.Message)
 	}
@@ -254,6 +257,11 @@ func cmdBrief(argv []string) int {
 			return exitBadInput
 		}
 		return exitError
+	}
+	if task := t.TaskByID()[fs.Arg(0)]; task != nil && t.ExecutionPolicy.Skills != nil {
+		if data.Skills = task.Skills; data.Skills == nil && task.Status != "DONE" {
+			data.Skills, data.SkillErrors = skills.TaskSkills(rootAbs, t, task)
+		}
 	}
 	printJSON(envelope{SchemaVersion: 1, Command: "brief", Revision: t.Revision, Data: data})
 	return exitOK
@@ -348,6 +356,8 @@ func cmdClaim(argv []string) int {
 	owner := fs.String("owner", "", "claim owner (required)")
 	branch := fs.String("branch", "", "recorded branch (must match current branch)")
 	worktree := fs.String("worktree", "", "not supported: claims are recorded from the primary checkout")
+	var capabilities listFlag
+	fs.Var(&capabilities, "capability", "under a skill lock: capability the agent has, besides programs on PATH (repeatable)")
 	positional, expectRevision, err := parseFlags(fs, argv)
 	if err != nil {
 		return exitBadInput
@@ -360,14 +370,18 @@ func cmdClaim(argv []string) int {
 		fmt.Fprintln(os.Stderr, "usage: axiom claim [--root DIR] <task-id> --owner NAME [--branch BRANCH] --expect-revision N")
 		return exitBadInput
 	}
-	t, err := lifecycle.Claim(*root, positional[0], *owner, *branch, *worktree, expectRevision, scope("claim", argv))
+	t, err := lifecycle.ClaimWith(*root, positional[0], *owner, *branch, *worktree, capabilities, expectRevision, scope("claim", argv))
 	if err != nil {
 		return mapTransitionError(err)
 	}
 	task := t.TaskByID()[positional[0]]
 	// claim_id: the fence every later write of this claim must present (--claim)
-	printJSON(envelope{SchemaVersion: 1, Command: "claim", Revision: t.Revision, Data: map[string]interface{}{"id": positional[0], "status": task.Status,
-		"claim_id": task.ClaimID, "branch": task.Branch, "worktree": task.Worktree, "base_sha": task.BaseSHA}})
+	data := map[string]interface{}{"id": positional[0], "status": task.Status,
+		"claim_id": task.ClaimID, "branch": task.Branch, "worktree": task.Worktree, "base_sha": task.BaseSHA}
+	if task.Skills != nil {
+		data["skills"] = task.Skills
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "claim", Revision: t.Revision, Data: data})
 	return exitOK
 }
 
@@ -472,18 +486,22 @@ func cmdReopen(argv []string) int {
 	return exitOK
 }
 
-// evidenceFlag collects repeated --evidence AC_ID:ARTIFACT:RESULT values; the
-// artifact may itself contain ':' (split on the first and last one).
+// evidenceFlag collects repeated --evidence AC_ID:ARTIFACT:RESULT[:TYPE] values;
+// the artifact may itself contain ':' (split on the first and last one).
 type evidenceFlag []lifecycle.EvidenceInput
 
 func (e *evidenceFlag) String() string { return "" }
 
 func (e *evidenceFlag) Set(v string) error {
+	kind := "" // no result is also an evidence type, so the last field tells the two forms apart
+	if k := strings.LastIndex(v, ":"); k > 0 && domain.ValidEvidenceType(v[k+1:]) {
+		v, kind = v[:k], v[k+1:]
+	}
 	i, j := strings.Index(v, ":"), strings.LastIndex(v, ":")
 	if i <= 0 || j <= i+1 || j == len(v)-1 {
-		return fmt.Errorf("evidence must be AC_ID:ARTIFACT:PASS|FAIL|NOT_RUN, got %q", v)
+		return fmt.Errorf("evidence must be AC_ID:ARTIFACT:PASS|FAIL|NOT_RUN[:TYPE], got %q", v)
 	}
-	*e = append(*e, lifecycle.EvidenceInput{AcceptanceID: v[:i], Artifact: v[i+1 : j], Result: v[j+1:]})
+	*e = append(*e, lifecycle.EvidenceInput{AcceptanceID: v[:i], Artifact: v[i+1 : j], Result: v[j+1:], Type: kind})
 	return nil
 }
 
@@ -505,7 +523,7 @@ func cmdSubmit(argv []string) int {
 	claim := fs.String("claim", "", "live claim_id of the task (required)")
 	head := fs.String("head", "", "submitted commit (default HEAD; Micro: tip of the claimed branch)")
 	var evidence evidenceFlag
-	fs.Var(&evidence, "evidence", "AC_ID:ARTIFACT:PASS|FAIL|NOT_RUN, once per criterion")
+	fs.Var(&evidence, "evidence", "AC_ID:ARTIFACT:PASS|FAIL|NOT_RUN[:TYPE], once per criterion")
 	positional, expectRevision, err := parseFlags(fs, argv)
 	if err != nil {
 		return exitBadInput
@@ -530,15 +548,33 @@ func cmdReview(argv []string) int {
 	summary := fs.String("summary", "", "review summary (required)")
 	kind := fs.String("type", "", "block or deep (default from execution mode)")
 	head := fs.String("head", "", "single-task reviews: reviewed commit, must equal the submitted head")
+	file := fs.String("findings", "", "JSON file with the structured findings")
 	positional, expectRevision, err := parseFlags(fs, argv)
 	if err != nil {
 		return exitBadInput
 	}
 	if len(positional) == 0 || *reviewer == "" || *result == "" || *summary == "" {
-		fmt.Fprintln(os.Stderr, "usage: axiom review [--root DIR] <task-id>... --reviewer NAME --result APPROVED|CHANGES_REQUESTED --summary S [--type block|deep] [--head SHA] --expect-revision N")
+		fmt.Fprintln(os.Stderr, "usage: axiom review [--root DIR] <task-id>... --reviewer NAME --result APPROVED|CHANGES_REQUESTED --summary S [--type block|deep] [--head SHA] [--findings FILE] --expect-revision N")
 		return exitBadInput
 	}
-	t, hit, err := lifecycle.Review(*root, positional, *reviewer, *result, *summary, *kind, *head, expectRevision, scope("review", argv))
+	var findings []domain.Finding
+	if *file != "" {
+		raw, err := os.ReadFile(*file)
+		if err == nil {
+			dec := json.NewDecoder(bytes.NewReader(raw))
+			dec.DisallowUnknownFields()
+			if err = dec.Decode(&findings); err == nil {
+				if _, end := dec.Token(); end != io.EOF {
+					err = errors.New("trailing data after the list")
+				}
+			}
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "ERROR: --findings:", err)
+			return exitBadInput
+		}
+	}
+	t, hit, err := lifecycle.ReviewFindings(*root, positional, *reviewer, *result, *summary, *kind, *head, findings, expectRevision, scope("review", argv))
 	if err != nil {
 		return mapTransitionError(err)
 	}

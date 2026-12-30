@@ -199,15 +199,15 @@ func TestSubmitRejectsInvalidEvidenceAndHeads(t *testing.T) {
 		kind  Kind
 		state bool
 	}{
-		{"uncommitted artifact", claim, head, []EvidenceInput{{"AXI-001-AC01", "uncommitted.md", "PASS"}}, KindGate, false},
-		{"absolute artifact", claim, head, []EvidenceInput{{"AXI-001-AC01", outside, "PASS"}}, KindInput, false},
-		{"escaping artifact", claim, head, []EvidenceInput{{"AXI-001-AC01", "../outside.md", "PASS"}}, KindInput, false},
-		{"uncommitted symlink", claim, head, []EvidenceInput{{"AXI-001-AC01", "link.md", "PASS"}}, KindGate, false},
-		{"duplicate criterion", claim, head, []EvidenceInput{{"AXI-001-AC01", "docs/evidence/AXI-001.md", "FAIL"}, {"AXI-001-AC01", "docs/evidence/AXI-001.md", "PASS"}}, KindInput, false},
-		{"directory artifact", claim, head, []EvidenceInput{{"AXI-001-AC01", "docs/evidence", "PASS"}}, KindInput, false},
-		{"lexical escape inside", claim, head, []EvidenceInput{{"AXI-001-AC01", "docs/../../outside.md", "PASS"}}, KindInput, false},
-		{"unknown criterion", claim, head, []EvidenceInput{{"AXI-009-AC01", "docs/evidence/AXI-001.md", "PASS"}}, KindInput, false},
-		{"bad result", claim, head, []EvidenceInput{{"AXI-001-AC01", "docs/evidence/AXI-001.md", "OK"}}, KindInput, false},
+		{"uncommitted artifact", claim, head, []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: "uncommitted.md", Result: "PASS"}}, KindGate, false},
+		{"absolute artifact", claim, head, []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: outside, Result: "PASS"}}, KindInput, false},
+		{"escaping artifact", claim, head, []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: "../outside.md", Result: "PASS"}}, KindInput, false},
+		{"uncommitted symlink", claim, head, []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: "link.md", Result: "PASS"}}, KindGate, false},
+		{"duplicate criterion", claim, head, []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: "docs/evidence/AXI-001.md", Result: "FAIL"}, {AcceptanceID: "AXI-001-AC01", Artifact: "docs/evidence/AXI-001.md", Result: "PASS"}}, KindInput, false},
+		{"directory artifact", claim, head, []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: "docs/evidence", Result: "PASS"}}, KindInput, false},
+		{"lexical escape inside", claim, head, []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: "docs/../../outside.md", Result: "PASS"}}, KindInput, false},
+		{"unknown criterion", claim, head, []EvidenceInput{{AcceptanceID: "AXI-009-AC01", Artifact: "docs/evidence/AXI-001.md", Result: "PASS"}}, KindInput, false},
+		{"bad result", claim, head, []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: "docs/evidence/AXI-001.md", Result: "OK"}}, KindInput, false},
 		{"missing criterion", claim, head, nil, KindGate, false},
 		{"unknown head", claim, "deadbeef", pass("AXI-001"), KindGit, false},
 		{"stale claim", "wrong", head, pass("AXI-001"), 0, true},
@@ -235,10 +235,10 @@ func TestSubmitRejectsInvalidEvidenceAndHeads(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFile(t, root, "docs/evidence/link.md", "looks fine")
-	_, _, err := Submit(root, "AXI-001", claim, symHead, []EvidenceInput{{"AXI-001-AC01", "docs/evidence/link.md", "PASS"}}, rev(t, root))
+	_, _, err := Submit(root, "AXI-001", claim, symHead, []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: "docs/evidence/link.md", Result: "PASS"}}, rev(t, root))
 	wantKind(t, err, KindInput, "committed symlink artifact")
 	// An artifact checked against another head: the work tree file is irrelevant.
-	_, _, err = Submit(root, "AXI-001", claim, gitRun(t, root, "rev-parse", "HEAD~1"), []EvidenceInput{{"AXI-001-AC01", "docs/evidence/link.md", "PASS"}}, rev(t, root))
+	_, _, err = Submit(root, "AXI-001", claim, gitRun(t, root, "rev-parse", "HEAD~1"), []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: "docs/evidence/link.md", Result: "PASS"}}, rev(t, root))
 	wantKind(t, err, KindGate, "artifact absent at the submitted head")
 	if err := os.Remove(filepath.Join(root, "docs/evidence/link.md")); err != nil {
 		t.Fatal(err)
@@ -300,7 +300,7 @@ func TestDoneRejectsStaleOrInvalidClosure(t *testing.T) {
 
 	// FAIL evidence never closes a task, even when approved.
 	reject(t, root, "AXI-001")
-	fail := []EvidenceInput{{"AXI-001-AC01", "docs/evidence/AXI-001.md", "FAIL"}}
+	fail := []EvidenceInput{{AcceptanceID: "AXI-001-AC01", Artifact: "docs/evidence/AXI-001.md", Result: "FAIL"}}
 	if _, _, err := Submit(root, "AXI-001", claim, head2, fail, rev(t, root)); err != nil {
 		t.Fatal(err)
 	}

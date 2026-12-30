@@ -197,7 +197,7 @@ func (r *Report) tracker(root string) *domain.Tracker {
 		r.add("tracker", Fail, "tasks.json: %v", err)
 		return nil
 	}
-	errs := domain.Validate(t, root)
+	errs := append(domain.Validate(t, root), skills.CheckLock(root, t)...)
 	for _, e := range errs {
 		if e.Code == "baseline.sha256_mismatch" {
 			r.add("tracker.baseline", Fail, "requirements drift: %s", e.Message)

@@ -241,6 +241,8 @@ func validate(t *Tracker, root string, micro bool) Errors {
 		}
 	}
 
+	validateGovernance(t, micro, err)
+
 	// Gate tasks: DEEP and alone in their review block (sorted for determinism).
 	gateMilestones := []string{}
 	for milestone := range t.ExecutionPolicy.Gates {
@@ -332,11 +334,18 @@ func validate(t *Tracker, root string, micro bool) Errors {
 
 func covered(task *Task, results []string) []string {
 	ids := map[string]bool{}
+	types := map[string]string{}
+	for _, ac := range task.AcceptanceCriteria {
+		types[ac.ID] = ac.EvidenceType
+	}
 	head := ""
 	if task.HeadSHA != nil {
 		head = *task.HeadSHA
 	}
 	for _, e := range task.Evidence {
+		if e.Result == "PASS" && types[e.AcceptanceID] != "" && e.Type != types[e.AcceptanceID] {
+			continue // a proof of another kind proves nothing here
+		}
 		if e.HeadSHA == head && containsString(results, e.Result) {
 			ids[e.AcceptanceID] = true
 		}
@@ -383,7 +392,9 @@ func joinStrings(list []string, sep string) string {
 	return strings.Join(list, sep)
 }
 
-func keysOf(m map[string]bool) []string {
+func keysOf(m map[string]bool) []string { return sortedKeys(m) }
+
+func sortedKeys[V any](m map[string]V) []string {
 	out := []string{}
 	for k := range m {
 		out = append(out, k)

@@ -217,6 +217,23 @@ def locked(root, micro=False):
                 fcntl.flock(handle, fcntl.LOCK_UN)
 
 
+def governed(d):
+    """Fields only the Go CLI enforces (skill lock, typed evidence, findings): this tool must not write around them."""
+    found = ["execution_policy.skills"] if "skills" in d["execution_policy"] else []
+    for t in d["tasks"]:
+        found += [f"{t['id']}.skills"] if "skills" in t else []
+        found += [f"{ac['id']}.evidence_type" for ac in t["acceptance_criteria"] if "evidence_type" in ac]
+        found += [f"{t['id']}.evidence.type" for e in t["evidence"] if "type" in e]
+        found += [f"{t['id']}.review.findings"] if "findings" in (t.get("review") or {}) else []
+    return found
+
+
+def refuse_governed(d):
+    found = governed(d)
+    if found:
+        fail(f"this tracker uses {found[0]}, which only the `axiom` CLI enforces: write with `axiom`, not with tasks.py")
+
+
 def legacy_done(task):
     """DONE under protocol v1, before execution modes existed."""
     return task["status"] == "DONE" and "execution_mode" not in task
@@ -489,6 +506,7 @@ def write(args, action):
             if args.claim is None or args.claim != b.task(tid).get("claim_id"):
                 conflict(f"{tid}: --claim does not match the live claim (stale or missing; `{status}` shows it)",
                          args.micro)
+        refuse_governed(b.data)
         errors = validate(b, baseline=args.cmd != "approve")
         if errors:
             fail("invalid state before write: " + "; ".join(errors))
@@ -757,6 +775,7 @@ def micro_new(args):
                     fail("unreadable .axiom/tasks.json: fix it or use `--micro new --cancel REASON`")
                 revision, state = 0, None
             if state:
+                refuse_governed(old)
                 if args.expect_revision is None:
                     fail(f"--expect-revision is required (current revision {revision})")
                 if args.expect_revision != revision:

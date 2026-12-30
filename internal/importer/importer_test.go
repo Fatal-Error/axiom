@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"axiom/internal/domain"
+	"axiom/internal/skills"
 )
 
 // project makes a Git repository holding the fixture's requirements file.
@@ -396,5 +397,30 @@ func TestImportPlanMilestoneRules(t *testing.T) {
 	stale := 41
 	if _, err := ImportPlan(root, src, false, &stale); !errors.Is(err, ErrConflict) {
 		t.Fatalf("stale --expect-revision accepted in dry-run: %v", err)
+	}
+}
+
+// AXI-032: a plan the approved skills cannot serve is refused before it enters the tracker.
+func TestImportPlanUnderSkillLock(t *testing.T) {
+	root := migrated(t)
+	tr, err := domain.Load(filepath.Join(root, "tasks.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock, errs := skills.PlanLock(root, tr, nil, nil)
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	if lock.Skills["review-generic"].SHA256 == "" {
+		lock.Skills = map[string]domain.SkillPin{} // nothing unfinished yet: the plan brings the first use
+	}
+	delete(lock.Skills, "review-generic")
+	lock.Approval = &domain.SkillApproval{By: "owner", At: "2026-01-01T00:00:00Z", Fingerprint: lock.Fingerprint()}
+	tr.ExecutionPolicy.Skills = lock
+	raw, _ := json.MarshalIndent(tr, "", "  ")
+	write(t, filepath.Join(root, "tasks.json"), raw)
+	rep, err := ImportPlan(root, plan(t, root, nil), false, nil)
+	if !errors.Is(err, ErrInput) || rep == nil || !strings.Contains(rep.Errors.Error(), "lock.skill_not_locked") {
+		t.Fatalf("%v %+v", err, rep)
 	}
 }

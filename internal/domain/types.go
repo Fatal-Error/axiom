@@ -3,8 +3,9 @@ package domain
 const SchemaVersion = 2
 
 type AcceptanceCriterion struct {
-	ID          string `json:"id"`
-	Description string `json:"description"`
+	ID           string `json:"id"`
+	Description  string `json:"description"`
+	EvidenceType string `json:"evidence_type,omitempty"` // a PASS must be of this type
 }
 
 type Evidence struct {
@@ -12,17 +13,19 @@ type Evidence struct {
 	Artifact     string `json:"artifact"`
 	Result       string `json:"result"`
 	HeadSHA      string `json:"head_sha"`
+	Type         string `json:"type,omitempty"`
 	SHA256       string `json:"sha256,omitempty"` // Micro: uncommitted evidence under .axiom/evidence/
 }
 
 type Review struct {
-	Type       string `json:"type"`
-	Block      string `json:"block"`
-	Reviewer   string `json:"reviewer"`
-	Result     string `json:"result"`
-	HeadSHA    string `json:"head_sha"`
-	Summary    string `json:"summary"`
-	ReviewedAt string `json:"reviewed_at"`
+	Type       string    `json:"type"`
+	Block      string    `json:"block"`
+	Reviewer   string    `json:"reviewer"`
+	Result     string    `json:"result"`
+	HeadSHA    string    `json:"head_sha"`
+	Summary    string    `json:"summary"`
+	ReviewedAt string    `json:"reviewed_at"`
+	Findings   []Finding `json:"findings,omitempty"`
 }
 
 type Blocker struct {
@@ -42,6 +45,7 @@ type PreviousAttempt struct {
 	Evidence []Evidence `json:"evidence"`
 	Reason   string     `json:"reason"`
 	At       string     `json:"at"`
+	Skills   []SkillUse `json:"skills,omitempty"`
 }
 
 type Task struct {
@@ -71,6 +75,7 @@ type Task struct {
 	Review             *Review               `json:"review"`
 	Blocker            *Blocker              `json:"blocker"`
 	PreviousAttempts   []PreviousAttempt     `json:"previous_attempts,omitempty"`
+	Skills             []SkillUse            `json:"skills,omitempty"` // resolved at claim under the lock
 }
 
 type Milestone struct {
@@ -92,6 +97,7 @@ type ExecutionPolicy struct {
 	MaxOpenBlocks            int               `json:"max_open_blocks"`
 	Gates                    map[string]string `json:"gates"`
 	IntegrationBranch        string            `json:"integration_branch"`
+	Skills                   *SkillLock        `json:"skills,omitempty"`
 }
 
 type Tracker struct {

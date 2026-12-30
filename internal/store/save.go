@@ -57,14 +57,16 @@ func UpdateIn(root string, s Scope, expectRevision *int, tolerate func(domain.Er
 	if expectRevision != nil && *expectRevision != t.Revision {
 		return nil, fmt.Errorf("revision is %d, expected %d", t.Revision, *expectRevision)
 	}
-	if errs := untolerated(domain.ValidateIn(t, root, s.Micro), tolerate); len(errs) > 0 {
+	unapproved := func(e domain.Error) bool { return s.Micro && s.PlanChange && e.Code == "baseline.fingerprint_mismatch" }
+	before := func(e domain.Error) bool { return unapproved(e) || tolerate != nil && tolerate(e) }
+	if errs := untolerated(domain.ValidateIn(t, root, s.Micro), before); len(errs) > 0 {
 		return nil, fmt.Errorf("invalid state before write: %v", errs)
 	}
 	if err := action(t); err != nil {
 		return nil, err
 	}
 	t.Revision++
-	if errs := domain.ValidateIn(t, root, s.Micro); len(errs) > 0 {
+	if errs := untolerated(domain.ValidateIn(t, root, s.Micro), unapproved); len(errs) > 0 {
 		return nil, fmt.Errorf("refusing to write an invalid state: %v", errs)
 	}
 	if s.Micro {
@@ -83,9 +85,6 @@ func UpdateIn(root string, s Scope, expectRevision *int, tolerate func(domain.Er
 }
 
 func untolerated(errs domain.Errors, tolerate func(domain.Error) bool) domain.Errors {
-	if tolerate == nil {
-		return errs
-	}
 	var out domain.Errors
 	for _, e := range errs {
 		if !tolerate(e) {

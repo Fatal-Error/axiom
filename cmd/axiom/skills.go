@@ -5,17 +5,19 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"axiom/internal/domain"
+	"axiom/internal/lifecycle"
 	"axiom/internal/project"
 	"axiom/internal/skills"
 	"axiom/internal/store"
 )
 
 func cmdSkills(argv []string) int {
-	if microMode && (len(argv) == 0 || argv[0] != "resolve") {
-		fmt.Fprintln(os.Stderr, "ERROR: only `skills resolve` takes --micro")
+	if microMode && (len(argv) == 0 || argv[0] != "resolve" && argv[0] != "lock") {
+		fmt.Fprintln(os.Stderr, "ERROR: only `skills resolve` and `skills lock` take --micro")
 		return exitBadInput
 	}
 	if len(argv) > 0 {
@@ -26,9 +28,11 @@ func cmdSkills(argv []string) int {
 			return cmdSkillsCompile(argv[1:])
 		case "resolve":
 			return cmdSkillsResolve(argv[1:])
+		case "lock":
+			return cmdSkillsLock(argv[1:])
 		}
 	}
-	fmt.Fprintln(os.Stderr, "usage: axiom skills validate|compile|resolve [--root DIR]")
+	fmt.Fprintln(os.Stderr, "usage: axiom skills validate|compile|resolve|lock [--root DIR]")
 	return exitBadInput
 }
 
@@ -160,19 +164,28 @@ func cmdSkillsResolve(argv []string) int {
 		fmt.Fprintf(os.Stderr, "ERROR: unknown task %s\n", *taskID)
 		return exitBadInput
 	}
-	q := skills.Request{Role: *role, Stack: strings.ToLower(*stack), StackSource: "--stack", Required: *required, Capabilities: capabilities}
-	if task.ExecutionMode != nil {
-		q.Level = *task.ExecutionMode
+	q, err := skills.TaskRequest(root, t, task, *role)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitError
 	}
-	if q.Stack == "" {
-		if q.Stack, q.StackSource, err = skills.ProjectStack(root); err != nil {
-			fmt.Fprintln(os.Stderr, "ERROR:", err)
-			return exitError
+	lock := t.ExecutionPolicy.Skills
+	if own := strings.ToLower(*stack); own != "" {
+		if lock != nil && own != q.Stack {
+			fmt.Fprintf(os.Stderr, "ERROR: --stack %s contradicts the skill lock (%q)\n", own, q.Stack)
+			return exitBadInput
 		}
+		q.Stack, q.StackSource = own, "--stack"
 	}
+	q.Required, q.Capabilities = q.Required || *required, capabilities
 	var sel *skills.Selection
 	if len(errs) == 0 {
 		sel, errs = set.Select(root, q)
+	}
+	if len(errs) == 0 && lock != nil && task.Status != "DONE" {
+		if lock.Skills[sel.ID] != (domain.SkillPin{Version: sel.Version, SHA256: sel.SHA256}) {
+			errs = skills.CheckLock(root, t)
+		}
 	}
 	for _, x := range errs {
 		fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", x.Code, x.Message)
@@ -186,5 +199,80 @@ func cmdSkillsResolve(argv []string) int {
 		return exitOK
 	}
 	printJSON(envelope{SchemaVersion: 1, Command: "skills resolve", Revision: t.Revision, Data: map[string]interface{}{"task": *taskID, "role": *role, "resolved": true, "skill": sel}})
+	return exitOK
+}
+
+// cmdSkillsLock shows the lock for the current skills; --apply records it. In
+// Macro the fingerprint printed here is what the owner approves.
+func cmdSkillsLock(argv []string) int {
+	fs := flag.NewFlagSet("skills lock", flag.ContinueOnError)
+	root := fs.String("root", ".", "repository root")
+	apply := fs.Bool("apply", false, "record the lock (default: show it)")
+	stack := fs.String("stack", "", "stack of the plan (default: the locked one, else the project's only stack); none for no stack")
+	by := fs.String("by", "", "Macro: who approved the lock")
+	fingerprint := fs.String("fingerprint", "", "Macro: 12+ characters of the fingerprint the owner approved")
+	var settings listFlag
+	fs.Var(&settings, "task", "ID=[STACK][,required]: settings of one task; ID= removes them (repeatable)")
+	expect := fs.String("expect-revision", "", "compare-and-set guard, required with --apply")
+	if err := fs.Parse(argv); err != nil || fs.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "usage: axiom [--micro] skills lock [--root DIR] [--stack S] [--task ID=[STACK][,required]]... [--apply --expect-revision N [--by OWNER --fingerprint PREFIX]]")
+		return exitBadInput
+	}
+	q := lifecycle.LockRequest{By: *by, Fingerprint: *fingerprint, Tasks: map[string]*domain.SkillTask{}}
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "stack" {
+			own := strings.ToLower(*stack)
+			if own == "none" {
+				own = ""
+			}
+			q.Stack = &own
+		}
+	})
+	for _, x := range settings {
+		id, value, ok := strings.Cut(x, "=")
+		name, flagText, more := strings.Cut(value, ",")
+		if !ok || id == "" || more && flagText != "required" {
+			fmt.Fprintf(os.Stderr, "ERROR: --task %q: use ID=[STACK][,required]\n", x)
+			return exitBadInput
+		}
+		q.Tasks[id] = nil
+		if value != "" {
+			q.Tasks[id] = &domain.SkillTask{Stack: strings.ToLower(name), Required: more}
+		}
+	}
+	rootAbs, err := filepath.Abs(*root)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitError
+	}
+	t, err := domain.LoadIn(rootAbs, microMode)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitError
+	}
+	if *apply {
+		n, err := strconv.Atoi(*expect)
+		if err != nil || !microMode && (*by == "" || *fingerprint == "") || microMode && (*by != "" || *fingerprint != "") {
+			fmt.Fprintln(os.Stderr, "ERROR: --apply needs --expect-revision and, in Macro only, --by and --fingerprint")
+			return exitBadInput
+		}
+		if t, err = lifecycle.LockSkills(rootAbs, q, &n, scope("skills lock", argv)); err != nil {
+			return mapTransitionError(err)
+		}
+		printJSON(envelope{SchemaVersion: 1, Command: "skills lock", Revision: t.Revision, Data: map[string]interface{}{"applied": true,
+			"lock": t.ExecutionPolicy.Skills, "fingerprint": t.ExecutionPolicy.Skills.Fingerprint(), "needs_approval": microMode, "reclaim": skills.NeedsReclaim(rootAbs, t)}})
+		return exitOK
+	}
+	next, errs := skills.PlanLock(rootAbs, t, q.Stack, q.Tasks)
+	for _, x := range errs {
+		fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", x.Code, x.Message)
+	}
+	if len(errs) > 0 {
+		printJSON(envelope{SchemaVersion: 1, Command: "skills lock", Revision: t.Revision, Data: map[string]interface{}{"applied": false, "errors": errs}})
+		return exitReviewGate
+	}
+	current := t.ExecutionPolicy.Skills
+	printJSON(envelope{SchemaVersion: 1, Command: "skills lock", Revision: t.Revision, Data: map[string]interface{}{"applied": false,
+		"lock": next, "fingerprint": next.Fingerprint(), "current": current != nil && current.Fingerprint() == next.Fingerprint()}})
 	return exitOK
 }

@@ -15,6 +15,9 @@ type Scope struct {
 	Micro   bool
 	Command string // Micro: command and message recorded in .axiom/events.jsonl
 	Message string
+	// PlanChange: Micro, the write changes the approved plan; it is saved with the
+	// old fingerprint, so every other write is refused until a new approval.
+	PlanChange bool
 }
 
 // ReadMicroFile returns the bytes of .axiom/<name>, nil if absent. A file that

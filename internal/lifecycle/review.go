@@ -37,6 +37,7 @@ func failf(k Kind, format string, a ...interface{}) error {
 // EvidenceInput is one submitted result for an acceptance criterion.
 type EvidenceInput struct {
 	AcceptanceID, Artifact, Result string
+	Type                           string // optional unless the criterion names one
 }
 
 func resolveCommit(root, rev string) (string, error) {
@@ -125,9 +126,11 @@ func invalidateDependents(t *domain.Tracker, task *domain.Task) []string {
 	return hit
 }
 
-func containsDep(task *domain.Task, id string) bool {
-	for _, d := range task.Dependencies {
-		if d == id {
+func containsDep(task *domain.Task, id string) bool { return contains(task.Dependencies, id) }
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
 			return true
 		}
 	}
@@ -140,7 +143,7 @@ func containsDep(task *domain.Task, id string) bool {
 func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expectRevision *int, in ...store.Scope) (*domain.Tracker, []string, error) {
 	root = filepath.Clean(root)
 	var hit []string
-	tr, err := store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
+	tr, err := write(root, in, expectRevision, func(t *domain.Tracker) error {
 		task := findTask(t, taskID)
 		if task == nil {
 			return fmt.Errorf("unknown task %s", taskID)
@@ -167,9 +170,12 @@ func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expect
 		} else if !ok {
 			return failf(KindGit, "head %s does not descend from base %s", short(sha), short(deref(task.BaseSHA)))
 		}
-		acs := map[string]bool{}
+		if err := checkTaskSkills(root, t, task); err != nil {
+			return err
+		}
+		acs, need := map[string]bool{}, map[string]string{}
 		for _, ac := range task.AcceptanceCriteria {
-			acs[ac.ID] = true
+			acs[ac.ID], need[ac.ID] = true, ac.EvidenceType
 		}
 		recorded := []domain.Evidence{}
 		seen := map[string]bool{}
@@ -182,7 +188,17 @@ func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expect
 			if !acs[e.AcceptanceID] || (e.Result != "PASS" && e.Result != "FAIL" && e.Result != "NOT_RUN") {
 				return failf(KindInput, "bad evidence %s %s", e.AcceptanceID, e.Result)
 			}
-			entry := domain.Evidence{AcceptanceID: e.AcceptanceID, Artifact: e.Artifact, Result: e.Result, HeadSHA: sha}
+			if e.Type != "" && !domain.ValidEvidenceType(e.Type) {
+				return failf(KindInput, "%s: unknown evidence type %q (%s)", e.AcceptanceID, e.Type, strings.Join(domain.EvidenceTypes, ", "))
+			}
+			if want := need[e.AcceptanceID]; want != "" && e.Result == "PASS" && e.Type != want {
+				got := e.Type
+				if got == "" {
+					got = "untyped"
+				}
+				return failf(KindGate, "%s requires %s evidence: a PASS with %s evidence does not prove it", e.AcceptanceID, want, got)
+			}
+			entry := domain.Evidence{AcceptanceID: e.AcceptanceID, Artifact: e.Artifact, Result: e.Result, HeadSHA: sha, Type: e.Type}
 			if path, local, err := localEvidence(root, e.Artifact, scopeOf(in).Micro); err != nil {
 				return err
 			} else if local { // uncommitted Micro evidence: integrity rests on this hash, checked at review and done
@@ -213,6 +229,12 @@ func Submit(root, taskID, claimID, head string, evidence []EvidenceInput, expect
 // review; head, when given, must equal the submitted head. CHANGES_REQUESTED
 // returns the tasks to IN_PROGRESS and clears dependent reviews.
 func Review(root string, ids []string, reviewer, result, summary, kind, head string, expectRevision *int, in ...store.Scope) (*domain.Tracker, []string, error) {
+	return ReviewFindings(root, ids, reviewer, result, summary, kind, head, nil, expectRevision, in...)
+}
+
+// ReviewFindings is Review with structured findings. When several tasks are
+// reviewed together each finding names its task.
+func ReviewFindings(root string, ids []string, reviewer, result, summary, kind, head string, findings []domain.Finding, expectRevision *int, in ...store.Scope) (*domain.Tracker, []string, error) {
 	root = filepath.Clean(root)
 	if reviewer == "" || summary == "" || len(ids) == 0 {
 		return nil, nil, failf(KindInput, "review needs task ids, reviewer and summary")
@@ -223,8 +245,25 @@ func Review(root string, ids []string, reviewer, result, summary, kind, head str
 	if head != "" && len(ids) > 1 {
 		return nil, nil, failf(KindInput, "--head applies to single-task reviews")
 	}
+	byTask := map[string][]domain.Finding{}
+	for _, f := range findings {
+		id := f.Task
+		if id == "" && len(ids) == 1 {
+			id = ids[0]
+		}
+		if !contains(ids, id) {
+			return nil, nil, failf(KindInput, "finding %s: task %q is not under review", f.ID, f.Task)
+		}
+		f.Task = "" // recorded on the task itself
+		byTask[id] = append(byTask[id], f)
+	}
+	for _, id := range ids {
+		if err := domain.CheckFindings(byTask[id], result); err != nil {
+			return nil, nil, failf(KindInput, "%s: %v", id, err)
+		}
+	}
 	var hit []string
-	tr, err := store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
+	tr, err := write(root, in, expectRevision, func(t *domain.Tracker) error {
 		var reviewedHead string
 		if head != "" {
 			sha, err := resolveCommit(root, head)
@@ -244,6 +283,9 @@ func Review(root string, ids []string, reviewer, result, summary, kind, head str
 			}
 			if task.Owner != nil && reviewer == *task.Owner {
 				return failf(KindGate, "%s: the owner cannot review their own task", id)
+			}
+			if err := checkTaskSkills(root, t, task); err != nil {
+				return err
 			}
 			mode := deref(task.ExecutionMode)
 			k := kind
@@ -266,7 +308,7 @@ func Review(root string, ids []string, reviewer, result, summary, kind, head str
 			}
 			stamp := now()
 			task.Review = &domain.Review{Type: k, Block: deref(task.ReviewBlock), Reviewer: reviewer, Result: result,
-				HeadSHA: deref(task.HeadSHA), Summary: summary, ReviewedAt: stamp}
+				HeadSHA: deref(task.HeadSHA), Summary: summary, ReviewedAt: stamp, Findings: byTask[id]}
 			task.UpdatedAt = &stamp
 			reviewed[id] = true
 		}
@@ -301,7 +343,7 @@ func Done(root string, ids []string, integrated, summary string, expectRevision 
 	}
 	order := append([]string{}, ids...)
 	sort.SliceStable(order, func(i, j int) bool { return domain.Number(order[i]) < domain.Number(order[j]) })
-	return store.WriteIn(root, scopeOf(in), expectRevision, func(t *domain.Tracker) error {
+	return write(root, in, expectRevision, func(t *domain.Tracker) error {
 		branch, err := store.GitOut(root, "branch", "--show-current")
 		if err != nil {
 			return failf(KindGit, "cannot resolve current branch: %v", err)
@@ -330,6 +372,9 @@ func Done(root string, ids []string, integrated, summary string, expectRevision 
 			}
 			if task.Status != "REVIEW" {
 				return fmt.Errorf("%s is %s, expected REVIEW", id, task.Status)
+			}
+			if err := checkTaskSkills(root, t, task); err != nil {
+				return err
 			}
 			if ok, err := isAncestor(root, deref(task.HeadSHA), sha); err != nil {
 				return err

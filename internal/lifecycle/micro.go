@@ -191,6 +191,9 @@ func Approve(root, fingerprint string, expectRevision *int, in ...store.Scope) (
 		if missingGate {
 			return failf(KindGate, "approve needs microtasks and, per milestone, a DEEP gate validating the result against the request")
 		}
+		if err := lockCurrent(root, t, true); err != nil {
+			return err // approving a lock that no longer holds would authorize nothing
+		}
 		byID := t.TaskByID()
 		for _, m := range t.Milestones {
 			gate := t.ExecutionPolicy.Gates[m.ID]

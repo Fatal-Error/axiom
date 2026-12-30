@@ -217,9 +217,7 @@ func TestCASRejectsStaleRevision(t *testing.T) {
 
 func TestPrimaryCheckoutEnforced(t *testing.T) {
 	root := newTestRepo(t)
-	wt := filepath.Join(os.TempDir(), "axiom-wt-test")
-	os.RemoveAll(wt)
-	defer os.RemoveAll(wt)
+	wt := filepath.Join(t.TempDir(), "axiom-wt-test")
 	out, err := exec.Command("git", "-C", root, "worktree", "add", wt, "-b", "wt-branch").CombinedOutput()
 	if err != nil {
 		t.Fatalf("git worktree add: %v\n%s", err, out)
@@ -232,9 +230,7 @@ func TestPrimaryCheckoutEnforced(t *testing.T) {
 
 func TestLockWorksViaSymlinkedPath(t *testing.T) {
 	root := newTestRepo(t)
-	link := filepath.Join(os.TempDir(), "axiom-link-test")
-	os.RemoveAll(link)
-	defer os.RemoveAll(link)
+	link := filepath.Join(t.TempDir(), "axiom-link-test")
 	if err := os.Symlink(root, link); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
@@ -348,9 +344,7 @@ func TestCrashMidSaveLeavesStateIntact(t *testing.T) {
 
 func TestWorktreeRefusalSurvivesGitEnvLeak(t *testing.T) {
 	root := newTestRepo(t)
-	wt := filepath.Join(os.TempDir(), "axiom-wt-env-test")
-	os.RemoveAll(wt)
-	defer os.RemoveAll(wt)
+	wt := filepath.Join(t.TempDir(), "axiom-wt-env-test")
 	out, err := exec.Command("git", "-C", root, "worktree", "add", wt, "-b", "wt-env-branch").CombinedOutput()
 	if err != nil {
 		t.Fatalf("git worktree add: %v\n%s", err, out)

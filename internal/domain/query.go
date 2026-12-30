@@ -294,20 +294,29 @@ var ErrUnknownKey = errors.New("unknown task or review block")
 
 // BriefData is the structured brief payload for a task.
 type BriefData struct {
-	Kind          string        `json:"kind"` // "task" or "block"
-	ID            string        `json:"id"`
-	Milestone     string        `json:"milestone,omitempty"`
-	Priority      string        `json:"priority,omitempty"`
-	Title         string        `json:"title,omitempty"`
-	Status        string        `json:"status,omitempty"`
-	ExecutionMode string        `json:"execution_mode,omitempty"`
-	ReviewBlock   string        `json:"review_block,omitempty"`
-	ModeRationale string        `json:"mode_rationale,omitempty"`
-	Dependencies  []DepStatus   `json:"dependencies,omitempty"`
-	Spec          string        `json:"spec,omitempty"`
-	Mentions      []Mention     `json:"mentions,omitempty"`
-	Members       []BlockMember `json:"members,omitempty"`
-	Range         string        `json:"range,omitempty"`
+	Kind             string         `json:"kind"` // "task" or "block"
+	ID               string         `json:"id"`
+	Milestone        string         `json:"milestone,omitempty"`
+	Priority         string         `json:"priority,omitempty"`
+	Title            string         `json:"title,omitempty"`
+	Status           string         `json:"status,omitempty"`
+	ExecutionMode    string         `json:"execution_mode,omitempty"`
+	ReviewBlock      string         `json:"review_block,omitempty"`
+	ModeRationale    string         `json:"mode_rationale,omitempty"`
+	Dependencies     []DepStatus    `json:"dependencies,omitempty"`
+	Spec             string         `json:"spec,omitempty"`
+	Mentions         []Mention      `json:"mentions,omitempty"`
+	Members          []BlockMember  `json:"members,omitempty"`
+	Range            string         `json:"range,omitempty"`
+	RequiredEvidence []EvidenceNeed `json:"required_evidence,omitempty"` // criteria that name a type
+	Skills           []SkillUse     `json:"skills,omitempty"`            // under a skill lock: recorded at claim, else resolved now
+	SkillErrors      Errors         `json:"skill_errors,omitempty"`
+}
+
+// EvidenceNeed is the type of proof a criterion demands.
+type EvidenceNeed struct {
+	AcceptanceID string `json:"acceptance_id"`
+	Type         string `json:"type"`
 }
 
 type DepStatus struct {
@@ -373,6 +382,11 @@ func Brief(t *Tracker, root, key string) (BriefData, error) {
 		}
 		if task.ModeRationale != nil {
 			data.ModeRationale = *task.ModeRationale
+		}
+		for _, ac := range task.AcceptanceCriteria {
+			if ac.EvidenceType != "" {
+				data.RequiredEvidence = append(data.RequiredEvidence, EvidenceNeed{ac.ID, ac.EvidenceType})
+			}
 		}
 		return data, nil
 	}

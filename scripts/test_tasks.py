@@ -247,6 +247,26 @@ class TasksTool(unittest.TestCase):
         self.w("done", "AXI-003")
         self.assertIn("M0:3/3", self.run_tool("status"))
 
+    def test_governed_trackers_are_not_written(self):
+        """AXI-032: what only the Go CLI enforces is never written around; reads still work."""
+        path = self.root / "tasks.json"
+        original = path.read_text(encoding="utf-8")
+
+        def policy(d): d["execution_policy"]["skills"] = {}
+        def criterion(d): d["tasks"][0]["acceptance_criteria"][0]["evidence_type"] = "browser"
+        def recorded(d): d["tasks"][0]["skills"] = []
+        def typed(d): d["tasks"][0]["evidence"] = [{"type": "browser"}]
+        def findings(d): d["tasks"][0]["review"] = {"findings": []}
+        for change in (policy, criterion, recorded, typed, findings):
+            data = json.loads(original)
+            change(data)
+            path.write_text(json.dumps(data), encoding="utf-8")
+            before = path.read_bytes()
+            out = self.w("claim", data["tasks"][0]["id"], "--owner", "x", ok=False)
+            self.assertIn("only the `axiom` CLI enforces", out, change.__name__)
+            self.assertEqual(path.read_bytes(), before)
+        path.write_text(original, encoding="utf-8")
+
 
 def autonomy(protocol):
     """The `## Autonomy` section, shared verbatim by Axiom's protocol and the distributed template."""
