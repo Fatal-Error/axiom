@@ -159,6 +159,8 @@ func TestMicroSkillLock(t *testing.T) {
 	}
 	verdict(exitBadInput, `[{"id":"F1","gravity":"P1"}]`)
 	verdict(exitBadInput, `[] []`)
+	verdict(exitBadInput, `[{"id":"F1","severity":"P1","severity":"P3","blocking":false,"category":"correctness","phase":"design","summary":"s"}]`)
+	verdict(exitBadInput, `[{"id":"F1","severity":"P1","Severity":"P3","blocking":false,"category":"correctness","phase":"design","summary":"s"}]`)
 	verdict(exitBadInput, `[{"id":"F1","severity":"P2","category":"correctness","phase":"design","summary":"s"}]`)
 	verdict(0, `[{"id":"F1","severity":"P1","blocking":true,"category":"correctness","phase":"design","summary":"s"}]`)
 	if !strings.Contains(fmt.Sprint(r.task("MT-002")["review"]), "phase:design") {

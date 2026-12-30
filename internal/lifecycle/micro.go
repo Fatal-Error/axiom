@@ -172,15 +172,16 @@ func checkLocalEvidence(root string, task *domain.Task, micro bool) error {
 	return nil
 }
 
-// macroHold says why the Macro backlog lets no new plan start. Micro needs no
-// Macro backlog: a tasks.json that is absent or of something else holds nothing.
-func macroHold(root string) string {
+// macroTracker is the Macro backlog as far as it concerns a Micro plan: what
+// holds new plans and who is an agent. Micro needs no Macro backlog: a
+// tasks.json that is absent or of something else says nothing.
+func macroTracker(root string) *domain.Tracker {
 	raw, _ := os.ReadFile(filepath.Join(root, "tasks.json"))
 	var t domain.Tracker
 	if json.Unmarshal(raw, &t) != nil {
-		return ""
+		return &domain.Tracker{}
 	}
-	return domain.NewPlansHeld(&t)
+	return &t
 }
 
 // running reports whether an approved work has started: until then, another plan
@@ -197,14 +198,19 @@ func running(t *domain.Tracker) bool {
 // Approve records the user's approval of the current Micro plan: the plan must
 // have microtasks and, per milestone, a DEEP gate depending (transitively) on
 // every other microtask; the fingerprint the user saw (12+ characters) must
-// match the plan on disk. It authorizes every microtask.
-func Approve(root, fingerprint string, expectRevision *int, in ...store.Scope) (*domain.Tracker, string, error) {
+// match the plan on disk. It authorizes every microtask. An agent of the Macro
+// backlog does not approve: it would leave the scope of its run.
+func Approve(root, by, fingerprint string, expectRevision *int, in ...store.Scope) (*domain.Tracker, string, error) {
 	root = filepath.Clean(root)
 	sc := scopeOf(in)
 	sc.Micro = true
 	var fp string
 	tolerate := func(e domain.Error) bool { return e.Code == "baseline.fingerprint_mismatch" } // re-approval of a changed plan
 	tr, err := store.UpdateIn(root, sc, expectRevision, tolerate, func(t *domain.Tracker) error {
+		macro := macroTracker(root)
+		if err := person(macro, by, "approves a plan"); err != nil {
+			return err
+		}
 		missingGate := len(t.Tasks) == 0
 		for _, m := range t.Milestones {
 			if _, ok := t.ExecutionPolicy.Gates[m.ID]; !ok {
@@ -242,7 +248,7 @@ func Approve(root, fingerprint string, expectRevision *int, in ...store.Scope) (
 		if fp, err = domain.Fingerprint(t, root); err != nil {
 			return err
 		}
-		if why := macroHold(root); why != "" && !running(t) { // a running plan may be approved again
+		if why := domain.NewPlansHeld(macro); why != "" && !running(t) { // a running plan may be approved again
 			return failf(KindGate, "no new plan starts now: %s", why)
 		}
 		if len(fingerprint) < 12 || !strings.HasPrefix(fp, fingerprint) {

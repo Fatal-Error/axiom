@@ -130,6 +130,8 @@ func TestLockDivergenceBlocksWritesUntilApproved(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantKind(t, lockWith(root, "coordinator", nil, t), KindGate, "an agent approves its own lock")
+	edit(t, root, func(tr *domain.Tracker) { tr.StateOwner = "main agent" })
+	wantKind(t, lockWith(root, "Main  agent", nil, t), KindGate, "the same name, written differently")
 	if _, err := LockSkills(root, LockRequest{By: "owner", Fingerprint: "0123456789ab"}, rev(t, root)); err == nil {
 		t.Fatal("wrong fingerprint accepted")
 	}

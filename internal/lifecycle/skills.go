@@ -66,6 +66,9 @@ func LockSkills(root string, q LockRequest, expectRevision *int, in ...store.Sco
 			if by == "" {
 				return failf(KindInput, "who approved the lock is required")
 			}
+			if err := person(t, by, "approves the lock"); err != nil {
+				return err
+			}
 			agents := []string{t.StateOwner}
 			for _, task := range t.Tasks {
 				if task.Status != "DONE" {
@@ -73,7 +76,7 @@ func LockSkills(root string, q LockRequest, expectRevision *int, in ...store.Sco
 				}
 			}
 			for _, a := range agents {
-				if strings.EqualFold(by, a) {
+				if domain.SamePerson(by, a) {
 					return failf(KindGate, "%s works on the tasks: the owner of the project approves the lock", by)
 				}
 			}

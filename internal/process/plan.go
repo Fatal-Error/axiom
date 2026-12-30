@@ -342,7 +342,7 @@ func candidates(metrics []Metric) []Bottleneck {
 }
 
 func decode(raw []byte) (*ProcessImprovementPlan, error) {
-	if err := exactKeys(json.NewDecoder(bytes.NewReader(raw)), true); err != nil {
+	if err := ExactKeys(raw); err != nil {
 		return nil, err
 	}
 	var p ProcessImprovementPlan
@@ -358,6 +358,11 @@ func decode(raw []byte) (*ProcessImprovementPlan, error) {
 		return nil, fmt.Errorf("version %d is not supported", p.Version)
 	}
 	return &p, nil
+}
+
+// ExactKeys refuses JSON whose keys are repeated or not spelled as the fields.
+func ExactKeys(raw []byte) error {
+	return exactKeys(json.NewDecoder(bytes.NewReader(raw)), true)
 }
 
 // exactKeys reads one value and refuses repeated keys and, where the keys are the

@@ -165,9 +165,10 @@ func TestE2ENoWayAround(t *testing.T) {
 	p.start(map[string]string{"go.mod": "module example.com/x\n\ngo 1.22\n"})
 	p.adopt()
 	p.backlog("E2E", "browser")
-	later := p.backlog("LATER", "")
+	p.backlog("LATER", "")
+	other := p.backlog("OTHER", "")
 	d := p.readJSON("tasks.json") // the owner has not authorized LATER
-	d["authorized_milestones"] = []interface{}{"E2E"}
+	d["authorized_milestones"] = []interface{}{"E2E", "OTHER"}
 	p.writeJSON("tasks.json", d)
 	p.lock()
 
@@ -181,10 +182,10 @@ func TestE2ENoWayAround(t *testing.T) {
 	}
 	p.must(false, append(authorize, "--by", "owner", "--fingerprint", fp[:12])...)
 	p.refused(exitGate, "run", "start", "--agent", "e2e-agent", "--mode", "ADAPTIVE_AUTOPILOT", "--authorization", "A1")
-	p.refused(exitGate, "run", "start", "--agent", "e2e-agent", "--mode", "AUTOPILOT", "--authorization", "A1", "--milestone", "LATER")
+	p.refused(exitGate, "run", "start", "--agent", "e2e-agent", "--mode", "AUTOPILOT", "--authorization", "A1", "--milestone", "OTHER")
 	p.must(false, "run", "start", "--agent", "e2e-agent", "--mode", "AUTOPILOT", "--authorization", "A1")
-	if code, _ := p.write(false, "claim", later[0], "--owner", "e2e-agent"); code == exitOK {
-		t.Fatal("claim outside the scope")
+	if out := p.refused(exitGate, "claim", other[0], "--owner", "e2e-agent"); !strings.Contains(out, "run") {
+		t.Fatalf("an authorized milestone outside the run: %s", out)
 	}
 	p.refused(exitGate, "retrospective", "config", "--max-agents", "1", "--by", "e2e-agent")
 	p.git("add", "tasks.json", ".axiom/journal.jsonl")
@@ -201,6 +202,8 @@ func TestE2ENoWayAround(t *testing.T) {
 	if out := p.refused(exitGate, "claim", "E2E-001", "--owner", "e2e-agent", "--capability", "browser"); !strings.Contains(out, "lock.") {
 		t.Fatalf("not refused by the lock: %s", out)
 	}
+	changed := data(p.axiom(exitOK, "skills", "lock", "--root", p.root))["fingerprint"].(string)
+	p.refused(exitGate, "skills", "lock", "--apply", "--by", "e2e-agent", "--fingerprint", changed[:12])
 	if err := os.RemoveAll(filepath.Join(p.root, ".axiom", "skills")); err != nil {
 		t.Fatal(err)
 	}

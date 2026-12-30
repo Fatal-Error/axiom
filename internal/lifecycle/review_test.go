@@ -431,3 +431,14 @@ func symlinkOrSkip(t *testing.T, target, link string) {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 }
+
+func TestOwnerCannotReviewUnderAVariantOfTheName(t *testing.T) {
+	root := chainRepo(t)
+	submitOK(t, root, "AXI-001", claimNext(t, root, "AXI-001"), work(t, root, "AXI-001", "x"))
+	owner := deref(loadTask(t, root, "AXI-001").Owner)
+	for _, name := range []string{owner, strings.ToUpper(owner), " " + owner + " "} {
+		_, _, err := Review(root, []string{"AXI-001"}, name, "APPROVED", "ok", "", "", rev(t, root))
+		wantKind(t, err, KindGate, name)
+	}
+	approve(t, root, "AXI-001")
+}

@@ -29,7 +29,7 @@ func ParseRecalibration(proposed json.RawMessage) (*Recalibration, error) {
 	if json.Unmarshal(proposed, &free) != nil || free["kind"] != RecalibrationKind {
 		return nil, nil
 	}
-	if err := exactKeys(json.NewDecoder(bytes.NewReader(proposed)), true); err != nil {
+	if err := ExactKeys(proposed); err != nil {
 		return nil, err
 	}
 	var r Recalibration

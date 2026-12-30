@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -72,4 +73,49 @@ func TestRunFromTheCommandLine(t *testing.T) {
 	if code, _ := cli(t, "--micro", "run", "status", "--root", r.root); code != exitBadInput {
 		t.Error("runs are Macro only")
 	}
+}
+
+// G1 and G2 of the M7 gate: a name given as an agent approves neither the skills
+// it works with nor a Micro plan outside its run, however the name is written.
+func TestAnAgentApprovesNoLockAndNoPlan(t *testing.T) {
+	r, plain := closableProject(t, "M1")
+	fingerprint := func(out string) string {
+		found := regexp.MustCompile(`"fingerprint": "([0-9a-f]{64})"`).FindStringSubmatch(out)
+		if found == nil {
+			t.Fatal("no fingerprint: " + out)
+		}
+		return found[1][:12]
+	}
+	revision := func() string {
+		now, err := domain.Load(r.path("tasks.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprint(now.Revision)
+	}
+	ask := []string{"run", "authorize", "--kind", "development", "--agent", "agent one", "--milestone", "M1", "--mode", "AUTOPILOT"}
+	fp := fingerprint(plain(0, ask...))
+	plain(0, append(ask, "--by", "user", "--fingerprint", fp)...)
+
+	lock := func(by string) int {
+		_, out := cli(t, "skills", "lock", "--root", r.root)
+		code, _ := cli(t, "skills", "lock", "--root", r.root, "--apply", "--by", by, "--fingerprint", fingerprint(string(out)), "--expect-revision", revision())
+		return code
+	}
+	r.micro(0, "new")
+	r.twoStepPlan()
+	for _, name := range []string{"agent one", "Agent One", " agent  one "} {
+		before, _ := os.ReadFile(r.path("tasks.json"))
+		if code := lock(name); code != exitReviewGate {
+			t.Fatalf("lock approved by %q: exit %d", name, code)
+		}
+		if after, _ := os.ReadFile(r.path("tasks.json")); string(after) != string(before) {
+			t.Fatal("a refused approval changed the tracker")
+		}
+		r.micro(exitReviewGate, "approve", "--by", name, "--summary", "x", "--fingerprint", r.fingerprint()[:12])
+	}
+	if code := lock("user"); code != 0 {
+		t.Fatalf("lock approved by a person: exit %d", code)
+	}
+	r.micro(0, "approve", "--by", "user", "--summary", "x", "--fingerprint", r.fingerprint()[:12])
 }

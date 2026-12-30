@@ -281,7 +281,7 @@ func ReviewFindings(root string, ids []string, reviewer, result, summary, kind, 
 			if task.Status != "REVIEW" {
 				return fmt.Errorf("%s is %s, expected REVIEW", id, task.Status)
 			}
-			if task.Owner != nil && reviewer == *task.Owner {
+			if task.Owner != nil && domain.SamePerson(reviewer, *task.Owner) {
 				return failf(KindGate, "%s: the owner cannot review their own task", id)
 			}
 			if err := checkTaskSkills(root, t, task); err != nil {

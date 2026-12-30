@@ -21,6 +21,7 @@ import (
 	"axiom/internal/domain"
 	"axiom/internal/importer"
 	"axiom/internal/lifecycle"
+	"axiom/internal/process"
 	"axiom/internal/project"
 	"axiom/internal/skills"
 	"axiom/internal/store"
@@ -590,6 +591,9 @@ func cmdReview(argv []string) int {
 	if *file != "" {
 		raw, err := os.ReadFile(*file)
 		if err == nil {
+			err = process.ExactKeys(raw)
+		}
+		if err == nil {
 			var list []struct {
 				domain.Finding
 				Blocking *bool `json:"blocking"` // must be stated, not assumed
@@ -966,7 +970,7 @@ func cmdMicroApprove(argv []string) int {
 	}
 	sc := scope("approve", argv)
 	sc.Message = fmt.Sprintf("plan approved by %s: %s", *by, *summary)
-	t, fp, err := lifecycle.Approve(*root, *fingerprint, expectRevision, sc)
+	t, fp, err := lifecycle.Approve(*root, *by, *fingerprint, expectRevision, sc)
 	if err != nil {
 		return mapTransitionError(err)
 	}
