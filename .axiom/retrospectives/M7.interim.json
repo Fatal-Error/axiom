@@ -372,34 +372,122 @@
     ]
   },
   "required_changes": [],
-  "summary": "",
+  "summary": "M7 took 19 review rounds for 9 tasks: 14 asked for corrections. The blocking defects known so far were found before integration, and no commit or journal event reopens a DONE task (the metric is missing because some revisions were not observed). The cost is in the number of rounds, not in the length of one. Three causes stand out: permission and state rules completed only after the reviewer attacked them, corrections that brought new defects, and waiting for the owner when D007 stops a block. Missing data: time.implementation (a start of AXI-037 was declared twice, so the phase is not counted), and phases, tokens and structured findings of AXI-029..AXI-036, which the Lite tracker governed. The review files hold those findings and the time and tokens of each reviewer, but the metrics do not count them. No comparison with M6 is possible. At the gate the end-to-end test of M6 turned out to be out of date since retrospectives are on in new projects: it is skipped without an installed binary, so no block ran it. P3 follow-ups stay open in docs/evidence/M7-*.",
   "bottlenecks": [
     {
       "id": "B1",
       "metrics": [
+        "rounds.correction",
         "time.in_review"
       ],
-      "evidence": "time.in_review = 1222.2 seconds per task (5 of 9 observed)",
-      "cause": ""
+      "evidence": "docs/evidence/M7-RUN/review-round1.md and review-round2.md, docs/evidence/M7-RETRO/review-round1.md and review-round4.md, docs/evidence/M7-CONTRACTS/review-round1.md. In the tables of the review files of M7-CONTRACTS, M7-RETRO and M7-RUN, 12 of the 24 blocking findings are of the design phase.",
+      "cause": "Who may do what in which state (agent, person, team; gate reopened, run revoked, plan recorded again) was not written down before the code. The reviewers found the missing cases one by one, for example F1-F5 and G1-G6 of M7-RUN and I1 of M7-RETRO, present since round 1 and found in round 4."
     },
     {
       "id": "B2",
       "metrics": [
         "rounds.correction"
       ],
-      "evidence": "rounds.correction = 14 reviews that requested changes (5 of 9 observed)",
-      "cause": ""
+      "evidence": "docs/evidence/M7-RETRO/review-round2.md (G1, from the correction of F7), review-round3.md (H1, from the correction of G1), docs/evidence/M7-RUN/review-round2.md (G1-G3), docs/evidence/M7-SKILLS/review-round3.md (F1 open through three rounds).",
+      "cause": "Corrections closed the reported case and not its class, or added a rule without checking it against the others. In M7-SKILLS and M7-RUN what ended the series was a change of design (order of the rules by origin; choices and votes, D015), not one more patch."
     },
     {
       "id": "B3",
       "metrics": [
         "tasks.blocked"
       ],
-      "evidence": "tasks.blocked = 7 tasks (6 of 10 observed)",
-      "cause": ""
+      "evidence": "Commits of revisions 227-239: AXI-034 waited for the owner from 10:53 to 11:35 and from 11:44 to 14:16 UTC. docs/evidence/M7-RETRO/review-round5.md: with limits given in advance, round 6 followed at once.",
+      "cause": "D007 stops a block when a round makes no progress or a correction brings a new defect, and asks the owner each time. The limits the owner set for the later rounds of M7-RETRO avoided the wait without weakening the rule."
     }
   ],
-  "changes": [],
-  "acceptance": [],
-  "rollback": ""
+  "changes": [
+    {
+      "id": "CH-1",
+      "bottlenecks": [
+        "B1"
+      ],
+      "current": "A DEEP task goes from its specification to the code. The first independent look is at the finished change.",
+      "proposed": "Before the code of a DEEP task that adds permissions or states, write in its evidence a table of actors, states and allowed actions, refusals included. A fresh agent tries to break the table before the code is written; its cases become tests.",
+      "alternatives": [
+        {
+          "id": "table-only",
+          "description": "The table, without the early independent check",
+          "proposed": "Before the code of a DEEP task that adds permissions or states, write in its evidence a table of actors, states and allowed actions. The review of the finished change checks it.",
+          "touches": []
+        }
+      ],
+      "touches": [
+        "checks"
+      ],
+      "rationale": "Half of the blocking findings with a declared phase were of design: they cost a round each after the code was written.",
+      "risks": [
+        "One more step for each DEEP task",
+        "A table that nobody keeps aligned with the code"
+      ],
+      "benefit": "Fewer correction rounds on DEEP tasks",
+      "quality_impact": "Positive: adds a check, removes none."
+    },
+    {
+      "id": "CH-2",
+      "bottlenecks": [
+        "B2"
+      ],
+      "current": "A correction is submitted with a test for the reported case and the full suite.",
+      "proposed": "For every blocking finding, before submitting again: name the class of the defect, list where else it can occur, and add a test for each place and a mutation that the tests must catch. If a finding of the same class comes back, change the design instead of patching again.",
+      "alternatives": [
+        {
+          "id": "design-only",
+          "description": "Only the second half: at the second finding of a class, change the design",
+          "proposed": "When a second blocking finding of the same class arrives, stop patching: write the alternative designs and choose one before the next submission.",
+          "touches": []
+        }
+      ],
+      "touches": [],
+      "rationale": "At least six blocking findings came from corrections or from a class left half open.",
+      "risks": [
+        "Longer corrections for simple defects"
+      ],
+      "benefit": "Fewer defects introduced by corrections, fewer stops of D007",
+      "quality_impact": "Positive: more tests for each correction."
+    },
+    {
+      "id": "CH-3",
+      "bottlenecks": [
+        "B3"
+      ],
+      "current": "D007: when a round makes no progress, or a correction brings a new blocking defect, the block stops and the owner decides on every further round.",
+      "proposed": "When a milestone is authorized, the owner may also authorize its further rounds within limits: go on while no resolved finding returns, no correction brings a new blocking defect and no choice of the owner is needed; at most 6 rounds for a block. Outside the limits D007 applies as now.",
+      "alternatives": [],
+      "touches": [],
+      "rationale": "It is what the owner decided for the later rounds of M7-RETRO, and it worked.",
+      "risks": [
+        "More tokens spent before the owner looks"
+      ],
+      "benefit": "No wait for a decision already taken",
+      "quality_impact": "None: every round keeps its independent review, and the gate does not change."
+    }
+  ],
+  "acceptance": [
+    {
+      "metric": "findings.gate_only",
+      "op": "<=",
+      "value": 0
+    },
+    {
+      "metric": "checks.missing",
+      "op": "<=",
+      "value": 0
+    },
+    {
+      "metric": "tasks.reopened",
+      "op": "<=",
+      "value": 0
+    },
+    {
+      "metric": "rounds.correction",
+      "op": "<=",
+      "value": 7
+    }
+  ],
+  "rollback": "At the retrospective of the next milestone: if a DONE task was reopened, a mandatory check is missing or the gate found a blocking defect that the reviews missed, drop CH-3 first and go back to the current D007; drop CH-1 or CH-2 if the correction rounds did not go down. A rule is dropped by a decision of who adopted it, recorded in docs/DECISIONS.md."
 }
