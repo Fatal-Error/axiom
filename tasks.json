@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 285,
+  "revision": 286,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2821,7 +2821,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Documentation and adoption of reviewed code",
       "review_block": "M7-DOCS",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 2,
       "evidence": [
         {
@@ -2845,9 +2845,9 @@
       "worktree": null,
       "base_sha": "3dd1e0d16be7d32f0f2220f31caa88cfe8ec32fb",
       "head_sha": "54c80f5da88a2569357dd1f9bb2c93b69f399964",
-      "integrated_sha": null,
+      "integrated_sha": "f46fc8fe6de8712b6c18edbe24212791e66b41dd",
       "claimed_at": "2026-12-30T17:06:48Z",
-      "updated_at": "2026-12-30T17:43:42Z",
+      "updated_at": "2026-12-30T17:43:54Z",
       "review": {
         "type": "block",
         "block": "M7-DOCS",
