@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 265,
+  "revision": 268,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "2e65c1ebc548657ebc680f6cd0241e19126ad8abf7d9187328eafa758c1e6df3",
   "state_owner": "coordinator",
@@ -2510,8 +2510,16 @@
       "head_sha": "da5cf7edf2eafe07638f4d6216bf0d7087c3a13c",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T15:36:30Z",
-      "updated_at": "2026-12-30T15:41:39Z",
-      "review": null,
+      "updated_at": "2026-12-30T15:58:30Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-RUN",
+        "reviewer": "block-reviewer-m7-run-3",
+        "result": "APPROVED",
+        "head_sha": "da5cf7edf2eafe07638f4d6216bf0d7087c3a13c",
+        "summary": "no findings; docs/evidence/M7-RUN/review-round3.md",
+        "reviewed_at": "2026-12-30T15:58:30Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
@@ -2582,7 +2590,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes review levels under delegation",
       "review_block": "M7-RUN",
-      "status": "REVIEW",
+      "status": "BLOCKED",
       "attempt": 2,
       "evidence": [
         {
@@ -2624,9 +2632,23 @@
       "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T15:41:40Z",
-      "updated_at": "2026-12-30T15:49:23Z",
-      "review": null,
-      "blocker": null,
+      "updated_at": "2026-12-30T15:58:31Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-RUN",
+        "reviewer": "block-reviewer-m7-run-3",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "417cd2a89570dc4dbb13476107fe1da6eb6fcf87",
+        "summary": "H1 blocking; docs/evidence/M7-RUN/review-round3.md",
+        "reviewed_at": "2026-12-30T15:58:31Z"
+      },
+      "blocker": {
+        "reason": "H1: a team of a later milestone reverses what a person chose; D015 does not say whether it may",
+        "owner": "product owner",
+        "unblock_condition": "The product owner says how long a person's choice binds the teams",
+        "continue_with": null,
+        "since": "2026-12-30T15:58:31Z"
+      },
       "previous_attempts": [
         {
           "attempt": 1,
