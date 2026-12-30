@@ -1,57 +1,88 @@
-exit 0  python3 scripts/dist.py --version 0.3.0 --targets linux/amd64 --out TMP/build/axiom-0.3.0
+exit 0  python3 scripts/dist.py --version 0.3.0 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64 --out TMP/build/axiom-0.3.0
 exit 0  sha256sum -c axiom-0.3.0.tar.gz.sha256
 exit 0  tar -xzf axiom-0.3.0.tar.gz
 exit 0  sh axiom-0.3.0/install.sh
+exit 0  axiom version
 # app
+exit 0  mkdir app && cd app && git init -b main
+exit 0  echo app > README.md && git add README.md && git commit -m init
 exit 0  axiom init --plan --integration-branch main --adapters claude
 exit 0  axiom init --apply --integration-branch main --adapters claude
-exit 0  axiom version
+exit 0  axiom validate && axiom doctor
+exit 0  git add AGENTS.md CLAUDE.md .axiom docs tasks.json && git commit -m "adopt axiom"
 exit 0  axiom validate
 exit 0  axiom doctor
 exit 0  axiom status
-exit 0  axiom ready
 exit 0  axiom handoff
+exit 0  axiom init --plan
+exit 0  axiom init --apply
+exit 0  axiom init --apply && axiom validate
 exit 0  axiom verify --approve
 exit 0  axiom verify
+exit 0  sha256sum docs/TASKS.md
 exit 0  axiom import --format plan --from plan.json
 exit 0  axiom import --format plan --from plan.json --apply --expect-revision 1
 exit 0  axiom validate
+exit 0  axiom ready
+exit 0  axiom brief APP-001
 exit 0  axiom brief APP-001
 exit 0  axiom claim APP-001 --owner agent --expect-revision 2
-exit 0  axiom block APP-001 --claim 4cbfb200-6229-43c0-bb44-730aa59b1468 --reason waiting --unblock answer --expect-revision 3
+exit 0  axiom block APP-001 --claim 3df90ee4-6e43-4ba8-b5c0-77348f02579a --reason waiting --unblock answer --expect-revision 3
 exit 0  axiom unblock APP-001 --reason answered --expect-revision 4
-exit 0  axiom claim APP-001 --owner agent --expect-revision 5
-exit 0  axiom release APP-001 --claim a9b5b101-c607-4060-a72a-63616c7b5fe6 --reason later --expect-revision 6
-exit 0  axiom claim APP-001 --owner agent --branch work/app-001 --expect-revision 7
-exit 0  axiom submit APP-001 --claim a3e01bbf-9071-4fb0-b7ed-06f2d7c63e22 --head 53e85cc745734ab2e95f3888341e2c1970e9b844 --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS:unit-test --expect-revision 8
-exit 0  axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary ok --head 53e85cc745734ab2e95f3888341e2c1970e9b844 --expect-revision 9
-exit 0  axiom done APP-001 --integrated e7322418b16d0e97de474cc54bf11fd683ee4dc4 --expect-revision 10
-exit 0  axiom reopen APP-001 --reason defect --expect-revision 11
+exit 0  git switch -c work/app-001
+exit 0  axiom claim APP-001 --owner agent --branch work/app-001 --expect-revision 5
+exit 0  axiom submit APP-001 --claim c82dd85c-4ece-49cd-aee1-b50d0799d5fc --head 5394ecbc28e9025f597597a922a08c8ec49c85cd --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS --expect-revision 6
+exit 0  axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary "..." --head 5394ecbc28e9025f597597a922a08c8ec49c85cd --expect-revision 7
+exit 0  git switch main && git merge --ff-only work/app-001
+exit 0  axiom done APP-001 --integrated b83d76b4e057ee3ef3a9907df78cde3d71e7abbd --expect-revision 8
+exit 0  git add tasks.json .axiom/journal.jsonl && git commit -m "tracker: APP-001 done"
+exit 0  axiom reopen APP-001 --reason defect --expect-revision 9
+exit 0  git switch -c work/app-001
+exit 0  axiom claim APP-001 --owner agent --branch work/app-001 --expect-revision 10
+exit 0  axiom submit APP-001 --claim bf05ef12-cab2-47e6-9686-853c6495ffdf --head 098ed91e94e0df99da847e0764dc0e06ae0e2562 --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS --expect-revision 11
+exit 0  axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary "..." --head 098ed91e94e0df99da847e0764dc0e06ae0e2562 --expect-revision 12
+exit 0  git switch main && git merge --ff-only work/app-001
+exit 0  axiom done APP-001 --integrated 7238ddb77e9e00f3ca4c1b21eebde619b2fe486c --expect-revision 13
+exit 0  git add tasks.json .axiom/journal.jsonl && git commit -m "tracker: APP-001 done"
+exit 0  axiom reopen APP-001 --reason defect --expect-revision 14
+exit 0  axiom claim APP-001 --owner agent --expect-revision 15
+exit 0  axiom release APP-001 --claim 7ec35550-1305-44eb-b98b-9c43405704a7 --reason later --expect-revision 16
+exit 0  git status --short
+exit 0  git switch -c feature/PROJ-1
 exit 0  axiom --micro new
 exit 0  axiom --micro validate
+exit 0  axiom --micro approve --by ada --summary "plan ok" --fingerprint 9005f40df3ea --expect-revision 1798652283
 exit 0  axiom --micro status
-exit 0  axiom --micro approve --by ada --summary 'plan ok' --fingerprint 9005f40df3ea --expect-revision 1798650427
-exit 0  axiom --micro claim MT-001 --owner agent-1 --worktree TMP/wt-mt-001 --root TMP/app --expect-revision 1798650428
-exit 0  axiom --micro release MT-001 --claim 3a284a55-c53f-4e35-bbd0-9b81f2a065b4 --reason 'one agent is enough' --expect-revision 1798650429
-exit 0  axiom --micro claim MT-001 --owner agent --branch feature/PROJ-1 --expect-revision 1798650430
-exit 0  axiom --micro submit MT-001 --claim da1dc576-7b3e-4ccb-a199-e0bacd35307c --head 301334e38e969785266da288cfbcf9d26daef8b9 --evidence MT-001-AC01:.axiom/evidence/MT-001.md:PASS --expect-revision 1798650431
-exit 0  axiom --micro review MT-001 --reviewer reviewer-1 --result APPROVED --type block --summary ok --head 301334e38e969785266da288cfbcf9d26daef8b9 --expect-revision 1798650432
-exit 0  axiom --micro done MT-001 --integrated 301334e38e969785266da288cfbcf9d26daef8b9 --expect-revision 1798650433
-exit 0  axiom --micro claim MT-002 --owner agent --branch feature/PROJ-1 --expect-revision 1798650434
-exit 0  axiom --micro submit MT-002 --claim f261012e-3b7c-4c1b-b939-f6d4a4204b63 --head 3c77be5917d18893a4315c1dfdcbb840ef779d6f --evidence MT-002-AC01:.axiom/evidence/MT-002.md:PASS --expect-revision 1798650435
-exit 0  axiom --micro review MT-002 --reviewer reviewer-1 --result APPROVED --type deep --summary ok --head 3c77be5917d18893a4315c1dfdcbb840ef779d6f --expect-revision 1798650436
-exit 0  axiom --micro done MT-002 --integrated 3c77be5917d18893a4315c1dfdcbb840ef779d6f --expect-revision 1798650437
-exit 0  axiom --micro new --expect-revision 1798650438
-exit 0  axiom --micro new --cancel 'another request' --expect-revision 1798650439
+exit 0  axiom --micro approve --by you --summary "plan ok" --fingerprint 9005f40df3ea --expect-revision 1798652284
+exit 0  git worktree add -b micro/feature/PROJ-1/mt-001 ../wt-mt-001 feature/PROJ-1
+exit 0  axiom --micro claim MT-001 --owner agent-1 --worktree ../wt-mt-001 --root 'TMP/app' --expect-revision 1798652285
+exit 0  axiom --micro release MT-001 --claim 2f99be96-7b7e-45a6-b206-04fb00bb42ce --reason again --expect-revision 1798652286
+exit 0  axiom --micro claim MT-001 --owner agent-1 --worktree ../wt-mt-001 --root 'TMP/app' --expect-revision 1798652287
+exit 0  axiom --micro release MT-001 --claim 02ae7d7c-0796-43ae-b452-168b5d63d5e9 --reason 'one agent is enough' --expect-revision 1798652288
+exit 0  axiom --micro claim MT-001 --owner agent --branch feature/PROJ-1 --expect-revision 1798652289
+exit 0  axiom --micro submit MT-001 --claim ee7736b0-363f-4b2a-a262-eee4c236794d --head b1a92bdd45c0526442f87d83ee293703f006c649 --evidence MT-001-AC01:.axiom/evidence/MT-001.md:PASS --expect-revision 1798652290
+exit 0  axiom --micro review MT-001 --reviewer reviewer-1 --result APPROVED --type block --summary ok --head b1a92bdd45c0526442f87d83ee293703f006c649 --expect-revision 1798652291
+exit 0  axiom --micro done MT-001 --integrated b1a92bdd45c0526442f87d83ee293703f006c649 --expect-revision 1798652292
+exit 0  axiom --micro claim MT-002 --owner agent --branch feature/PROJ-1 --expect-revision 1798652293
+exit 0  axiom --micro submit MT-002 --claim 7da5763b-7e75-4cc5-a4ba-9ad5cc4126a5 --head e01a74a6eb85c81c4fa58c951921c255df2e4a43 --evidence MT-002-AC01:.axiom/evidence/MT-002.md:PASS --expect-revision 1798652294
+exit 0  axiom --micro review MT-002 --reviewer reviewer-1 --result APPROVED --type deep --summary ok --head e01a74a6eb85c81c4fa58c951921c255df2e4a43 --expect-revision 1798652295
+exit 0  axiom --micro done MT-002 --integrated e01a74a6eb85c81c4fa58c951921c255df2e4a43 --expect-revision 1798652296
+exit 0  axiom --micro new --expect-revision 1798652297
+exit 0  axiom --micro new --cancel "reason" --expect-revision 1798652298
 # own
 exit 0  axiom init --plan --micro --adapters claude
 exit 0  axiom init --apply --micro --adapters claude
+exit 0  axiom init --apply --micro
 exit 0  axiom doctor
 exit 0  axiom init --apply --integration-branch main
-exit 0  axiom import --format memento-v2 --from REPO/internal/importer/testdata/memento-v2.json --integration-branch main
-exit 0  axiom import --format memento-v2 --from REPO/internal/importer/testdata/memento-v2.json --integration-branch main --apply
+exit 0  axiom import --format memento-v2 --from TMP/own/old/tasks.json --integration-branch main
+exit 0  axiom import --format memento-v2 --from TMP/own/old/tasks.json --integration-branch main --apply
+# bare
+exit 0  axiom skills compile --adapters claude --apply
+exit 0  axiom skills compile --apply
 # skills
 exit 0  axiom init --apply --integration-branch main --adapters claude
+exit 0  sha256sum docs/TASKS.md
 exit 0  axiom import --format plan --from plan.json
 exit 0  axiom import --format plan --from plan.json --apply --expect-revision 1
 exit 0  axiom validate
@@ -61,9 +92,11 @@ exit 0  axiom skills resolve --task APP-001 --role implement --markdown
 exit 0  axiom skills compile
 exit 0  axiom skills compile --apply
 exit 0  axiom doctor
+exit 0  git add .agents .claude .axiom/skills.manifest.json && git commit -m "compile axiom skills"
 exit 0  axiom skills validate
 exit 0  axiom skills resolve --task APP-001 --role implement
 exit 0  axiom skills compile --apply
+exit 0  git add .axiom/skills .agents .claude .axiom/skills.manifest.json && git commit -m "python skill"
 exit 0  axiom skills resolve --task APP-001 --role review
 exit 5  axiom skills resolve --task APP-001 --role review --require-specialization
 exit 0  axiom skills resolve --task APP-001 --role review --capability browser
@@ -74,7 +107,7 @@ exit 0  axiom skills lock --task APP-001=none
 exit 0  axiom --micro new
 exit 0  axiom --micro skills resolve --task MT-001 --role implement
 exit 0  axiom --micro skills lock
-exit 0  axiom --micro skills lock --apply --expect-revision 1798650427
+exit 0  axiom --micro skills lock --apply --expect-revision 1798652284
 exit 0  axiom run authorize --kind development --agent agent --milestone M1 --milestone M2 --mode AUTOPILOT --mode ADAPTIVE_AUTOPILOT --expires 2099-01-31T18:00:00Z
 exit 0  axiom run authorize --kind development --agent agent --milestone M1 --milestone M2 --mode AUTOPILOT --mode ADAPTIVE_AUTOPILOT --expires 2099-01-31T18:00:00Z --by ada --fingerprint 2175fc5a5ed2 --expect-revision 3
 exit 0  axiom run authorize --kind process --agent agent --milestone M1 --milestone M2 --change review_recalibration --class docs/low --criterion 'findings.gate_only<=0'
@@ -86,25 +119,26 @@ exit 0  axiom run resume --agent agent --expect-revision 7
 exit 0  axiom claim APP-001 --owner agent --branch work/app-001 --expect-revision 8
 exit 0  axiom measure start APP-001 --phase implementation
 exit 0  axiom measure end APP-001 --phase implementation --tokens 12000
-exit 0  axiom submit APP-001 --claim 5ce228ff-45ab-4055-bf40-dd1ff21cc772 --head 99aac98c9426cdc430275ac7647d8b2ad96e909b --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS:unit-test --expect-revision 9
-exit 0  axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary checked --head 99aac98c9426cdc430275ac7647d8b2ad96e909b --findings findings.json --expect-revision 10
-exit 0  axiom done APP-001 --integrated c0784b8bc9424cc9bcc717b5927e08c30a919d61 --expect-revision 11
+exit 0  axiom submit APP-001 --claim b64b89ef-9428-4ad7-a815-b7184929be6a --head d37fac9fef5f0b87ca08d99dda65a281408cc855 --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS:unit-test --expect-revision 9
+exit 0  axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary checked --head d37fac9fef5f0b87ca08d99dda65a281408cc855 --findings findings.json --expect-revision 10
+exit 0  axiom done APP-001 --integrated a58ee2b556f4485107d057529d088130515a328c --expect-revision 11
 exit 0  axiom retrospective plan --milestone M1
 exit 5  axiom retrospective check --milestone M1 --interim
 exit 0  axiom claim APP-002 --owner agent --branch main --expect-revision 12
-exit 0  axiom submit APP-002 --claim e4bf2468-9333-4a7e-90f2-46d93274b88e --head f88618a1e4b793de9020958eaad672c36f3f3f33 --evidence APP-002-AC01:docs/evidence/APP-002.md:PASS --expect-revision 13
-exit 0  axiom review APP-002 --reviewer reviewer-1 --result APPROVED --type deep --summary ok --head f88618a1e4b793de9020958eaad672c36f3f3f33 --expect-revision 14
-exit 0  axiom done APP-002 --integrated f88618a1e4b793de9020958eaad672c36f3f3f33 --expect-revision 15
+exit 0  axiom submit APP-002 --claim 8e99ee94-4f62-4dd3-a0c2-9ba5f738da81 --head 2d430f89e21696c9a9602e085ca674c3dc86f59a --evidence APP-002-AC01:docs/evidence/APP-002.md:PASS --expect-revision 13
+exit 0  axiom review APP-002 --reviewer reviewer-1 --result APPROVED --type deep --summary ok --head 2d430f89e21696c9a9602e085ca674c3dc86f59a --expect-revision 14
+exit 0  axiom done APP-002 --integrated 2d430f89e21696c9a9602e085ca674c3dc86f59a --expect-revision 15
 exit 0  axiom skills resolve --task APP-002 --role retrospective --markdown
 exit 0  axiom retrospective check --milestone M1
 exit 0  axiom retrospective record --milestone M1 --by agent --expect-revision 16
+exit 0  git add tasks.json .axiom/journal.jsonl .axiom/retrospectives && git commit -m "retrospective of M1"
 exit 0  axiom retrospective config --max-agents 5 --rule majority --by ada --expect-revision 17
 exit 0  axiom retrospective convene --milestone M1 --agent agent --expect-revision 18
-exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-50376d59-1 --option proposed --reason 'reviews of this class found nothing' --expect-revision 19
-exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-50376d59-2 --option proposed --reason 'reviews of this class found nothing' --expect-revision 20
-exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-50376d59-3 --option proposed --reason 'reviews of this class found nothing' --expect-revision 21
-exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-50376d59-4 --option proposed --reason 'reviews of this class found nothing' --expect-revision 22
-exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-50376d59-5 --option proposed --reason 'reviews of this class found nothing' --expect-revision 23
+exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-fc8dbdaf-1 --option proposed --reason 'reviews of this class found nothing' --expect-revision 19
+exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-fc8dbdaf-2 --option proposed --reason 'reviews of this class found nothing' --expect-revision 20
+exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-fc8dbdaf-3 --option proposed --reason 'reviews of this class found nothing' --expect-revision 21
+exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-fc8dbdaf-4 --option proposed --reason 'reviews of this class found nothing' --expect-revision 22
+exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-fc8dbdaf-5 --option proposed --reason 'reviews of this class found nothing' --expect-revision 23
 exit 0  axiom retrospective choose --milestone M1 --change CH-2 --new 'one shared checklist for reviews' --by ada --reason simpler --expect-revision 24
 exit 0  axiom retrospective choose --milestone M1 --change CH-3 --postpone --by ada --reason 'wait for M2' --expect-revision 25
 exit 0  axiom retrospective choose --milestone M1 --change CH-3 --option keep --by ada --reason 'not needed' --expect-revision 26
@@ -132,4 +166,4 @@ exit 0  axiom init --apply
 exit 0  axiom validate
 exit 0  axiom skills compile --apply
 exit 0  axiom skills compile --apply
-exit 0  sh TMP/axiom-0.3.0/install.sh --uninstall
+exit 0  sh install.sh --uninstall
