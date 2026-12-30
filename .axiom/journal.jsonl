@@ -33,3 +33,6 @@
 {"v":1,"kind":"measure","at":"2026-12-30T17:44:04Z","revision":286,"tasks":["AXI-037"],"phase":"review","mark":"start"}
 {"v":1,"kind":"measure","at":"2026-12-30T17:44:04Z","revision":286,"tasks":["AXI-037"],"phase":"review","mark":"end","tokens":171210}
 {"v":1,"kind":"write","at":"2026-12-30T17:44:05Z","revision":287,"command":"claim","changed":[{"id":"AXI-038","milestone":"M7","execution_mode":"DEEP","review_block":"M7-GATE","status":"IN_PROGRESS","attempt":1,"claimed_at":"2026-12-30T17:44:05Z","updated_at":"2026-12-30T17:44:05Z"}]}
+{"v":1,"kind":"measure","at":"2026-12-30T17:44:05Z","revision":287,"tasks":["AXI-038"],"phase":"implementation","mark":"start"}
+{"v":1,"kind":"draft","at":"2026-12-30T17:44:05Z","revision":287,"milestone":"M7","interim":true,"sha256":"f7b36ceb7a05e053275f50fedf4d4c503dfc46ccc4d10bbc3c3d138e9ec67df6"}
+{"v":1,"kind":"draft","at":"2026-12-30T17:46:53Z","revision":287,"milestone":"M7","interim":true,"sha256":"7d0ca3899f13724f082537b5e559e9324a9c6809f6d50f8b3e55f1d38dae5c2a"}
