@@ -276,6 +276,9 @@ func within(list, all []string) bool {
 }
 
 func validatePeople(t *Tracker, micro bool, err func(code, msg string)) {
+	if !micro && t.Approval != nil {
+		err("approval.invalid", "approval belongs to a Micro plan")
+	}
 	if micro && t.AuthorizedPeople != nil {
 		err("people.invalid", "authorized_people belongs to the Macro backlog")
 	}

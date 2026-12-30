@@ -174,7 +174,7 @@ axiom run resume --agent agent --expect-revision N
 
 **Take it back.** `stop` is a pause that the agent may resume. `revoke` withdraws the authorization, and only a person can end the run (section 9).
 
-Names are declared, and recorded as `"identity": "declared"`. Axiom refuses who works on the project (agents, the coordinator, the owners of open tasks) and any name you have not listed in `authorized_people`, but cannot recognize an agent that signs as you: the record stays in Git, where you can check it.
+Names are declared, and recorded as `"identity": "declared"`. Axiom refuses who works on the project (agents, the coordinator, the owners of open tasks) and any name you have not listed in `authorized_people`, but cannot recognize an agent that signs as you: the record stays in Git, where you can check it. The approval of a Micro plan is the exception: `.axiom/tasks.json` is not in Git, and its record (`approval`) is only there.
 
 ## 7. Work on a task
 
@@ -261,4 +261,5 @@ axiom doctor
 - Axiom starts no agent. Who coordinates starts reviewers and voters.
 - Names (also those of `authorized_people`), tokens, capabilities given with `--capability`, evidence types and what an option touches are declared: Axiom records them and cannot prove them.
 - The only specialization included is Go. Skills are local files: there is no marketplace.
-- Axiom 0.2.2 and earlier cannot read a tracker that uses `authorized_people`, a lock, a retrospective, runs or typed evidence. Axiom Lite refuses to write one, and to approve a Micro plan next to a backlog with `authorized_people` or runs.
+- Axiom 0.2.2 and earlier cannot read a backlog that uses `authorized_people`, a lock, a retrospective, runs or typed evidence. Axiom Lite refuses to write one, and to approve a Micro plan next to a backlog with `authorized_people` or runs.
+- Axiom 0.2.2 does not look at the backlog when it approves a Micro plan: it still does so for any name. This version does not accept such an approval next to a list of people: the plan needs a new one from a person of the list. 0.2.2 cannot read a plan approved that way, so do not use the two versions on the same Micro work.

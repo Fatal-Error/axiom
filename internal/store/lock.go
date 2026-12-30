@@ -48,11 +48,19 @@ func gitDir(root string) (gitDirPath, commonDirPath string, err error) {
 	return gitDirPath, commonDirPath, nil
 }
 
+// abs: Git prints the git-dir of a subdirectory as a real absolute path and the
+// common dir relative to it, so both are compared as real absolute paths.
 func abs(root, p string) string {
 	if filepath.IsAbs(p) {
 		return filepath.Clean(p)
 	}
-	return filepath.Clean(filepath.Join(root, p))
+	if a, err := filepath.Abs(root); err == nil {
+		root = a
+	}
+	if real, err := filepath.EvalSymlinks(root); err == nil {
+		root = real
+	}
+	return filepath.Join(root, p)
 }
 
 // Lock is an exclusive interprocess lock on the authoritative state file.

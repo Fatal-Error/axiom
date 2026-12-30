@@ -306,6 +306,9 @@ func TestMicroPlanChangeNeedsNewApproval(t *testing.T) {
 	f, _ := os.OpenFile(r.path(".axiom/request.md"), os.O_APPEND|os.O_WRONLY, 0)
 	f.WriteString("scope creep\n")
 	f.Close()
+	for _, c := range r.work() { // reopen included (M7-GATE J5)
+		r.want(1, "baseline.fingerprint_mismatch", c...)
+	}
 	claim := fmt.Sprint(r.task("MT-001")["claim_id"])
 	r.micro(1, "submit", "MT-001", "--claim", claim, "--evidence", "MT-001-AC01:"+r.evidence("x.txt", "x")+":PASS")
 	r.micro(3, "release", "MT-001", "--claim", "wrong", "--reason", "x")

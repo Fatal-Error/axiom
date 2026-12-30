@@ -183,7 +183,7 @@ axiom --micro approve --by <you> --summary "plan ok" --fingerprint F --expect-re
 axiom --micro status                  # resumes after a closed session
 ```
 
-- **Approval.** It authorizes all microtasks. If you change the plan or the request after approval, the work stops until a new `approve`: only `release`, `block` and `unblock` pass. If you also work on a microtask yourself, give it back before approving.
+- **Approval.** It authorizes all microtasks. If you change the plan or the request after approval, the work stops until a new `approve`: only `release`, `block` and `unblock` pass. If you also work on a microtask yourself, give it back before approving. In a project with `authorized_people`, your name must be there, in the file checked out and in the one committed on the work's branch, and the approval is recorded in `.axiom/tasks.json`: one given before the list existed, or with Axiom 0.2.2, must be given again.
 - **Execution.** The same commands as Macro are used, prefixed by `--micro`.
 - **Parallel agents (optional).** Only when microtasks really run at the same time: each agent works in its own worktree, on a branch named `micro/<work branch>/<name>` started from the work's branch, and the coordinator merges it back only into the work's branch:
   ```sh
@@ -225,7 +225,7 @@ There is no automatic update command (M5 not implemented). Updating is done by h
 
    From 0.2.1 to 0.2.2 the managed instructions change (Micro branch rules): unmodified files are updated with a backup, customized ones get a proposal. A Micro work started with 0.2.1 keeps the branch it recorded then (the Macro integration branch or `main`) and closes there; to run it on another branch, cancel it (`axiom --micro new --cancel "reason" --expect-revision N` on that branch) and plan again.
 
-   From 0.2.2 to 0.3.0 the managed instructions mention skills, retrospectives and runs. The first write to the backlog creates `.axiom/journal.jsonl`, to be committed with `tasks.json`. Nothing else changes until you ask for it: a project without a skill lock, `retrospective` in `execution_policy`, runs or `evidence_type` works as before and can still be read by 0.2.2. See [SKILLS-GUIDE.md](SKILLS-GUIDE.md) to turn them on.
+   From 0.2.2 to 0.3.0 the managed instructions mention skills, retrospectives and runs. The first write to the backlog creates `.axiom/journal.jsonl`, to be committed with `tasks.json`. Nothing else changes until you ask for it: a project without a skill lock, `retrospective` in `execution_policy`, runs or `evidence_type` works as before and can still be read by 0.2.2, its Micro plans included. With `authorized_people`, finish or approve again the open Micro work, and stop using 0.2.2 on it. See [SKILLS-GUIDE.md](SKILLS-GUIDE.md) to turn them on.
 3. **Lite projects.** See §3.
 4. **`verify` approvals.** If a profile's commands change, the approval lapses: rerun `axiom verify --approve`.
 

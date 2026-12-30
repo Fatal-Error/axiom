@@ -172,37 +172,6 @@ func checkLocalEvidence(root string, task *domain.Task, micro bool) error {
 	return nil
 }
 
-// macroTracker is the Macro backlog as far as it concerns a Micro plan: what
-// holds new plans and who decides. Micro needs no Macro backlog: a tasks.json
-// that is absent or of something else says nothing. The one committed on the
-// work's branch speaks for a file that is missing, damaged, without its list or
-// of an older commit: the list of people does not depend on what is checked out.
-func macroTracker(root, branch string) *domain.Tracker {
-	read := func(raw []byte) *domain.Tracker {
-		var t domain.Tracker
-		if json.Unmarshal(raw, &t) != nil {
-			return nil
-		}
-		return &t
-	}
-	raw, _ := os.ReadFile(filepath.Join(root, "tasks.json"))
-	t := read(raw)
-	if t != nil && t.AuthorizedPeople != nil {
-		return t
-	}
-	committed, _ := store.GitOut(root, "show", "refs/heads/"+branch+":./tasks.json")
-	c := read([]byte(committed))
-	switch {
-	case t == nil && c != nil:
-		return c
-	case t == nil:
-		return &domain.Tracker{}
-	case c != nil:
-		t.AuthorizedPeople = c.AuthorizedPeople
-	}
-	return t
-}
-
 // running reports whether an approved work has started: until then, another plan
 // approved in its place is a new one.
 func running(t *domain.Tracker) bool {
@@ -218,16 +187,15 @@ func running(t *domain.Tracker) bool {
 // have microtasks and, per milestone, a DEEP gate depending (transitively) on
 // every other microtask; the fingerprint the user saw (12+ characters) must
 // match the plan on disk. It authorizes every microtask. Who may
-// approve: see person.
+// approve: see approver.
 func Approve(root, by, fingerprint string, expectRevision *int, in ...store.Scope) (*domain.Tracker, string, error) {
 	root = filepath.Clean(root)
 	sc := scopeOf(in)
 	sc.Micro = true
 	var fp string
-	tolerate := func(e domain.Error) bool { return e.Code == "baseline.fingerprint_mismatch" } // re-approval of a changed plan
-	tr, err := store.UpdateIn(root, sc, expectRevision, tolerate, func(t *domain.Tracker) error {
-		macro := macroTracker(root, t.ExecutionPolicy.IntegrationBranch)
-		if err := person(macro, by, "approves a plan", t); err != nil {
+	tr, err := store.UpdateIn(root, sc, expectRevision, store.Unsettled, func(t *domain.Tracker) error {
+		macro, lists := store.Beside(root, t.ExecutionPolicy.IntegrationBranch)
+		if err := approver(macro, t, lists, by); err != nil {
 			return err
 		}
 		missingGate := len(t.Tasks) == 0
@@ -277,7 +245,10 @@ func Approve(root, by, fingerprint string, expectRevision *int, in ...store.Scop
 		for _, m := range t.Milestones {
 			t.AuthorizedMilestones = append(t.AuthorizedMilestones, m.ID)
 		}
-		t.RequirementsSHA256 = fp
+		t.RequirementsSHA256, t.Approval = fp, nil
+		if len(lists) > 0 {
+			t.Approval = &domain.SkillApproval{By: strings.TrimSpace(by), At: now(), Fingerprint: fp, Identity: domain.IdentityDeclared}
+		}
 		return nil
 	})
 	return tr, fp, err

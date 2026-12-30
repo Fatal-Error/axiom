@@ -152,6 +152,69 @@ func TestE2EFrom022(t *testing.T) {
 	p.retrospect("NEW")
 }
 
+// M7-GATE J1: 0.2.2 approves a Micro plan for anybody. Next to a list of people
+// this version does not go on from there; without one the two still work together.
+func TestE2EMicroApprovedBy022(t *testing.T) {
+	bin, old := binary(t), os.Getenv("AXIOM_E2E_OLD_BIN")
+	if old == "" {
+		t.Skip("AXIOM_E2E_OLD_BIN not set")
+	}
+	p := &project{t, bin, t.TempDir()}
+	p.start(map[string]string{"README.md": "x\n"})
+	p.adopt() // lists "owner"
+	fingerprint := func() string {
+		_, out := run(p.bin, "--micro", "validate", "--root", p.root)
+		return data(envelope(out))["micro"].(map[string]interface{})["fingerprint"].(string)[:12]
+	}
+	plan := func() {
+		d := p.readJSON(".axiom/tasks.json")
+		d["tasks"] = []interface{}{task("MT-001", "MICRO", ".axiom/request.md", "STANDARD", "A"), task("MT-002", "MICRO", ".axiom/request.md", "DEEP", "FINAL", "MT-001")}
+		d["milestones"] = []interface{}{map[string]interface{}{"id": "MICRO", "task_count": 2}}
+		d["execution_policy"].(map[string]interface{})["gates"] = map[string]interface{}{"MICRO": "MT-002"}
+		p.writeJSON(".axiom/tasks.json", d)
+		p.file(".axiom/request.md", "<a id=\"mt-001\"></a>\none\n<a id=\"mt-002\"></a>\ngate\n")
+	}
+	refused := func(text string, args ...string) {
+		t.Helper()
+		if code, out := p.write(true, args...); code == exitOK || !strings.Contains(out, text) {
+			t.Fatalf("%s %v: exit %d, want a refusal with %q\n%s", p.bin, args, code, text, out)
+		}
+	}
+	approve := func(by string) []string {
+		return []string{"approve", "--by", by, "--summary", "x", "--fingerprint", fingerprint()}
+	}
+
+	p.bin = old
+	p.axiom(exitOK, "--micro", "new", "--root", p.root)
+	plan()
+	p.must(true, approve("some-agent")...) // the finding
+	p.bin = bin
+	refused("approval.missing", "claim", "MT-001", "--owner", "dev")
+	p.bin = old
+	claim := data(p.must(true, "claim", "MT-001", "--owner", "dev"))["claim_id"].(string)
+	p.bin = bin
+	refused("approval.missing", "submit", "MT-001", "--claim", claim, "--evidence", "MT-001-AC01:README.md:PASS")
+	p.must(true, "release", "MT-001", "--claim", claim, "--reason", "approved by nobody listed")
+	refused("some-agent is not in authorized_people", approve("some-agent")...)
+	p.must(true, approve("owner")...)
+	p.must(true, "claim", "MT-001", "--owner", "dev")
+	p.bin = old
+	if code, out := run(old, "--micro", "status", "--root", p.root); code == exitOK || !strings.Contains(out, "approval") {
+		t.Fatalf("0.2.2 reads a plan with the record: %d %s", code, out)
+	}
+
+	q := &project{t, bin, t.TempDir()} // no backlog, so no list
+	q.start(map[string]string{"README.md": "x\n"})
+	p = q
+	p.axiom(exitOK, "--micro", "new", "--root", p.root)
+	plan()
+	p.must(true, approve("anybody")...)
+	p.bin = old
+	claim = data(p.must(true, "claim", "MT-001", "--owner", "dev"))["claim_id"].(string)
+	p.bin = bin
+	p.must(true, "release", "MT-001", "--claim", claim, "--reason", "x")
+}
+
 func (p *project) read(rel string) []byte {
 	p.t.Helper()
 	raw, err := os.ReadFile(filepath.Join(p.root, filepath.FromSlash(rel)))

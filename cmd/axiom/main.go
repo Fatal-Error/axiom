@@ -172,7 +172,7 @@ func cmdValidate(argv []string) int {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		return exitError
 	}
-	errs := append(domain.ValidateIn(t, rootAbs, microMode), skills.CheckLock(rootAbs, t)...)
+	errs := append(store.Validate(rootAbs, t, microMode), skills.CheckLock(rootAbs, t)...)
 	for _, e := range errs {
 		fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", e.Code, e.Message)
 	}
@@ -188,7 +188,7 @@ func cmdValidate(argv []string) int {
 		}
 		// the fingerprint the user approves, shown even while a changed plan refuses every write:
 		// show it with the plan, then `axiom --micro approve --fingerprint`
-		data["micro"] = map[string]interface{}{"state": domain.MicroState(t), "fingerprint": fp, "approved": len(t.AuthorizedMilestones) > 0}
+		data["micro"] = map[string]interface{}{"state": domain.MicroState(t), "fingerprint": fp, "approved": len(t.AuthorizedMilestones) > 0 && store.Unapproved(rootAbs, t) == nil}
 	} else if len(errs) > 0 {
 		return exitError
 	}
@@ -215,7 +215,19 @@ func loadRoot(fs *flag.FlagSet, argv []string) (*domain.Tracker, string, int) {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		return nil, "", exitError
 	}
+	if microMode {
+		draftIfUnapproved(rootAbs, t)
+	}
 	return t, rootAbs, 0
+}
+
+// draftIfUnapproved: an approval that is worth nothing reads as a draft, so that
+// no command offers its tasks.
+func draftIfUnapproved(root string, t *domain.Tracker) {
+	if e := store.Unapproved(root, t); e != nil {
+		fmt.Fprintln(os.Stderr, "WARN: Micro:", e.Message)
+		t.AuthorizedMilestones = []string{}
+	}
 }
 
 func cmdStatus(argv []string) int {
@@ -231,6 +243,7 @@ func cmdStatus(argv []string) int {
 		// recovery hint: a Micro work is in progress; a broken one never breaks Macro status
 		data.Micro = &domain.MicroSummary{State: "unreadable .axiom/tasks.json (see `axiom --micro status`)"}
 		if m, err := domain.LoadIn(rootAbs, true); err == nil {
+			draftIfUnapproved(rootAbs, m)
 			data.Micro = &domain.MicroSummary{State: domain.MicroState(m), Revision: m.Revision}
 		}
 	}

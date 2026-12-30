@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"axiom/internal/domain"
 )
@@ -57,10 +58,14 @@ func UpdateIn(root string, s Scope, expectRevision *int, tolerate func(domain.Er
 	if expectRevision != nil && *expectRevision != t.Revision {
 		return nil, fmt.Errorf("revision is %d, expected %d", t.Revision, *expectRevision)
 	}
-	unapproved := func(e domain.Error) bool { return s.Micro && s.PlanChange && e.Code == "baseline.fingerprint_mismatch" }
+	unapproved := func(e domain.Error) bool { return s.Micro && s.PlanChange && Unsettled(e) }
 	accepted := func(e domain.Error) bool { return unapproved(e) || tolerate != nil && tolerate(e) }
-	if errs := untolerated(domain.ValidateIn(t, root, s.Micro), accepted); len(errs) > 0 {
-		return nil, fmt.Errorf("invalid state before write: %v", errs)
+	if errs := untolerated(Validate(root, t, s.Micro), accepted); len(errs) > 0 {
+		hint := ""
+		if live := live(t); s.Micro && len(live) > 0 && len(untolerated(errs, Unsettled)) > 0 {
+			hint = fmt.Sprintf(" (tasks are in progress: undo the last edit of the plan, give back %s, then edit again)", strings.Join(live, ", "))
+		}
+		return nil, fmt.Errorf("invalid state before write: %v%s", errs, hint)
 	}
 	before := states(t)
 	if err := action(t); err != nil {
@@ -86,6 +91,17 @@ func UpdateIn(root string, s Scope, expectRevision *int, tolerate func(domain.Er
 		return nil, err
 	}
 	return t, nil
+}
+
+// live lists the tasks that hold a claim or wait for something.
+func live(t *domain.Tracker) []string {
+	var ids []string
+	for _, task := range t.Tasks {
+		if task != nil && (task.Status == "IN_PROGRESS" || task.Status == "REVIEW" || task.Status == "BLOCKED") {
+			ids = append(ids, task.ID)
+		}
+	}
+	return ids
 }
 
 func untolerated(errs domain.Errors, tolerate func(domain.Error) bool) domain.Errors {

@@ -26,7 +26,7 @@ type SkillTask struct {
 
 // SkillApproval records who approved a Macro lock. A Micro lock has none: the
 // plan fingerprint covers it.
-type SkillApproval struct {
+type SkillApproval struct { // also of a Micro plan
 	By          string `json:"by"`
 	At          string `json:"at"`
 	Fingerprint string `json:"fingerprint"`

@@ -138,6 +138,7 @@ type Tracker struct {
 	AllowedStatuses       []string        `json:"allowed_statuses"`
 	AuthorizedMilestones  []string        `json:"authorized_milestones"`
 	AuthorizedPeople      []string        `json:"authorized_people,omitzero"` // who decides as a person; nil before 0.3.0
+	Approval              *SkillApproval  `json:"approval,omitempty"`         // Micro, next to a list of people: who approved the plan
 	PostReleaseMilestones []string        `json:"post_release_milestones"`
 	ExecutionPolicy       ExecutionPolicy `json:"execution_policy"`
 	Milestones            []Milestone     `json:"milestones"`
