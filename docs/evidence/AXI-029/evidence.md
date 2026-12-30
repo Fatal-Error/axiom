@@ -15,3 +15,22 @@ Code commit: `f2de1e8` (branch axiom/m7-skills). Linux amd64, Go 1.27.4. Command
 - AC02: `TestContractsBeforeExecution`: missing input, missing output, evidence type the skill cannot produce.
 
 race = `go test -race ./...`; vet-* = `go vet ./...` with that GOOS. Limitations: no native Windows or macOS run; no built-in skill yet (AXI-031).
+
+## Round 2
+
+Code commit: `5e6a9c4`. Checks run once for the whole block on a clean tree.
+
+| Check | Outcome |
+|---|---|
+| gofmt | exit=0 (0s) |
+| vet-linux | exit=0 (0s) |
+| vet-windows | exit=0 (1s) |
+| vet-darwin | exit=0 (1s) |
+| selftest | exit=0 (7s) |
+| race | exit=0 (36s) |
+
+- F1: `scanner` in `parse.go` refuses every heading form, fence and HTML that could hide or imitate a section; metadata is one plain line. `TestRefused` has 20 new cases, `TestAllowedMarkdown` keeps ordinary Markdown valid.
+- F6, F7, F11, F13: encoding, key, dot-file and cache tests (`TestDeepRequirementsStayFast`).
+- F15: the seven mutations named by the review were applied one at a time: each now makes a test fail (the cache one by timeout).
+
+selftest = the checks of `scripts/verify.py` (tracker validate and every test of `scripts/test_tasks.py`), one process per test.

@@ -15,3 +15,21 @@ Code commit: `fcb7c62` (branch axiom/m7-skills). Linux amd64, Go 1.27.4. Command
 - AC02: `TestCompilePreservesForeignAndCustomized`, `TestCompileUpdateBackupAndRollback` (failure injected before each write, tree identical afterwards), `TestCompileRefusesUnsafeTargets`; the existing `internal/project` init tests pass unchanged. `TestSkillsDrift` covers doctor.
 
 race = `go test -race ./...`; vet-* = `go vet ./...` with that GOOS. Limitations: no native Windows or macOS run.
+
+## Round 2
+
+Code commit: `5e6a9c4`. Checks run once for the whole block on a clean tree.
+
+| Check | Outcome |
+|---|---|
+| gofmt | exit=0 (0s) |
+| vet-linux | exit=0 (0s) |
+| vet-windows | exit=0 (1s) |
+| vet-darwin | exit=0 (1s) |
+| selftest | exit=0 (7s) |
+| race | exit=0 (36s) |
+
+- F2: the manifest is validated as input (`TestCompileManifestIsInput`: outside, absolute, foreign, repeated and malformed entries).
+- F5: CRLF checkout neither rewritten nor treated as customized (same test). F8: `TestSkillsDrift`. F9: `TestCompileAdaptersFollowConfig`. F10: repository root resolved as `init` does.
+
+selftest = the checks of `scripts/verify.py` (tracker validate and every test of `scripts/test_tasks.py`), one process per test.

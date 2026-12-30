@@ -15,3 +15,22 @@ Code commit: `d0fee1b` (branch axiom/m7-skills). Linux amd64, Go 1.27.4. Command
 - AC02: `TestSelect` (Go specialization, Java fallback with reason, every level equal to the plan's, required specialization, missing capability, browser evidence without a browser), `TestSelectProjectSkills` (project skill, ambiguity, unsupported level), `TestSkillsResolveInMicro` (CLI exit codes, Micro without `axiom init`).
 
 race = `go test -race ./...`; vet-* = `go vet ./...` with that GOOS. Limitations: no native Windows or macOS run.
+
+## Round 2
+
+Code commit: `5e6a9c4`. Checks run once for the whole block on a clean tree.
+
+| Check | Outcome |
+|---|---|
+| gofmt | exit=0 (0s) |
+| vet-linux | exit=0 (0s) |
+| vet-windows | exit=0 (1s) |
+| vet-darwin | exit=0 (1s) |
+| selftest | exit=0 (7s) |
+| race | exit=0 (36s) |
+
+- F3: a skill must descend from the base of its role (`TestProjectSkillsDescendFromTheBase`).
+- F4: capabilities and levels of required skills count (`TestRequiredSkillsCount`).
+- F12: stack compared in lower case. F14: skill texts mention `--micro`.
+
+selftest = the checks of `scripts/verify.py` (tracker validate and every test of `scripts/test_tasks.py`), one process per test.
