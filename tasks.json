@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 275,
+  "revision": 276,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -52,6 +52,66 @@
       "M7": "AXI-038"
     },
     "integration_branch": "main",
+    "skills": {
+      "workflow": {
+        "version": "1",
+        "sha256": "3c0dd86958a9416d145203d7b6690727389174d70cdc42ed61bdf43e5267d229"
+      },
+      "stack": "go",
+      "skills": {
+        "implement-go": {
+          "version": "1.0.0",
+          "sha256": "3de2e557f3e093c20291b9d85871c98d60e0de15bd3693b739120d888d85288f"
+        },
+        "review-go": {
+          "version": "1.0.0",
+          "sha256": "3ad68478d126e30f18027c8b9d0ff34a9775cc3b49a8903fcd3c13dc0a1b2898"
+        }
+      },
+      "tasks": {
+        "AXI-017": {
+          "implement": "implement-go",
+          "review": "review-go"
+        },
+        "AXI-018": {
+          "implement": "implement-go",
+          "review": "review-go"
+        },
+        "AXI-019": {
+          "implement": "implement-go",
+          "review": "review-go"
+        },
+        "AXI-020": {
+          "implement": "implement-go",
+          "review": "review-go"
+        },
+        "AXI-021": {
+          "implement": "implement-go",
+          "review": "review-go"
+        },
+        "AXI-022": {
+          "implement": "implement-go",
+          "review": "review-go"
+        },
+        "AXI-023": {
+          "implement": "implement-go",
+          "review": "review-go"
+        },
+        "AXI-037": {
+          "implement": "implement-go",
+          "review": "review-go"
+        },
+        "AXI-038": {
+          "implement": "implement-go",
+          "review": "review-go"
+        }
+      },
+      "approval": {
+        "by": "owner",
+        "at": "2026-12-30T16:59:23Z",
+        "fingerprint": "e85db12097213fc302c82e84919b9cb1eb5bb99f9f9beca109aad3c85ddd2ad5"
+      }
+    },
     "retrospective": {}
   },
   "milestones": [
