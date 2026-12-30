@@ -190,28 +190,37 @@ func TestApplyStaysWithinItsLimits(t *testing.T) {
 	})
 }
 
+// recorded is a project with an adaptive run whose recorded plan is changed by fn.
+func recorded(t *testing.T, fn func(p map[string]interface{})) string {
+	t.Helper()
+	root := proposed(t, lower)
+	adaptive(t, root, proc("M1"))
+	rewrite(t, root, fn)
+	raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(process.PlanPath("M0", false))))
+	edit(t, root, func(tr *domain.Tracker) {
+		tr.ExecutionPolicy.Retrospective.Recorded[0].SHA256 = fmt.Sprintf("%x", sha256.Sum256(raw))
+	})
+	return root
+}
+
+func rewrite(t *testing.T, root string, fn func(p map[string]interface{})) {
+	t.Helper()
+	path := process.PlanPath("M0", false)
+	raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
+	var p map[string]interface{}
+	_ = json.Unmarshal(raw, &p)
+	fn(p)
+	raw, _ = json.Marshal(p)
+	writeFile(t, root, path, string(raw))
+}
+
 // What the plan measured decides, and what the owner approved elsewhere holds.
 func TestApplyReadsTheRecordedPlan(t *testing.T) {
-	recorded := func(fn func(p map[string]interface{})) string { // a project whose recorded plan says so
-		root := proposed(t, lower)
-		adaptive(t, root, proc("M1"))
-		path := process.PlanPath("M0", false)
-		raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
-		var p map[string]interface{}
-		_ = json.Unmarshal(raw, &p)
-		fn(p)
-		raw, _ = json.Marshal(p)
-		writeFile(t, root, path, string(raw))
-		edit(t, root, func(tr *domain.Tracker) {
-			tr.ExecutionPolicy.Retrospective.Recorded[0].SHA256 = fmt.Sprintf("%x", sha256.Sum256(raw))
-		})
-		return root
-	}
-	root := recorded(func(p map[string]interface{}) {
+	root := recorded(t, func(p map[string]interface{}) {
 		p["required_changes"] = []interface{}{map[string]interface{}{"id": process.RestoreID, "current": "a", "proposed": "b"}}
 	})
 	wantText(t, apply(t, root, "CH-1"), KindGate, "quality got worse")
-	root = recorded(func(p map[string]interface{}) {
+	root = recorded(t, func(p map[string]interface{}) {
 		for _, m := range p["metrics"].([]interface{}) {
 			if m := m.(map[string]interface{}); m["id"] == "tasks.reopened" {
 				m["expected"] = 5 // a lower bound
@@ -323,5 +332,182 @@ func TestDecisionsAreValidated(t *testing.T) {
 		if errs := domain.Validate(tr, root); len(errs) == 0 || errs[0].Code != "schema.class" {
 			t.Errorf("%v: %v", class, errs)
 		}
+	}
+}
+
+func decideAs(t *testing.T, root, change, outcome, by string) error {
+	t.Helper()
+	_, err := Decide(root, "M0", change, outcome, by, "because", rev(t, root))
+	return err
+}
+
+// Review M7-RUN F1, F4: what a person decided is not undone by the agent.
+func TestDecisionOfAPersonLasts(t *testing.T) {
+	for _, outcome := range []string{domain.OutcomeRefused, domain.OutcomePostponed, "rolled back"} {
+		t.Run(outcome, func(t *testing.T) {
+			root := proposed(t, lower)
+			adaptive(t, root, proc("M1"))
+			if outcome == "rolled back" {
+				if err := apply(t, root, "CH-1"); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := RollbackChange(root, "C1", "owner", "keep DEEP", rev(t, root)); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := decideAs(t, root, "CH-1", outcome, "owner"); err != nil {
+				t.Fatal(err)
+			}
+			if apply(t, root, "CH-1") == nil {
+				t.Fatal("applied against a person")
+			}
+			// the plan cannot be recorded in its place
+			rewrite(t, root, func(p map[string]interface{}) { p["changes"] = []interface{}{} })
+			_, err := RecordRetrospective(root, "M0", "helper", rev(t, root))
+			wantText(t, err, KindState, "already recorded")
+			// nor proposed again under another name in a later retrospective
+			rewrite(t, root, func(p map[string]interface{}) {
+				p["changes"] = []interface{}{map[string]interface{}{"id": "CH-9", "current": "DEEP", "proposed": json.RawMessage(lower)}}
+			})
+			raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(process.PlanPath("M0", false))))
+			edit(t, root, func(tr *domain.Tracker) {
+				r := &tr.ExecutionPolicy.Retrospective.Recorded[0]
+				r.SHA256, r.Changes = fmt.Sprintf("%x", sha256.Sum256(raw)), []string{"CH-9"}
+			})
+			wantText(t, apply(t, root, "CH-9"), KindGate, "owner already decided otherwise")
+			if err := decideAs(t, root, "CH-9", domain.OutcomeApplied, "owner"); err != nil { // a person may
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+// Review M7-RUN F3, F5: agents do not decide for each other either.
+func TestAgentsAreNotPersons(t *testing.T) {
+	raise := strings.NewReplacer(`"from": "DEEP", "to": "STANDARD"`, `"from": "STANDARD", "to": "DEEP"`).Replace(lower)
+	root := proposed(t, lower, raise)
+	for _, c := range []string{"CH-1", "CH-2"} {
+		if err := decideAs(t, root, c, domain.OutcomeApplied, "owner"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	try := func() error { // no authorization names the coordinator: it recorded the proposal
+		_, err := RollbackChange(root, "C2", "coordinator", "faster", rev(t, root))
+		return err
+	}
+	wantText(t, try(), KindGate, "lowers reviews")
+	if _, err := Reopen(root, "AXI-001", "x", rev(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	wantText(t, try(), KindGate, "lowers reviews")
+
+	helper := dev("M1")
+	helper.Agent = "helper"
+	grant(t, root, helper)
+	for _, by := range []string{"helper", "coordinator"} {
+		a := proc("M1")
+		a.Agent = "third"
+		p, err := ProposeAuthorization(mustLoad(t, root), a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = Authorize(root, a, by, p.Fingerprint, rev(t, root))
+		wantText(t, err, KindGate, "is an agent of this project")
+	}
+}
+
+// Review M7-RUN F2: a gate reopened too early keeps holding what is new.
+func TestReopenedGateStillHoldsNewPlans(t *testing.T) {
+	free := func(t *testing.T, root string) { // M1 does not depend on the gate of M0
+		edit(t, root, func(tr *domain.Tracker) { tr.Tasks[1].Dependencies = []string{} })
+	}
+	for _, concluded := range []bool{false, true} {
+		root := proposed(t, lower)
+		free(t, root)
+		if concluded {
+			if err := decideAs(t, root, "CH-1", domain.OutcomeRefused, "owner"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := Reopen(root, "AXI-001", "defect", rev(t, root)); err != nil {
+			t.Fatal(err)
+		}
+		if concluded {
+			claimNext(t, root, "AXI-002")
+			continue
+		}
+		_, err := Claim(root, "AXI-002", "coordinator", "", "", rev(t, root))
+		wantText(t, err, KindGate, "was reopened before its retrospective was concluded")
+		closeGate(t, root)
+		if r := mustLoad(t, root).ExecutionPolicy.Retrospective; len(r.Reopened) != 0 || len(r.Due) != 1 {
+			t.Fatalf("%+v", r)
+		}
+		if _, err := Reopen(root, "AXI-001", "again", rev(t, root)); err != nil { // due, not recorded
+			t.Fatal(err)
+		}
+		_, err = Claim(root, "AXI-002", "coordinator", "", "", rev(t, root))
+		wantText(t, err, KindGate, "was reopened")
+	}
+}
+
+// Review M7-RUN F6, F7: a change required by the core needs a decision too, and
+// no older proposal lowers reviews before it.
+func TestRequiredChangeIsDecided(t *testing.T) {
+	root := proposed(t, lower)
+	adaptive(t, root, proc("M1"))
+	edit(t, root, func(tr *domain.Tracker) {
+		r := tr.ExecutionPolicy.Retrospective
+		r.Recorded = append(r.Recorded, domain.RetroRecord{Milestone: "M1", Plan: "p", SHA256: strings.Repeat("0", 64), By: "coordinator", At: "t", Changes: []string{process.RestoreID}})
+	})
+	wantText(t, apply(t, root, "CH-1"), KindGate, "quality got worse")
+	// the file of that plan is not there: it can be refused, not approved
+	say := func(outcome string) error {
+		_, err := Decide(root, "M1", process.RestoreID, outcome, "owner", "x", rev(t, root))
+		return err
+	}
+	wantKind(t, say(domain.OutcomeApplied), KindInput, "lost plan")
+	if err := say(domain.OutcomeRefused); err != nil {
+		t.Fatal(err)
+	}
+	if err := apply(t, root, "CH-1"); err != nil {
+		t.Fatal(err)
+	}
+
+	root = recorded(t, func(p map[string]interface{}) {
+		p["required_changes"] = []interface{}{map[string]interface{}{"id": process.RestoreID, "current": "a", "proposed": "b"}}
+	})
+	edit(t, root, func(tr *domain.Tracker) {
+		r := &tr.ExecutionPolicy.Retrospective.Recorded[0]
+		r.Changes = append(r.Changes, process.RestoreID)
+	})
+	if err := decideAs(t, root, process.RestoreID, domain.OutcomeApplied, "owner"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A person can postpone while the file is altered: the agent does not apply the
+// proposal once it is back. What the agent took back itself may be proposed again.
+func TestWhoSettledAProposal(t *testing.T) {
+	root := proposed(t, lower)
+	adaptive(t, root, proc("M1"))
+	path := process.PlanPath("M0", false)
+	raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
+	writeFile(t, root, path, "{}")
+	if err := decideAs(t, root, "CH-1", domain.OutcomePostponed, "owner"); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, root, path, string(raw))
+	wantText(t, apply(t, root, "CH-1"), KindGate, "owner already decided otherwise")
+
+	root = proposed(t, lower)
+	adaptive(t, root, proc("M1"))
+	if err := apply(t, root, "CH-1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := RollbackChange(root, "C1", "coordinator", "x", rev(t, root)); err != nil {
+		t.Fatal(err)
+	}
+	edit(t, root, func(tr *domain.Tracker) { tr.Process.Decisions[0].PlanSHA256 = strings.Repeat("0", 64) }) // of an earlier plan
+	if err := apply(t, root, "CH-1"); err != nil {
+		t.Fatal(err)
 	}
 }

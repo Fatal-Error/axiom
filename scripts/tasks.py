@@ -224,8 +224,9 @@ def governed(d):
         return [r for r in x.get(key) or [] if isinstance(r, dict)]
     policy = d["execution_policy"] or {}
     found = ["execution_policy.skills"] if "skills" in policy else []
-    if (policy.get("retrospective") or {}).get("due"):
-        found.append("execution_policy.retrospective.due")
+    for key in ("due", "reopened"):
+        if (policy.get("retrospective") or {}).get(key):
+            found.append(f"execution_policy.retrospective.{key}")
     if any(r.get("changes") for r in rows(policy.get("retrospective") or {}, "recorded")):
         found.append("execution_policy.retrospective.recorded.changes")
     if "process" in d:
@@ -703,6 +704,8 @@ def macro_hold(root):
         retro = d["execution_policy"]["retrospective"]
         if retro.get("due"):
             return f"the retrospective of milestone {retro['due'][0]} is due"
+        if retro.get("reopened"):
+            return f"the gate of milestone {retro['reopened'][0]} was reopened before its retrospective was concluded"
         decided = {(x["milestone"], x["plan_sha256"], x["change"]) for x in (d.get("process") or {}).get("decisions") or []}
         for r in retro.get("recorded") or []:
             for change in r.get("changes") or []:

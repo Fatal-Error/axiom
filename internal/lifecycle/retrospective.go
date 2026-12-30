@@ -30,7 +30,30 @@ func clearRetrospective(t *domain.Tracker, milestone string) {
 			recorded = append(recorded, x)
 		}
 	}
-	r.Due, r.Recorded = due, recorded
+	reopened := []string{}
+	for _, m := range r.Reopened {
+		if m != milestone {
+			reopened = append(reopened, m)
+		}
+	}
+	r.Due, r.Recorded, r.Reopened = due, recorded, reopened
+}
+
+// reopenRetrospective is for a gate that is no longer closed. A retrospective not
+// concluded keeps holding new plans until the milestone closes again (D014).
+func reopenRetrospective(t *domain.Tracker, milestone string) {
+	pending := false
+	for _, m := range domain.RetrospectivesDue(t) {
+		pending = pending || m == milestone
+	}
+	for _, u := range domain.DecisionsDue(t) {
+		pending = pending || u.Milestone == milestone
+	}
+	clearRetrospective(t, milestone)
+	if pending {
+		r := t.ExecutionPolicy.Retrospective
+		r.Reopened = append(r.Reopened, milestone)
+	}
 }
 
 // RecordRetrospective checks the plan of a closed milestone and binds it to the
@@ -48,6 +71,11 @@ func RecordRetrospective(root, milestone, by string, expectRevision *int, in ...
 		if gate := findTask(t, t.ExecutionPolicy.Gates[milestone]); gate == nil || gate.Status != "DONE" {
 			return failf(KindState, "the gate of milestone %q is not DONE: an interim retrospective is checked, not recorded", milestone)
 		}
+		for _, x := range t.ExecutionPolicy.Retrospective.Recorded {
+			if x.Milestone == milestone {
+				return failf(KindState, "the retrospective of milestone %q is already recorded: its proposals are decided, not replaced", milestone)
+			}
+		}
 		p, raw, errs, err := process.Check(root, milestone, false)
 		if errors.Is(err, process.ErrInput) {
 			return failf(KindInput, "%v", err)
@@ -62,7 +90,7 @@ func RecordRetrospective(root, milestone, by string, expectRevision *int, in ...
 		clearRetrospective(t, milestone)
 		r := t.ExecutionPolicy.Retrospective
 		changes := []string{}
-		for _, c := range append(p.Changes, p.Required...) {
+		for _, c := range p.Proposals() {
 			changes = append(changes, c.ID)
 		}
 		r.Recorded = append(r.Recorded, domain.RetroRecord{Milestone: milestone, Plan: process.PlanPath(milestone, false),

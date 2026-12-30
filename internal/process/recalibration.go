@@ -50,6 +50,11 @@ func (c Change) Recalibration() (*Recalibration, error) {
 	return &r, nil
 }
 
+// Proposals are the changes of the agent and those required by the core.
+func (p *ProcessImprovementPlan) Proposals() []Change {
+	return append(append([]Change{}, p.Changes...), p.Required...)
+}
+
 // Values returns what the plan measured for some metrics.
 func (p *ProcessImprovementPlan) Values(criteria []domain.Criterion) []domain.MetricValue {
 	metrics, out := byID(p.Metrics), []domain.MetricValue{}

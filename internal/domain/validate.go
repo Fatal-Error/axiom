@@ -482,6 +482,12 @@ func validateRetrospectives(t *Tracker, err func(code, msg string)) {
 			err("retrospective.invalid", fmt.Sprintf("retrospective of milestone %s is due, but its gate is not DONE", m))
 		}
 	}
+	for _, m := range r.Reopened {
+		check(m)
+		if gate := t.TaskByID()[t.ExecutionPolicy.Gates[m]]; gate != nil && gate.Status == "DONE" {
+			err("retrospective.invalid", fmt.Sprintf("milestone %s is listed as reopened, but its gate is DONE", m))
+		}
+	}
 	for _, x := range r.Recorded {
 		check(x.Milestone)
 		if x.Plan == "" || len(x.SHA256) != 64 || x.By == "" || x.At == "" {

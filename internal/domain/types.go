@@ -108,6 +108,7 @@ type ExecutionPolicy struct {
 type Retrospectives struct {
 	Due      []string      `json:"due,omitempty"`
 	Recorded []RetroRecord `json:"recorded,omitempty"`
+	Reopened []string      `json:"reopened,omitempty"` // gate reopened before the retrospective was concluded
 }
 
 // RetroRecord binds a milestone to the exact plan that was checked.

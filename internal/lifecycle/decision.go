@@ -16,21 +16,16 @@ import (
 
 // Decide records what a person decided on a proposed change. A recalibration
 // that is approved is carried out here; any other change is carried out by a
-// person, and the reason says where.
+// person, and the reason says where. Only approving needs the plan: a proposal
+// whose file was lost can still be refused or postponed.
 func Decide(root, milestone, change, outcome, by, reason string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	return decide(root, milestone, change, outcome, by, reason, expectRevision, in, func(t *domain.Tracker, rec domain.RetroRecord, p *process.ProcessImprovementPlan, d *domain.Decision, rc *process.Recalibration) error {
-		agents := []string{rec.By} // who proposes does not approve
-		if t.Process != nil {
-			for _, a := range t.Process.Authorizations {
-				agents = append(agents, a.Agent)
-			}
+		if domain.IsAgent(t, by) {
+			return failf(KindGate, "%s proposed the change or works under an authorization: a person decides, or an adaptive run applies it", by)
 		}
-		for _, a := range agents {
-			if domain.SamePerson(by, a) {
-				return failf(KindGate, "%s proposed the change or works under an authorization: a person decides, or an adaptive run applies it", by)
-			}
+		if p != nil {
+			d.Metrics = p.Values(p.Acceptance)
 		}
-		d.Metrics = p.Values(p.Acceptance)
 		return nil
 	})
 }
@@ -68,7 +63,14 @@ func ApplyChange(root, milestone, change, agent, reason string, expectRevision *
 		if rc.To == "STANDARD" && rc.Risk != "low" {
 			return pending("only a person lowers the review of %s risk tasks", rc.Risk)
 		}
-		if rc.To == "STANDARD" && len(p.Required) > 0 {
+		if by := settledByPerson(t, milestone, change, rc); by != "" {
+			return pending("%s already decided otherwise on this change or its tasks: a person decides", by)
+		}
+		worse := len(p.Required) > 0
+		for _, u := range domain.DecisionsDue(t) {
+			worse = worse || u.Change == process.RestoreID
+		}
+		if rc.To == "STANDARD" && worse {
 			return pending("quality got worse: only a person lowers reviews now")
 		}
 		if why := p.Unmet(a.Criteria); why != "" {
@@ -84,6 +86,33 @@ func ApplyChange(root, milestone, change, agent, reason string, expectRevision *
 		d.Run, d.Authorization, d.Metrics = r.ID, a.ID, p.Values(a.Criteria)
 		return nil
 	})
+}
+
+// settledByPerson returns who refused, postponed or rolled back this change, or
+// the same move of one of its tasks, in this retrospective or an earlier one.
+func settledByPerson(t *domain.Tracker, milestone, change string, rc *process.Recalibration) string {
+	for _, d := range t.Process.Decisions {
+		by := ""
+		if d.Outcome != domain.OutcomeApplied {
+			by = d.By
+		} else if d.Rollback != nil && !domain.IsAgent(t, d.Rollback.By) {
+			by = d.Rollback.By
+		}
+		if by == "" {
+			continue
+		}
+		if d.Milestone == milestone && d.Change == change {
+			return by
+		}
+		if old, _ := (process.Change{Proposed: d.After}).Recalibration(); old != nil && old.To == rc.To {
+			for _, id := range old.Tasks {
+				if _, ok := domain.Within([]string{id}, rc.Tasks); ok {
+					return by
+				}
+			}
+		}
+	}
+	return ""
 }
 
 type allow func(t *domain.Tracker, rec domain.RetroRecord, p *process.ProcessImprovementPlan, d *domain.Decision, rc *process.Recalibration) error
@@ -105,29 +134,18 @@ func decide(root, milestone, change, outcome, by, reason string, expectRevision 
 		if rec == nil {
 			return failf(KindState, "no retrospective of milestone %q is recorded", milestone)
 		}
-		p, raw, err := process.ReadPlan(root, milestone, false)
-		if errors.Is(err, process.ErrInput) {
-			return failf(KindInput, "%v", err)
-		}
-		if err != nil {
-			return err
-		}
-		if sum := sha256.Sum256(raw); hex.EncodeToString(sum[:]) != rec.SHA256 {
-			return failf(KindGate, "%s is not the plan that was recorded", rec.Plan)
-		}
-		var c *process.Change
-		for _, list := range [][]process.Change{p.Changes, p.Required} {
-			for i := range list {
-				if list[i].ID == change {
-					c = &list[i]
-				}
-			}
-		}
-		if c == nil {
-			return failf(KindInput, "the plan of %s has no change %q", milestone, change)
+		if _, ok := domain.Within([]string{change}, rec.Changes); !ok {
+			return failf(KindInput, "the recorded plan of %s has no change %q", milestone, change)
 		}
 		if old := t.DecisionOn(*rec, change); old != nil && old.Outcome != domain.OutcomePostponed {
 			return failf(KindState, "%s was already %s (%s)", change, old.Outcome, old.ID)
+		}
+		p, c, err := recordedChange(root, rec, change)
+		if err != nil {
+			if outcome == domain.OutcomeApplied {
+				return err
+			}
+			p, c = nil, &process.Change{}
 		}
 		rc, err := c.Recalibration()
 		if err != nil {
@@ -136,7 +154,7 @@ func decide(root, milestone, change, outcome, by, reason string, expectRevision 
 		if t.Process == nil {
 			t.Process = &domain.Process{PolicyVersion: 1}
 		}
-		d := &domain.Decision{ID: fmt.Sprintf("C%d", len(t.Process.Decisions)+1), Milestone: milestone, PlanSHA256: rec.SHA256, Change: change,
+		d := &domain.Decision{ID: fmt.Sprintf("C%d", len(t.Process.Decisions)+1), Milestone: milestone, PlanSHA256: rec.SHA256, Change: change, ProposedBy: rec.By,
 			Outcome: outcome, By: by, Reason: reason, At: now(), Before: c.Current, After: c.Proposed}
 		if err := check(t, *rec, p, d, rc); err != nil {
 			return err
@@ -153,6 +171,26 @@ func decide(root, milestone, change, outcome, by, reason string, expectRevision 
 		t.Process.Decisions = append(t.Process.Decisions, d)
 		return nil
 	})
+}
+
+// recordedChange reads a change from the plan, if it still is the recorded one.
+func recordedChange(root string, rec *domain.RetroRecord, change string) (*process.ProcessImprovementPlan, *process.Change, error) {
+	p, raw, err := process.ReadPlan(root, rec.Milestone, false)
+	if errors.Is(err, process.ErrInput) {
+		return nil, nil, failf(KindInput, "%v", err)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if sum := sha256.Sum256(raw); hex.EncodeToString(sum[:]) != rec.SHA256 {
+		return nil, nil, failf(KindGate, "%s is not the plan that was recorded: restore it from Git", rec.Plan)
+	}
+	for _, c := range p.Proposals() {
+		if c.ID == change {
+			return p, &c, nil
+		}
+	}
+	return nil, nil, failf(KindInput, "the plan of %s has no change %q", rec.Milestone, change)
 }
 
 func marked(rationale, id, from, to string) string {
@@ -214,12 +252,8 @@ func RollbackChange(root, id, by, reason string, expectRevision *int, in ...stor
 		}
 		back := &domain.Rollback{By: by, Reason: reason, At: now(), Restored: []string{}, Kept: []string{}}
 		for _, c := range d.Tasks {
-			if c.From != "DEEP" {
-				for _, a := range t.Process.Authorizations {
-					if domain.SamePerson(by, a.Agent) {
-						return failf(KindGate, "rolling back %s lowers reviews: a person does it", id)
-					}
-				}
+			if c.From != "DEEP" && domain.IsAgent(t, by) {
+				return failf(KindGate, "rolling back %s lowers reviews: a person does it", id)
 			}
 			task := findTask(t, c.ID)
 			if task == nil || task.Started() || task.ModeRationale == nil || *task.ModeRationale != marked(c.Rationale, id, c.From, c.To) {

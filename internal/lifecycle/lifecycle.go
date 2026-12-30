@@ -308,7 +308,7 @@ func Reopen(root, taskID, reason string, expectRevision *int, in ...store.Scope)
 		}
 		resetTask(task, reason)
 		if t.ExecutionPolicy.Gates[task.Milestone] == taskID {
-			clearRetrospective(t, task.Milestone)
+			reopenRetrospective(t, task.Milestone)
 		}
 		return nil
 	})

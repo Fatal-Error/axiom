@@ -703,3 +703,11 @@ func TestRestoreIsProposedWhenQualityWorsens(t *testing.T) {
 		t.Fatal(errs)
 	}
 }
+
+// Both kinds of change need a decision (review M7-RUN F6).
+func TestProposalsIncludeTheRequiredOnes(t *testing.T) {
+	p := ProcessImprovementPlan{Changes: []Change{{ID: "CH-1"}}, Computed: Computed{Required: []Change{{ID: RestoreID}}}}
+	if all := p.Proposals(); len(all) != 2 || all[0].ID != "CH-1" || all[1].ID != RestoreID {
+		t.Fatal(all)
+	}
+}

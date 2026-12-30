@@ -214,7 +214,10 @@ func plan(t *testing.T, root string, edit func(p map[string]interface{})) string
 func TestImportPlanAddsTodoTasksOnly(t *testing.T) {
 	root := migrated(t)
 	before := read(t, filepath.Join(root, "tasks.json"))
-	src := plan(t, root, nil)
+	src := plan(t, root, func(p map[string]interface{}) {
+		first := p["tasks"].([]interface{})[0].(map[string]interface{})
+		first["category"], first["risk"] = "docs", "low"
+	})
 	rep, err := ImportPlan(root, src, false, nil)
 	if err != nil || rep.Revision != 43 || rep.Applied {
 		t.Fatalf("dry-run: %v %+v", err, rep)
@@ -234,6 +237,9 @@ func TestImportPlanAddsTodoTasksOnly(t *testing.T) {
 	after, err := domain.Load(filepath.Join(root, "tasks.json"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if task := after.TaskByID()["SYN-005"]; task.Class() != "docs/low" {
+		t.Errorf("class lost: %q", task.Class())
 	}
 	if errs := domain.Validate(after, root); len(errs) > 0 {
 		t.Fatalf("invalid after plan: %v", errs)

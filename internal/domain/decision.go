@@ -26,6 +26,7 @@ type Decision struct {
 	Milestone     string          `json:"milestone"`
 	PlanSHA256    string          `json:"plan_sha256"`
 	Change        string          `json:"change"`
+	ProposedBy    string          `json:"proposed_by"` // who recorded the retrospective
 	Outcome       string          `json:"outcome"`
 	By            string          `json:"by"`
 	Reason        string          `json:"reason"`
@@ -115,7 +116,36 @@ func NewPlansHeld(t *Tracker) string {
 	if due := DecisionsDue(t); len(due) > 0 {
 		return fmt.Sprintf("the retrospective of milestone %s proposes %s, which has no decision yet: `axiom retrospective approve|refuse|postpone`", due[0].Milestone, due[0].Change)
 	}
+	if r := t.ExecutionPolicy.Retrospective; r != nil && len(r.Reopened) > 0 {
+		return fmt.Sprintf("the gate of milestone %s was reopened before its retrospective was concluded: close it again first", r.Reopened[0])
+	}
 	return ""
+}
+
+// IsAgent reports whether a name belongs to somebody who works under an
+// authorization or proposed a process change: they decide nothing in the place
+// of a person, not even for each other.
+func IsAgent(t *Tracker, name string) bool {
+	if r := t.ExecutionPolicy.Retrospective; r != nil {
+		for _, rec := range r.Recorded {
+			if SamePerson(name, rec.By) {
+				return true
+			}
+		}
+	}
+	if t.Process != nil {
+		for _, a := range t.Process.Authorizations {
+			if a != nil && SamePerson(name, a.Agent) {
+				return true
+			}
+		}
+		for _, d := range t.Process.Decisions {
+			if d != nil && SamePerson(name, d.ProposedBy) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func validateDecisions(p *Process, bad func(format string, a ...interface{})) {
@@ -125,7 +155,7 @@ func validateDecisions(p *Process, bad func(format string, a ...interface{})) {
 			continue
 		}
 		known := d.Outcome == OutcomeApplied || d.Outcome == OutcomeRefused || d.Outcome == OutcomePostponed
-		if !known || d.Milestone == "" || len(d.PlanSHA256) != 64 || d.Change == "" || strings.TrimSpace(d.By) == "" || strings.TrimSpace(d.Reason) == "" || d.At == "" || d.PolicyVersion < 1 || d.PolicyVersion > p.PolicyVersion {
+		if !known || d.Milestone == "" || len(d.PlanSHA256) != 64 || d.Change == "" || d.ProposedBy == "" || strings.TrimSpace(d.By) == "" || strings.TrimSpace(d.Reason) == "" || d.At == "" || d.PolicyVersion < 1 || d.PolicyVersion > p.PolicyVersion {
 			bad("decision %s is incomplete", d.ID)
 		}
 		if (d.Run == "") != (d.Authorization == "") || d.Run != "" && d.Outcome != OutcomeApplied {

@@ -63,6 +63,9 @@ func Authorize(root string, a domain.Authorization, by, fingerprint string, expe
 		if domain.SamePerson(by, a.Agent) {
 			return failf(KindGate, "%s cannot approve its own authorization", a.Agent)
 		}
+		if domain.IsAgent(t, by) {
+			return failf(KindGate, "%s is an agent of this project: a person approves", by)
+		}
 		if len(fingerprint) < 12 || !strings.HasPrefix(a.Fingerprint, fingerprint) {
 			return failf(KindInput, "this is not the authorization that was approved (fingerprint mismatch; give at least the 12 characters printed without --fingerprint)")
 		}
