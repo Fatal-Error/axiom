@@ -1,6 +1,6 @@
 # Axiom Skills — design of milestone M7
 
-Status: proposed. M7 is registered in the backlog but not authorized: no task can be claimed until the owner approves it (decision D013, then `authorized_milestones`). Requirements and acceptance criteria are in `docs/AXIOM-TASKS.md` (M7); this document explains the choices.
+Status: authorized by the owner on 2026-12-30 (D013), as planned at commit `329a120`. Requirements and acceptance criteria are in `docs/AXIOM-TASKS.md` (M7); this document explains the choices.
 
 Agents change. Rules remain. Skills describe *how* to work; the Go core keeps deciding *whether* a transition is allowed. No scheduler, no agent launcher, no network, no new dependency (stdlib only). Nothing is taken from DEFT: no code, no dependency.
 

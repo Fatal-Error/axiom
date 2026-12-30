@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 169,
+  "revision": 170,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -17,7 +17,8 @@
     "M1",
     "M2",
     "M3",
-    "M6"
+    "M6",
+    "M7"
   ],
   "post_release_milestones": [],
   "execution_policy": {
