@@ -253,3 +253,9 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
   - `axiom-0.2.2.tar.gz`, SHA-256 `acd223ca7f21e5abb55c607e7f33f1663c2fc1394045269bbd60e54414cd471b`;
   - `axiom-0.2.2.zip`, SHA-256 `d5098f69f692671ff3155e8cc84be158e34d5e345c309de00e89f77409ffef5a`.
 - Deviation of the previous 0.2.2 work: its plan (`0646d9c0a589`) was approved under the owner's general pre-authorization ("considerali autorizzati"), recorded as approved by the owner, without the owner seeing and approving that fingerprint. That is not what Micro mode requires: the Macro authorization (`authorized_milestones`) or a general pre-authorization never equals the explicit approval of a Micro plan fingerprint, which is always shown to the user first.
+
+### 2026-12-30 M7 Axiom Skills — block M7-SKILLS stopped after review round 3 (D007)
+- Owner authorized M7 (D013). Branch `axiom/m7-skills`, not integrated; the current tracker state is on that branch (`main` still shows rev 170).
+- AXI-029, AXI-030, AXI-031 implemented (skill model, compiler, six built-in skills, resolver) and BLOCKED: round 3 left two blocking findings (H1, H2), as many as round 2. Details and the fix ready for round 4: docs/evidence/M7-SKILLS/review-round3.md.
+- When resuming, if the owner authorizes round 4: unblock and claim AXI-029, AXI-030, AXI-031 in this order on the branch, apply the fix, resubmit, new independent DEEP review. AXI-032 and later depend on this block; no other task is ready.
+- No push.

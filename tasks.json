@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 193,
+  "revision": 194,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1789,7 +1789,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Core model without writes to user files; reviewed in depth with its block",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 1,
       "evidence": [
         {
@@ -1813,8 +1813,16 @@
       "head_sha": "609f11d4f0dcb991acbec1aaa7d9a210548686ab",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T08:38:06Z",
-      "updated_at": "2026-12-30T09:00:10Z",
-      "review": null,
+      "updated_at": "2026-12-30T09:03:19Z",
+      "review": {
+        "type": "block",
+        "block": "M7-SKILLS",
+        "reviewer": "block-reviewer-m7-skills-3",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "609f11d4f0dcb991acbec1aaa7d9a210548686ab",
+        "summary": "H1 (child text can precede base final rules) and H2 (resolve may read another tracker) blocking; docs/evidence/M7-SKILLS/review-round3.md",
+        "reviewed_at": "2026-12-30T09:03:19Z"
+      },
       "blocker": null
     },
     {
@@ -1840,7 +1848,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Writes files in user repositories",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 2,
       "evidence": [
         {
@@ -1864,7 +1872,7 @@
       "head_sha": "5b85ae4ff7f85771cf3bb5ff2d4d6eeefc0d84a4",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:00:10Z",
-      "updated_at": "2026-12-30T09:00:11Z",
+      "updated_at": "2026-12-30T09:03:19Z",
       "review": null,
       "blocker": null,
       "previous_attempts": [
@@ -1917,7 +1925,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Skill content and read-only resolution; reviewed in depth with its block",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 3,
       "evidence": [
         {
@@ -1941,7 +1949,7 @@
       "head_sha": "6b3c05c34c9186c9c70d1bd5f6dd5acec2b245c0",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:00:11Z",
-      "updated_at": "2026-12-30T09:00:12Z",
+      "updated_at": "2026-12-30T09:03:19Z",
       "review": null,
       "blocker": null,
       "previous_attempts": [
