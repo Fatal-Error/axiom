@@ -82,7 +82,9 @@ def conflict(message, micro=False):
 
 
 def git(root, *args, check=True):
-    result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    # as os.fsdecode: names of branches and paths go back to Git unchanged, and no content makes it fail
+    result = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
+                            encoding=sys.getfilesystemencoding(), errors="surrogateescape")
     if check and result.returncode:
         fail(f"git {' '.join(args)}: {result.stderr.strip()}")
     return result
@@ -717,11 +719,11 @@ def macro_hold(root):
 
 def macro_people(root, branch):
     """Whether the Macro backlog says who decides, or has agents and runs: then only `axiom` checks who approves.
-    Text, not JSON, and the work's branch too: a damaged, missing or older tasks.json does not hide it."""
+    Keys in the text, not JSON, and the work's branch too: a damaged, missing or older tasks.json does not hide it."""
     path = Path(root) / "tasks.json"
     texts = [path.read_text(encoding="utf-8", errors="replace") if path.is_file() else "",
              git(root, "show", f"refs/heads/{branch}:./tasks.json", check=False).stdout or ""]
-    return any('"execution_policy"' in x and ('"authorized_people"' in x or '"process"' in x) for x in texts)
+    return any('"execution_policy"' in x and re.search(r'"(authorized_people|process)"\s*:', x) for x in texts)
 
 
 def do_approve(b, args):

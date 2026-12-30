@@ -11,6 +11,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parent.parent
 TOOL = REPO / "scripts" / "tasks.py"
@@ -813,7 +814,7 @@ class MicroMode(unittest.TestCase):
         approve = ("approve", "--by", "agent", "--summary", "x", "--fingerprint", self.fingerprint())
         listed = json.dumps({**json.loads(original), "authorized_people": ["ada"]})
         for text in (listed, json.dumps({**json.loads(original), "authorized_people": []}), json.dumps({**json.loads(original), "process": {"agents": ["agent"]}}),
-                     "<<<<<<< HEAD\n" + listed):
+                     json.dumps(json.loads(listed), separators=(",", ":")), json.dumps(json.loads(listed), separators=(",", " : ")), "<<<<<<< HEAD\n" + listed):
             path.write_text(text, encoding="utf-8")
             self.assertIn("approve with `axiom --micro approve`", self.micro(*approve, ok=False))
         path.write_text(listed, encoding="utf-8")
@@ -826,6 +827,86 @@ class MicroMode(unittest.TestCase):
         self.git("add", "tasks.json")
         self.git("commit", "-qm", "no list")
         self.micro(*approve)
+
+    def test_a_legitimate_backlog_is_not_taken_for_a_governed_one(self):
+        """M7-GATE J2: the committed backlog is UTF-8 whatever the code page, and `process` counts only as a key."""
+        path = self.root / "tasks.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["project"], data["sub_process"] = "process", "x"
+        data["tasks"][0]["title"] = 'Perch\u00e9 \u201cprocess\u201d: "process": \u0141\u00f3d\u017a \u2192 \u65e5\u672c'
+        ascii_only = {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0", "PYTHONIOENCODING": "utf-8"}
+        with mock.patch.dict(ENV, ascii_only):
+            for text in (json.dumps(data, ensure_ascii=False, indent=2), json.dumps(data, ensure_ascii=False, separators=(",", ":"))):
+                path.write_text(text, encoding="utf-8")
+                self.git("add", "tasks.json")
+                self.git("commit", "-qm", "accents")
+                again = (self.root / ".axiom" / "tasks.json").exists()
+                self.micro("new", *(("--cancel", "again") if again else ()), cas=again)
+                self.plan()
+                approve = ("approve", "--by", "u", "--summary", "x", "--fingerprint", self.fingerprint())
+                self.micro(*approve)
+            data["authorized_people"] = ["Zo\u00eb"]
+            path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            self.git("add", "tasks.json")
+            self.git("commit", "-qm", "who decides")
+            path.unlink()  # only the committed one is left to say it
+            self.assertIn("approve with `axiom --micro approve`", self.micro(*approve, ok=False))
+
+    @unittest.skipIf(os.name == "nt", "names of files are UTF-8 there")
+    def test_names_outside_ascii_do_not_hide_who_decides(self):
+        """MT-002 K1: branches and folders with accents, in locales of 8 bits and with a name or a text that is not UTF-8."""
+        locales = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, locales)
+        envs = {"utf-8": {"PYTHONUTF8": "1"},  # `new` fails there on a branch with accents, as before
+                "ascii": {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0", "PYTHONIOENCODING": "utf-8:replace"}}
+        for charset in ("ISO-8859-1", "CP1252"):
+            if shutil.which("localedef") and subprocess.run(["localedef", "-c", "-i", "en_US", "-f", charset, str(locales / f"xx_{charset}")],
+                                                            capture_output=True).returncode in (0, 1) and (locales / f"xx_{charset}").exists():
+                envs[charset] = {"LOCPATH": str(locales), "LC_ALL": f"xx_{charset}", "PYTHONUTF8": "0", "PYTHONIOENCODING": "utf-8:replace"}
+        top, original = self.root, (self.root / "tasks.json").read_text(encoding="utf-8")
+        self.addCleanup(setattr, self, "root", top)
+        listed = json.dumps({**json.loads(original), "authorized_people": ["ada"]}).encode()
+        for name, env in envs.items():
+            with self.subTest(name), mock.patch.dict(ENV, env):
+                repo = locales / f"perch\u00e9-{name}"
+                shutil.copytree(top, repo)
+                self.root = repo / "app"
+                shutil.copytree(top, self.root, ignore=shutil.ignore_patterns(".git"))
+                self.git("checkout", "-qb", name if name == "ascii" else f"perch\u00e9-{name}")
+                self.git("add", ".")
+                self.git("commit", "-qm", "legitimate")
+                self.micro("new", cas=False)
+                self.plan()
+                approve = ("approve", "--by", "nobody", "--summary", "x", "--fingerprint", self.fingerprint())
+                self.micro(*approve)
+                self.micro("claim", "MT-001", "--owner", "dev")
+                (self.root / "tasks.json").write_bytes(listed + b"\xff")
+                self.git("add", "tasks.json")
+                self.git("commit", "-qm", "who decides, and a byte that is not UTF-8")
+                (self.root / "tasks.json").unlink()
+                self.assertIn("approve with `axiom --micro approve`", self.micro(*approve, ok=False))
+
+    def test_who_decides_in_a_project_of_a_subdirectory(self):
+        """M7-GATE J5: the backlog committed beside the project counts, not the one at the top of the repository."""
+        listed = json.loads((self.root / "tasks.json").read_text(encoding="utf-8"))
+        listed["authorized_people"] = ["ada"]
+        sub = self.root / "app"
+        shutil.copytree(self.root, sub, ignore=shutil.ignore_patterns(".git", ".axiom", "app"))
+        top, self.root = self.root, sub
+        self.addCleanup(setattr, self, "root", top)
+        self.git("add", ".")
+        self.git("commit", "-qm", "project in app/")
+        self.micro("new", cas=False)
+        self.plan()
+        approve = ("approve", "--by", "u", "--summary", "x", "--fingerprint", self.fingerprint())
+        (top / "tasks.json").write_text(json.dumps(listed), encoding="utf-8")
+        subprocess.run(["git", "-C", str(top), "commit", "-qam", "list at the top"], check=True)
+        self.micro(*approve)
+        (sub / "tasks.json").write_text(json.dumps(listed), encoding="utf-8")
+        self.git("add", "tasks.json")
+        self.git("commit", "-qm", "list in app/")
+        (sub / "tasks.json").unlink()
+        self.assertIn("approve with `axiom --micro approve`", self.micro(*approve, ok=False))
 
     def test_new_plan_waits_for_a_due_retrospective(self):
         """D014: a Macro retrospective holds a new Micro plan, not a running one; another tasks.json holds nothing."""
