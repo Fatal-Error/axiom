@@ -41,7 +41,9 @@ Measured on this repository before M7: 99 committed snapshots of `tasks.json` gi
 - Every Macro write by the Go CLI appends an event to `.axiom/journal.jsonl` (versioned) before `tasks.json` is replaced, as Micro does. `axiom measure` records start and end of implementation, verification and review, with optional tokens.
 - `axiom retrospective plan --milestone M` computes metrics from the journal and, where it has no data, from the Git history of `tasks.json`. Each metric has a source, a sample size and a coverage; missing data is `null` with a reason, never zero.
 - The result is a `ProcessImprovementPlan` (JSON): bottlenecks linked to metrics, proposed changes, current and proposed configuration, risks, quality impact, acceptance metrics, rollback. The agent running the skill completes causes and rationale; `retrospective check` recomputes the metrics and refuses altered values, or causes that cite missing ones.
-- When the policy enables it, the first claim of a later milestone is refused until the closed milestone has a recorded retrospective. A pending proposal never blocks work.
+- The retrospective starts by itself. When `done` closes a milestone gate, the core computes the metrics, writes the draft plan and marks the retrospective as due in `status`, `ready` and `handoff`. The protocol requires the coordinator to run the skill immediately, in every run mode and without asking.
+- Axiom starts no agent: if the session ends first, the due retrospective is the first thing the next session finds, and the first claim of a later milestone is refused until it is recorded. If the draft fails, the closure stands and the retrospective stays due.
+- On by default for new projects and enabled in this repository; existing projects opt in. Micro has no milestones and is not affected. Running it is automatic; approving its proposals follows the run mode. A pending proposal never blocks work.
 
 ## Runs and controlled self-correction
 

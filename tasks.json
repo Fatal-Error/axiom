@@ -3,7 +3,7 @@
   "project": "Axiom",
   "revision": 169,
   "requirements_source": "docs/AXIOM-TASKS.md",
-  "requirements_sha256": "9fe024d9aebd17ce9f3f9c1934a8ad13486717cbdc8f7d0eb65f1c27c3177fe0",
+  "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
   "allowed_statuses": [
     "TODO",
@@ -1985,7 +1985,7 @@
         },
         {
           "id": "AXI-034-AC04",
-          "description": "When enabled, the first claim of a later milestone is refused until the retrospective of the closed one is recorded; a pending proposal does not block work."
+          "description": "Closing a milestone gate with `done` starts the retrospective without a request: the core computes the metrics and writes the draft plan, and `status`, `ready` and `handoff` show it as due; the protocol requires the coordinator to run the skill at once, in every run mode and without asking. The first claim of a later milestone is refused until it is recorded. On by default for new projects and enabled in this repository; existing projects opt in. A failed draft never undoes the closure and stays due. A pending proposal does not block work."
         },
         {
           "id": "AXI-034-AC05",
