@@ -82,8 +82,9 @@ def conflict(message, micro=False):
 
 
 def git(root, *args, check=True):
-    # Git writes UTF-8 whatever the code page of the system is
-    result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, encoding="utf-8", errors="replace")
+    # as os.fsdecode: names of branches and paths go back to Git unchanged, and no content makes it fail
+    result = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
+                            encoding=sys.getfilesystemencoding(), errors="surrogateescape")
     if check and result.returncode:
         fail(f"git {' '.join(args)}: {result.stderr.strip()}")
     return result
