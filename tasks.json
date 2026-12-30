@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 195,
+  "revision": 196,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1848,7 +1848,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Writes files in user repositories",
       "review_block": "M7-SKILLS",
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "attempt": 2,
       "evidence": [
         {
@@ -1872,9 +1872,15 @@
       "head_sha": "5b85ae4ff7f85771cf3bb5ff2d4d6eeefc0d84a4",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T09:00:10Z",
-      "updated_at": "2026-12-30T09:03:19Z",
+      "updated_at": "2026-12-30T09:03:20Z",
       "review": null,
-      "blocker": null,
+      "blocker": {
+        "reason": "No concrete progress (D007): review round 3 has as many blocking findings as round 2 (H1, H2)",
+        "owner": "product owner",
+        "unblock_condition": "Owner authorizes review round 4; fix ready in docs/evidence/M7-SKILLS/review-round3.md",
+        "continue_with": null,
+        "since": "2026-12-30T09:03:20Z"
+      },
       "previous_attempts": [
         {
           "attempt": 1,
