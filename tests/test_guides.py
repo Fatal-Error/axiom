@@ -118,7 +118,7 @@ class Guides(unittest.TestCase):
         assert not cls.bin.exists(), "uninstall left the binary"
         shutil.rmtree(cls.tmp)
         if os.environ.get("GUIDE_LOG"):
-            Path(os.environ["GUIDE_LOG"]).write_text("\n".join(LOG).replace(str(cls.tmp), "TMP") + "\n", encoding="utf-8")
+            Path(os.environ["GUIDE_LOG"]).write_text("\n".join(LOG).replace(str(cls.tmp), "TMP").replace(str(ROOT), "REPO") + "\n", encoding="utf-8")
 
     def project(self, name, files, binary=None):
         LOG.append(f"# {name}")
