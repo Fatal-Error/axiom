@@ -51,3 +51,20 @@ Code commit: `4a5f6af`. Checks run once for the whole block on a clean tree.
 - G3: `TestSkillsExplicitRootInsideAnotherRepository`, verified to fail when the regression is put back.
 
 selftest = the checks of `scripts/verify.py` (tracker validate and every test of `scripts/test_tasks.py`), one process per test.
+
+## Round 4
+
+Code commit: `2c811f6`. Checks run once for the whole block on a clean tree.
+
+| Check | Outcome |
+|---|---|
+| gofmt | exit=0 (0s) |
+| vet-linux | exit=0 (0s) |
+| vet-darwin | exit=0 (0s) |
+| vet-windows | exit=0 (0s) |
+| selftest | exit=0 (6s) |
+| race | exit=0 (9s) |
+
+- H2: `resolve` reads the directory given or the current one, `compile` and `validate` the repository root (`TestSkillsExplicitRootInsideAnotherRepository`).
+
+selftest = the checks of `scripts/verify.py` (tracker validate and every test of `scripts/test_tasks.py`), one process per test. race = `go test -race ./...` with GORACE=atexit_sleep_ms=100 (the default second per process only delays exits; the gate uses the default).
