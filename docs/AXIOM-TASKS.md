@@ -629,14 +629,15 @@ Built-in skill `milestone-retrospective`; `axiom retrospective plan`, `check` an
 
 **Dependencies:** AXI-035
 
-`axiom retrospective approve`, `apply` and `rollback`. Versioned process policy with task category and risk. The only change is the DEEP/STANDARD recalibration of a category and risk class, on never-started tasks.
+`axiom retrospective choose`, `convene`, `vote`, `config` and `rollback`. Versioned process policy with task category and risk. The only change Axiom carries out itself is the DEEP/STANDARD recalibration of a category and risk class, on never-started tasks.
 
 **Acceptance criteria:**
 
-- AXI-036-AC01: Within the limits and with the criteria met, an adaptive run applies the change; the record holds run, authorization, before, after, reason, metrics and policy version.
-- AXI-036-AC02: Refused with tests: gates, started or closed tasks, acceptance criteria, mandatory checks, FAST, out-of-scope tasks, unmet or unmeasurable criteria, revoked authorization. The proposal stays pending and the running plan continues with the current policy.
+- AXI-036-AC01: When a change that Axiom can carry out is chosen, it is applied; the record holds who chose (a person, or the run, its authorization, the rule and every vote), option, before, after, reason, metrics and policy version.
+- AXI-036-AC02: Refused with tests, for everybody: gates, started or closed tasks, FAST, tasks of another class or level. For a team also: options that touch gates, mandatory checks, acceptance criteria or scope, or do not say what they touch; tasks out of the scope of the run; tasks of a milestone already running without a valid process authorization that covers them, or with unmet or unmeasurable criteria. Nothing changes and the running plan continues with the current policy.
 - AXI-036-AC03: Rollback restores the previous values of tasks that have not started and records the reason.
-- AXI-036-AC04: Until every change proposed by a recorded retrospective has a recorded decision (applied, refused or postponed, with who and why), no new milestone and no new Micro plan starts; `status`, `ready` and `handoff` show what is waiting and running plans go on. The decision belongs to the owner or, within the limits of its process authorization, to an adaptive run (D014).
+- AXI-036-AC04: Until every change proposed by a recorded retrospective has a recorded decision (applied, refused or postponed, with who and why), no new milestone and no new Micro plan starts; `status`, `ready` and `handoff` show what is waiting and running plans go on (D014). Each change is a choice between options: keep the current rules, what is proposed, its alternatives; a person may also write a new one. Without a run, or in a SUPERVISED one, a person chooses; once a person takes part, the rest of that retrospective is theirs (D015).
+- AXI-036-AC05: In an AUTOPILOT or ADAPTIVE_AUTOPILOT run the retrospective is automatic: a team of as many agents as `max_agents` (default 3), each with a unique id given by Axiom, votes once per change with a reason. The rule is `plurality` (default), `majority` or `unanimity`; without a winner the current rules stay and the change is postponed. A person changes both settings at any time, and they hold from the next team on (D015).
 
 **Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review.
 
