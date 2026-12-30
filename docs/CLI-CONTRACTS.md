@@ -348,4 +348,15 @@ Error codes: `lock.workflow_changed`, `lock.skill_changed`, `lock.task_not_locke
 
 **Findings.** `review --findings FILE` takes a JSON list of `{id, severity, blocking, category, phase, summary}`, plus `task` when several tasks are reviewed together. `severity` is P0-P3 (P0 and P1 always blocking, P3 never, D007); `blocking` is mandatory; `category` a lowercase word; `phase`, where the defect was introduced, is `requirements`, `design`, `implementation`, `verification` or `documentation`. A blocking finding excludes APPROVED. They are stored in `review.findings`. Exit 2 if malformed.
 
-**Compatibility.** All these fields are optional: without them files, fingerprints and output are those of 0.2.2. Axiom 0.2.2 and earlier refuse to read a tracker that has them; the Lite tracker reads it but refuses every write.
+**Compatibility.** All these fields are optional: without them `tasks.json`, fingerprints and output are those of 0.2.2. Axiom 0.2.2 and earlier refuse to read a tracker that has them; the Lite tracker reads it but refuses every write.
+
+### Process journal and `axiom measure` (AXI-033)
+
+Every Macro write by the Go CLI appends one line to `.axiom/journal.jsonl` before `tasks.json` is replaced, under the same lock; if the journal cannot be written, the write is refused. The file is to be versioned together with `tasks.json`. Micro keeps its own `events.jsonl`; the Lite tracker writes no journal.
+
+- **Write event:** `{v: 1, kind: "write", at, revision, command, changed}`; `changed` holds the new state of each changed task: `id`, `milestone`, `execution_mode`, `review_block`, `status`, `attempt`, `head_sha`, `claimed_at`, `updated_at`, `evidence`, `review` (with findings), `blocker`. The command line is not recorded.
+- **Interruption:** an event may exist for a write that never happened. `tasks.json` is authoritative: events beyond its revision are ignored, and of several events for one revision the last one counts.
+
+`axiom measure start|end ID... --phase implementation|verification|review [--tokens N] [--root DIR]` appends `{v: 1, kind: "measure", at, revision, tasks, phase, mark, tokens}`. It changes neither tasks nor revision, so it takes no `--expect-revision`. An end needs an open start for the same tasks and phase (otherwise exit 3); a new start abandons an open one. Tokens are declared by the agent, on `end` only, for all the listed tasks together. `data` is the recorded event. Exit: 0; 2 invalid arguments or unknown task; 3 no open start, or lock held.
+
+**Reading the history.** `internal/process` merges journal, committed versions of `tasks.json` and the current file. Each step has its `source` (`journal` or `git`) and `exact: false` when earlier revisions were not observed. Revisions that neither source shows are listed as `unobserved`, unreadable journal lines as `malformed`, measures without one end as `unmatched`.

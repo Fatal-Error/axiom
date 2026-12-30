@@ -253,7 +253,7 @@ func ImportPlan(root, source string, apply bool, expectRevision *int) (*Report, 
 	// baseline mismatch of the current state is tolerated, and only because the
 	// written state must match the file again (full validation after the action).
 	tolerate := func(e domain.Error) bool { return e.Code == "baseline.sha256_mismatch" }
-	written, err := store.Update(root, expectRevision, tolerate, func(cur *domain.Tracker) error {
+	written, err := store.UpdateIn(root, store.Scope{Command: "import"}, expectRevision, tolerate, func(cur *domain.Tracker) error {
 		c, err := planChecks(cur, &p)
 		if err != nil {
 			return err

@@ -58,10 +58,11 @@ func UpdateIn(root string, s Scope, expectRevision *int, tolerate func(domain.Er
 		return nil, fmt.Errorf("revision is %d, expected %d", t.Revision, *expectRevision)
 	}
 	unapproved := func(e domain.Error) bool { return s.Micro && s.PlanChange && e.Code == "baseline.fingerprint_mismatch" }
-	before := func(e domain.Error) bool { return unapproved(e) || tolerate != nil && tolerate(e) }
-	if errs := untolerated(domain.ValidateIn(t, root, s.Micro), before); len(errs) > 0 {
+	accepted := func(e domain.Error) bool { return unapproved(e) || tolerate != nil && tolerate(e) }
+	if errs := untolerated(domain.ValidateIn(t, root, s.Micro), accepted); len(errs) > 0 {
 		return nil, fmt.Errorf("invalid state before write: %v", errs)
 	}
+	before := states(t)
 	if err := action(t); err != nil {
 		return nil, err
 	}
@@ -77,6 +78,9 @@ func UpdateIn(root string, s Scope, expectRevision *int, tolerate func(domain.Er
 			return nil, err
 		}
 		return t, nil
+	}
+	if err := journalWrite(root, before, t, s.Command); err != nil {
+		return nil, err
 	}
 	if err := saveAtomic(root, t, false, true); err != nil {
 		return nil, err

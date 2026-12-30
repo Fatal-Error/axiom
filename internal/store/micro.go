@@ -13,7 +13,7 @@ import (
 // the single Micro work in .axiom/.
 type Scope struct {
 	Micro   bool
-	Command string // Micro: command and message recorded in .axiom/events.jsonl
+	Command string // recorded in .axiom/journal.jsonl (Macro) or, with Message, in .axiom/events.jsonl (Micro)
 	Message string
 	// PlanChange: Micro, the write changes the approved plan; it is saved with the
 	// old fingerprint, so every other write is refused until a new approval.
