@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 291,
+  "revision": 292,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2987,7 +2987,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Milestone gate",
       "review_block": "M7-GATE",
-      "status": "IN_PROGRESS",
+      "status": "BLOCKED",
       "attempt": 1,
       "evidence": [
         {
@@ -3020,7 +3020,7 @@
       "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T17:44:05Z",
-      "updated_at": "2026-12-30T18:10:28Z",
+      "updated_at": "2026-12-30T18:10:33Z",
       "review": {
         "type": "deep",
         "block": "M7-GATE",
@@ -3064,7 +3064,12 @@
           }
         ]
       },
-      "blocker": null,
+      "blocker": {
+        "reason": "D007: open blocking findings did not go down (G1 resolved, H1 found); H1 needs the owner's decision on who counts as a person",
+        "owner": "coordinator",
+        "unblock_condition": "The owner decides who counts as a person (H1) and authorizes round 3",
+        "since": "2026-12-30T18:10:33Z"
+      },
       "skills": [
         {
           "role": "implement",
