@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 208,
+  "revision": 209,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -1881,7 +1881,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Writes files in user repositories",
       "review_block": "M7-SKILLS",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 3,
       "evidence": [
         {
@@ -1903,9 +1903,9 @@
       "worktree": null,
       "base_sha": "7c4eb66ac424be2cca011ca208937d6b6ca75f40",
       "head_sha": "68f1879b4c9716e3c42899efda159ebbad961e3f",
-      "integrated_sha": null,
+      "integrated_sha": "d5825f849e65481a87d3131dca8a928795b5ca4e",
       "claimed_at": "2026-12-30T09:11:23Z",
-      "updated_at": "2026-12-30T09:14:43Z",
+      "updated_at": "2026-12-30T09:14:53Z",
       "review": {
         "type": "deep",
         "block": "M7-SKILLS",
