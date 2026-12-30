@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 277,
+  "revision": 278,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2821,18 +2821,33 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Documentation and adoption of reviewed code",
       "review_block": "M7-DOCS",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-037-AC01",
+          "artifact": "docs/evidence/AXI-037/evidence.md",
+          "result": "PASS",
+          "head_sha": "20d4877fd07b9be2fefa85dff7a021efbee44d9f",
+          "type": "integration-test"
+        },
+        {
+          "acceptance_id": "AXI-037-AC02",
+          "artifact": "docs/evidence/AXI-037/evidence.md",
+          "result": "PASS",
+          "head_sha": "20d4877fd07b9be2fefa85dff7a021efbee44d9f",
+          "type": "inspection"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "c17c2217-4590-40b9-9039-7f7045b20248",
       "branch": "axiom/m7-docs",
       "worktree": null,
       "base_sha": "3fe4cf6c61eba479878890b1f8285af61c515267",
-      "head_sha": null,
+      "head_sha": "20d4877fd07b9be2fefa85dff7a021efbee44d9f",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T16:59:41Z",
-      "updated_at": "2026-12-30T16:59:41Z",
+      "updated_at": "2026-12-30T17:06:34Z",
       "review": null,
       "blocker": null,
       "skills": [
