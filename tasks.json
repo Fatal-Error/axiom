@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 252,
+  "revision": 253,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "2de6d1ea4aeb7424e58b8052a029e6aa6840c651c8f16b21fa1a8e28c37000e4",
   "state_owner": "coordinator",
@@ -2486,20 +2486,20 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Authorization boundary",
       "review_block": "M7-RUN",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 1,
       "evidence": [
         {
           "acceptance_id": "AXI-035-AC01",
           "artifact": "docs/evidence/AXI-035/evidence.md",
           "result": "PASS",
-          "head_sha": "af9464d322fcdb35e0e7f6f803355f14cb3c23b3"
+          "head_sha": "f4a8a2cc59b97d9cfeb842317d0f75c2b38d4fbe"
         },
         {
           "acceptance_id": "AXI-035-AC02",
           "artifact": "docs/evidence/AXI-035/evidence.md",
           "result": "PASS",
-          "head_sha": "af9464d322fcdb35e0e7f6f803355f14cb3c23b3"
+          "head_sha": "f4a8a2cc59b97d9cfeb842317d0f75c2b38d4fbe"
         }
       ],
       "owner": "coordinator",
@@ -2507,19 +2507,11 @@
       "branch": "axiom/m7-run",
       "worktree": null,
       "base_sha": "df8e6eb74623406e1b03149ae9e4e45e71868f0c",
-      "head_sha": "af9464d322fcdb35e0e7f6f803355f14cb3c23b3",
+      "head_sha": "f4a8a2cc59b97d9cfeb842317d0f75c2b38d4fbe",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T14:33:52Z",
-      "updated_at": "2026-12-30T14:58:48Z",
-      "review": {
-        "type": "deep",
-        "block": "M7-RUN",
-        "reviewer": "block-reviewer-m7-run-1",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "af9464d322fcdb35e0e7f6f803355f14cb3c23b3",
-        "summary": "F5; docs/evidence/M7-RUN/review-round1.md",
-        "reviewed_at": "2026-12-30T14:58:48Z"
-      },
+      "updated_at": "2026-12-30T15:05:40Z",
+      "review": null,
       "blocker": null
     },
     {
@@ -2589,16 +2581,8 @@
       "head_sha": "89b009d83cf46ae8d705a7c059cca55f2caf591d",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T14:39:59Z",
-      "updated_at": "2026-12-30T14:58:48Z",
-      "review": {
-        "type": "deep",
-        "block": "M7-RUN",
-        "reviewer": "block-reviewer-m7-run-1",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "89b009d83cf46ae8d705a7c059cca55f2caf591d",
-        "summary": "F1-F4 blocking; docs/evidence/M7-RUN/review-round1.md",
-        "reviewed_at": "2026-12-30T14:58:48Z"
-      },
+      "updated_at": "2026-12-30T15:05:40Z",
+      "review": null,
       "blocker": null
     },
     {
