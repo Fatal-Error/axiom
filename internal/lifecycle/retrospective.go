@@ -34,7 +34,7 @@ func clearRetrospective(t *domain.Tracker, milestone string) {
 }
 
 // RecordRetrospective checks the plan of a closed milestone and binds it to the
-// tracker, which frees the claims of later milestones. It applies no proposal.
+// tracker, which lets new plans start. It applies no proposal.
 func RecordRetrospective(root, milestone, by string, expectRevision *int, in ...store.Scope) (*domain.Tracker, error) {
 	root = filepath.Clean(root)
 	if by = strings.TrimSpace(by); by == "" {

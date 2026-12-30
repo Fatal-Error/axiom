@@ -121,7 +121,7 @@ func (h *Handoff) Markdown() string {
 	}
 	due := []string{}
 	for _, m := range h.Status.RetroDue {
-		due = append(due, m+": run the milestone-retrospective skill, then `axiom retrospective record` (later milestones wait for it)")
+		due = append(due, m+": run the milestone-retrospective skill, then `axiom retrospective record` (no new plan starts before it)")
 	}
 	section("Retrospective due", due)
 	section("In progress", items)

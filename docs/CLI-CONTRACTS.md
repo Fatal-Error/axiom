@@ -371,7 +371,7 @@ Every Macro write by the Go CLI appends one line to `.axiom/journal.jsonl` befor
 **Automatic start.** When `done` closes a gate, the same write adds the milestone to `execution_policy.retrospective.due`; then the draft is written and `done` returns `retrospectives[{milestone, plan, next, error?}]`. If the draft fails, `error` says why, the exit code stays 0, the closure stands and the retrospective stays due. While it is due:
 
 - `status` and `ready` have `retrospectives_due` and `handoff` a section for it;
-- `ready` omits the tasks of the milestones that follow in the `milestones` list, and of those before it with no task ever claimed, and `claim` refuses them (exit 5);
+- `ready` omits the tasks of every milestone with no task ever claimed, and `claim` refuses them (exit 5); a milestone already started goes on;
 - `axiom --micro approve` refuses a new plan (exit 5; `tasks.py --micro approve` too). A plan already approved goes on and can be approved again after a change (D014).
 
 Reopening a gate removes its milestone from `due` and `recorded`.
