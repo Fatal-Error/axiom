@@ -57,7 +57,15 @@ func has(errs domain.Errors, code, text string) bool {
 	return false
 }
 
+// withoutBuiltin isolates a test from the shipped skills.
+func withoutBuiltin(t *testing.T) {
+	old := builtin
+	t.Cleanup(func() { builtin = old })
+	builtin = nil
+}
+
 func TestInheritance(t *testing.T) {
+	withoutBuiltin(t)
 	set, errs := loadSources(t, map[string]string{"base": base,
 		"child": src(m("child", `"extends":"base","stack":"go","capabilities":["git","go"]`), fill+"\n## final: Lock {#lock}\nNew rule.\n")})
 	if len(errs) > 0 {
@@ -87,6 +95,7 @@ func TestInheritance(t *testing.T) {
 }
 
 func TestRefused(t *testing.T) {
+	withoutBuiltin(t)
 	child := func(extra, body string) map[string]string {
 		if extra != "" {
 			extra = "," + extra
@@ -132,6 +141,7 @@ func TestRefused(t *testing.T) {
 }
 
 func TestContractsBeforeExecution(t *testing.T) {
+	withoutBuiltin(t)
 	impl := src(m("impl", `"role":"implement","evidence":["unit-test"],`+ioImpl), fill)
 	verdict := `"outputs":[{"contract":"ReviewVerdict","fields":["task_id","head_sha","reviewer","result","summary"]}]`
 	set, errs := loadSources(t, map[string]string{"impl": impl,
@@ -153,8 +163,7 @@ func TestContractsBeforeExecution(t *testing.T) {
 }
 
 func TestSourceSafetyAndHash(t *testing.T) {
-	old := builtin
-	defer func() { builtin = old }()
+	withoutBuiltin(t)
 	builtin = fstest.MapFS{"base/" + SourceFile: {Data: []byte(base)}}
 	_, errs := loadSources(t, map[string]string{"base": base})
 	if !has(errs, "skill.id_reserved", "base") {

@@ -13,15 +13,21 @@ import (
 )
 
 func cmdSkills(argv []string) int {
+	if microMode && (len(argv) == 0 || argv[0] != "resolve") {
+		fmt.Fprintln(os.Stderr, "ERROR: only `skills resolve` takes --micro")
+		return exitBadInput
+	}
 	if len(argv) > 0 {
 		switch argv[0] {
 		case "validate":
 			return cmdSkillsValidate(argv[1:])
 		case "compile":
 			return cmdSkillsCompile(argv[1:])
+		case "resolve":
+			return cmdSkillsResolve(argv[1:])
 		}
 	}
-	fmt.Fprintln(os.Stderr, "usage: axiom skills validate|compile [--root DIR]")
+	fmt.Fprintln(os.Stderr, "usage: axiom skills validate|compile|resolve [--root DIR]")
 	return exitBadInput
 }
 
@@ -114,5 +120,62 @@ func cmdSkillsCompile(argv []string) int {
 		data["applied"], data["result"] = true, res
 	}
 	printJSON(envelope{SchemaVersion: 1, Command: "skills compile", Data: data})
+	return exitOK
+}
+
+// cmdSkillsResolve answers which skill a step of a task uses, or why none can.
+func cmdSkillsResolve(argv []string) int {
+	fs := flag.NewFlagSet("skills resolve", flag.ContinueOnError)
+	taskID := fs.String("task", "", "task id (required)")
+	role := fs.String("role", "", "implement or review (required)")
+	stack := fs.String("stack", "", "stack of the task (default: the project's only stack)")
+	required := fs.Bool("require-specialization", false, "refuse the generic fallback")
+	markdown := fs.Bool("markdown", false, "print the skill itself instead of JSON")
+	var capabilities listFlag
+	fs.Var(&capabilities, "capability", "capability the agent has, besides programs on PATH (repeatable)")
+	root, set, errs, code := loadSkills(fs, argv)
+	if code != exitOK {
+		return code
+	}
+	if *taskID == "" || *role != "implement" && *role != "review" {
+		fmt.Fprintln(os.Stderr, "ERROR: --task and --role implement|review are required")
+		return exitBadInput
+	}
+	t, err := domain.LoadIn(root, microMode)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitError
+	}
+	task := t.TaskByID()[*taskID]
+	if task == nil {
+		fmt.Fprintf(os.Stderr, "ERROR: unknown task %s\n", *taskID)
+		return exitBadInput
+	}
+	q := skills.Request{Role: *role, Stack: *stack, StackSource: "--stack", Required: *required, Capabilities: capabilities}
+	if task.ExecutionMode != nil {
+		q.Level = *task.ExecutionMode
+	}
+	if q.Stack == "" {
+		if q.Stack, q.StackSource, err = skills.ProjectStack(root); err != nil {
+			fmt.Fprintln(os.Stderr, "ERROR:", err)
+			return exitError
+		}
+	}
+	var sel *skills.Selection
+	if len(errs) == 0 {
+		sel, errs = set.Select(root, q)
+	}
+	for _, x := range errs {
+		fmt.Fprintf(os.Stderr, "ERROR [%s] %s\n", x.Code, x.Message)
+	}
+	if len(errs) > 0 {
+		printJSON(envelope{SchemaVersion: 1, Command: "skills resolve", Revision: t.Revision, Data: map[string]interface{}{"task": *taskID, "role": *role, "resolved": false, "errors": errs}})
+		return exitReviewGate
+	}
+	if *markdown {
+		_, _ = os.Stdout.Write(skills.Render(sel.Resolved))
+		return exitOK
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "skills resolve", Revision: t.Revision, Data: map[string]interface{}{"task": *taskID, "role": *role, "resolved": true, "skill": sel}})
 	return exitOK
 }

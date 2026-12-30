@@ -1,0 +1,49 @@
+package main
+
+import (
+	"os"
+	"strings"
+	"testing"
+)
+
+// Micro without `axiom init`: built-in skills resolve, nothing is written.
+func TestSkillsResolveInMicro(t *testing.T) {
+	r := newMicroRepo(t)
+	r.git("switch", "-q", "-c", "bare", "HEAD~1") // the commit before `axiom init`
+	r.micro(0, "new")
+	r.twoStepPlan()
+	resolve := func(args ...string) (int, string) {
+		code, out := cli(t, append([]string{"--micro", "skills", "resolve", "--root", r.root, "--capability", "go"}, args...)...)
+		return code, string(out)
+	}
+	code, out := resolve("--task", "MT-002", "--role", "review", "--stack", "java")
+	if code != exitOK || !strings.Contains(out, `"id": "review-generic"`) || !strings.Contains(out, `"fallback": true`) || !strings.Contains(out, `"review_level": "DEEP"`) {
+		t.Fatalf("exit %d %s", code, out)
+	}
+	if code, out = resolve("--task", "MT-002", "--role", "review", "--stack", "java", "--require-specialization"); code != exitReviewGate || !strings.Contains(out, "resolve.specialization_missing") {
+		t.Fatalf("exit %d %s", code, out)
+	}
+	if code, out = resolve("--task", "MT-001", "--role", "implement", "--stack", "go", "--markdown"); code != exitOK || !strings.HasPrefix(out, "---\nname: implement-go\n") {
+		t.Fatalf("exit %d %s", code, out)
+	}
+	for _, bad := range [][]string{{"--role", "review"}, {"--task", "MT-001"}, {"--task", "MT-009", "--role", "review"}, {"--task", "MT-001", "--role", "retrospective"}} {
+		if code, _ := resolve(bad...); code != exitBadInput {
+			t.Errorf("%v: exit %d", bad, code)
+		}
+	}
+	if code, _ := cli(t, "--micro", "skills", "compile", "--root", r.root); code != exitBadInput {
+		t.Error("compile accepted --micro")
+	}
+	if _, err := os.Stat(r.path(".agents")); !os.IsNotExist(err) {
+		t.Error("resolve wrote files")
+	}
+	if code, _ := cli(t, "skills", "compile", "--root", r.root, "--apply"); code != exitOK {
+		t.Fatal("compile without init", code)
+	}
+	if code, out = resolve("--task", "MT-001", "--role", "implement", "--stack", "go"); code != exitOK || !strings.Contains(out, `"compiled": "current"`) {
+		t.Fatalf("exit %d %s", code, out)
+	}
+	if code, _ := cli(t, "skills", "validate", "--root", r.root); code != exitOK {
+		t.Fatal("validate", code)
+	}
+}

@@ -59,6 +59,7 @@ func tree(t *testing.T, root string) string {
 }
 
 func sample(t *testing.T) string {
+	withoutBuiltin(t)
 	root := filepath.Join(t.TempDir(), "spazio è")
 	put(t, root, SourceDir+"/base/"+SourceFile, base)
 	put(t, root, SourceDir+"/child/"+SourceFile, src(m("child", `"extends":"base"`), fill))

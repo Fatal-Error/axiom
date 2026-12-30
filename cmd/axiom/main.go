@@ -60,7 +60,7 @@ var microMode bool
 // microCommands accept --micro; new and approve require it.
 var microCommands = map[string]bool{"validate": true, "status": true, "ready": true, "brief": true, "claim": true,
 	"submit": true, "review": true, "done": true, "block": true, "unblock": true, "release": true, "reopen": true,
-	"new": true, "approve": true}
+	"new": true, "approve": true, "skills": true}
 
 // scope is the state a transition writes: Macro, or Micro with the command
 // recorded in .axiom/events.jsonl.

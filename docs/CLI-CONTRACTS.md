@@ -310,3 +310,14 @@ Without `--apply` it is a plan and writes nothing. Every usable skill (bases exc
 `data.plan` contains `root`, `adapters`, `skills[{id, version, origin, chain, source_sha256, sha256}]`, `actions` (as `axiom init`), `stale`, `conflicts`, `manifest_changed`; with `--apply` also `result{written, backup_dir}`. Same rules as `axiom init`: foreign and customized files are kept and the new version goes to `.axiom/proposals/`, replaced files are backed up, a failure is rolled back, symlinks are refused. Files whose skill or adapter is no longer selected are listed in `stale` and never deleted. Exit: 0; 1 write error (rolled back); 2 invalid input or skills; 3 conflicts.
 
 `.axiom/skills.manifest.json` (to be versioned) holds `schema_version`, `adapters`, `skills` and `files[{path, skill, sha256}]`; it has no timestamps, so equal sources give equal bytes. `axiom doctor` adds the checks `skills` and `skills.file` when the manifest exists.
+
+### `axiom [--micro] skills resolve --task ID --role implement|review` (AXI-031)
+
+Options: `--root DIR`, `--stack S`, `--require-specialization`, `--capability NAME` (repeatable), `--markdown`. It writes nothing and does not need `axiom init`; in Micro it reads the Micro work.
+
+- **Stack:** `--stack`, otherwise the only code stack of `.axiom/config.toml`, otherwise the only detected one. `compose` and `generic` are not code stacks. With none or several, no stack is assumed.
+- **Choice:** the skill specialized in that stack, otherwise the generic one with `fallback: true` and the `reason`. A project skill wins over the built-in one; two project skills for the same role and stack are ambiguous and refused.
+- **Review level:** always `execution_mode` of the task. A skill that does not support it is refused; the level is never changed.
+- **Capabilities:** each one must be a program on PATH with that name or be declared with `--capability`. Browser evidence also needs the capability `browser`. A declaration is not verified by Axiom.
+
+`data` contains `task`, `role`, `resolved` and `skill{id, version, origin, sha256, role, stack, stack_source, review_level, fallback, reason, capabilities, evidence, path, compiled}`; `compiled` is `current`, `outdated` or `missing`. `--markdown` prints the skill itself, for agents that do not read compiled files. Exit: 0; 5 not resolvable, with `errors[{code, message}]` (`resolve.specialization_missing`, `resolve.capability_missing`, `resolve.review_level`, `resolve.ambiguous`, `contract.*`, or the errors of invalid skills); 2 invalid arguments or unknown task; 1 unreadable tracker, config or skills directory.
