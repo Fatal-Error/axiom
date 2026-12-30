@@ -52,7 +52,11 @@ class TasksTool(unittest.TestCase):
                                             "integrated_sha", "claimed_at", "updated_at", "review", "blocker")},
                          status="TODO", attempt=0, evidence=[])
                 t.pop("previous_attempts", None)
-        data["execution_policy"].pop("retrospective", None)  # with it only `axiom done` closes a gate
+                t.pop("skills", None)
+        # this repository is governed by the Go CLI (D017): without its fields Lite may write
+        data.pop("process", None)
+        for key in ("retrospective", "skills"):
+            data["execution_policy"].pop(key, None)
         (self.root / "tasks.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         for name in ("AXIOM-TASKS.md", "DECISIONS.md"):
             shutil.copy(REPO / "docs" / name, self.root / "docs")
