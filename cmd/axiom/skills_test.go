@@ -141,6 +141,9 @@ func TestMicroSkillLock(t *testing.T) {
 		t.Fatalf("exit %d %s", code, out)
 	}
 	r.micro(exitReviewGate, "approve", "--by", "user", "--summary", "s", "--fingerprint", r.fingerprint()[:12]) // of a stale lock
+	if _, out := cli(t, "--micro", "brief", "--root", r.root, "MT-002"); !strings.Contains(string(out), `"skill_errors"`) || !strings.Contains(string(out), "now it would use house-review") {
+		t.Fatalf("brief hides an unapproved skill: %s", out)
+	}
 	lock(0, "--apply", "--expect-revision", r.rev())
 	if out := string(r.micro(exitError, "claim", "MT-002", "--owner", "a", "--branch", "bare")); out != "" {
 		t.Fatal(out)
@@ -160,6 +163,21 @@ func TestMicroSkillLock(t *testing.T) {
 	verdict(0, `[{"id":"F1","severity":"P1","blocking":true,"category":"correctness","phase":"design","summary":"s"}]`)
 	if !strings.Contains(fmt.Sprint(r.task("MT-002")["review"]), "phase:design") {
 		t.Fatal(r.task("MT-002")["review"])
+	}
+}
+
+// An explicit stack does not need the project configuration.
+func TestSkillsResolveIgnoresConfigWithStack(t *testing.T) {
+	r := newMicroRepo(t)
+	r.micro(0, "new")
+	r.twoStepPlan()
+	mustWrite(t, r.path(".axiom/config.toml"), []byte("bad = 1\n"))
+	args := []string{"--micro", "skills", "resolve", "--root", r.root, "--task", "MT-001", "--role", "review"}
+	if code, out := cli(t, append(args, "--stack", "java")...); code != exitOK {
+		t.Fatalf("exit %d %s", code, out)
+	}
+	if code, _ := cli(t, args...); code != exitError {
+		t.Fatal("an invalid config was ignored when it was needed", code)
 	}
 }
 

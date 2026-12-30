@@ -218,13 +218,16 @@ def locked(root, micro=False):
 
 
 def governed(d):
-    """Fields only the Go CLI enforces (skill lock, typed evidence, findings): this tool must not write around them."""
-    found = ["execution_policy.skills"] if "skills" in d["execution_policy"] else []
-    for t in d["tasks"]:
-        found += [f"{ac['id']}.evidence_type" for ac in t["acceptance_criteria"] if "evidence_type" in ac]
-        for x in [t, *t.get("previous_attempts", [])]:
+    """Fields only the Go CLI enforces (skill lock, typed evidence, findings): this tool must not write around them.
+    It runs before validation, also on hand-written drafts: a missing or null key is not an error here."""
+    def rows(x, key):
+        return [r for r in x.get(key) or [] if isinstance(r, dict)]
+    found = ["execution_policy.skills"] if "skills" in (d["execution_policy"] or {}) else []
+    for t in rows(d, "tasks"):
+        found += [f"{ac.get('id')}.evidence_type" for ac in rows(t, "acceptance_criteria") if "evidence_type" in ac]
+        for x in [t, *rows(t, "previous_attempts")]:
             found += [f"{t['id']}.skills"] if "skills" in x else []
-            found += [f"{t['id']}.evidence.type" for e in x["evidence"] if "type" in e]
+            found += [f"{t['id']}.evidence.type" for e in rows(x, "evidence") if "type" in e]
             found += [f"{t['id']}.review.findings"] if "findings" in (x.get("review") or {}) else []
     return found
 

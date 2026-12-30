@@ -34,7 +34,7 @@ Measured on this repository before M7: 99 committed snapshots of `tasks.json` gi
 
 `TaskBrief -> ChangeSet -> EvidenceBundle -> ReviewVerdict -> transition`. These are typed views of data the tracker already holds, not new stores. `skills validate` checks before execution that each input of a step is an output of an earlier one, and that the evidence types a task requires can be produced by its skill. Criteria can declare `evidence_type` (`unit-test`, `integration-test`, `e2e`, `browser`, `static-analysis`, `build`, `inspection`, `document`): a PASS of another type is refused. A correct format does not prove that the evidence is true: exact heads, committed artifacts and independent review stay mandatory.
 
-**Lock.** `execution_policy.skills` holds the version and hash of each skill and of the workflow, plus per-task stack and `required` flags. If a locked skill used by an unfinished task changes, writes stop until a new approval: the plan fingerprint in Micro, `axiom skills lock --fingerprint` in Macro. DONE tasks are not affected. A tracker without the lock behaves as today.
+**Lock.** `execution_policy.skills` holds the version and hash of each skill and of the workflow, plus, per task, the stack and `required` flags and the skills approved for it while it is unfinished. A task added later cannot be claimed until a new lock. If a locked skill used by an unfinished task changes, writes stop until a new approval: the plan fingerprint in Micro, `axiom skills lock --fingerprint` in Macro. DONE tasks are not affected. A tracker without the lock behaves as today.
 
 ## Process measurement and retrospective
 

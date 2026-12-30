@@ -13,4 +13,4 @@ Round 1: F1, F2, F4-F7 resolved; F8, F9 documented; F3 documented only implicitl
 
 The reviewer reran all checks (exit 0), compared 90 commands with 0.2.2 and tried 6 mutations (one survived: no test for `skill_errors` in `brief`). Not checked: native Windows and macOS, comparison of `axiom init` and `import` with 0.2.2.
 
-Measured by the coordinator's harness: tokens and duration not reported for this run.
+Measured by the coordinator's harness: 339 s, 190237 tokens (reviewer agent).

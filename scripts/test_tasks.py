@@ -545,6 +545,25 @@ class MicroMode(unittest.TestCase):
         os.symlink(folder / "elsewhere.json", folder / "tasks.json")  # not a regular file: refused, not "absent"
         self.assertIn("not a regular file", self.run_tool("--micro", "new", "--cancel", "x", ok=False))
 
+    def test_hand_written_plan_may_omit_optional_lists(self):
+        """As in 0.2.2: the check for fields of the Go CLI must not need keys that validate does not need."""
+        self.micro("new", cas=False)
+        for key, value in (("evidence", None), ("evidence", "absent"), ("previous_attempts", None),
+                           ("acceptance_criteria", None), ("acceptance_criteria", "absent")):
+            self.plan()
+            data = self.data()
+            for t in data["tasks"]:
+                t[key] = value
+                if value == "absent":
+                    del t[key]
+            (self.root / ".axiom" / "tasks.json").write_text(json.dumps(data), encoding="utf-8")
+            self.micro("approve", "--by", "u", "--summary", "s", "--fingerprint", self.fingerprint()[:12])
+            self.micro("claim", "MT-001", "--owner", "a", "--branch", "main")
+            data = self.data()  # back to a draft without claims, which --cancel must be able to clear
+            data["tasks"][0].update(status="TODO", claim_id=None)
+            (self.root / ".axiom" / "tasks.json").write_text(json.dumps(data), encoding="utf-8")
+            self.micro("new", "--cancel", "x")
+
     def test_revision_monotonic_when_previous_state_is_lost(self):
         """FM1: a work whose revision outran the clock, then lost or corrupted its tasks.json."""
         folder, outrun_clock = self.root / ".axiom", self.outrun_clock

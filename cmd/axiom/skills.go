@@ -164,11 +164,7 @@ func cmdSkillsResolve(argv []string) int {
 		fmt.Fprintf(os.Stderr, "ERROR: unknown task %s\n", *taskID)
 		return exitBadInput
 	}
-	q, err := skills.TaskRequest(root, t, task, *role)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "ERROR:", err)
-		return exitError
-	}
+	q := skills.TaskRequest(t, task, *role)
 	lock := t.ExecutionPolicy.Skills
 	if own := strings.ToLower(*stack); own != "" {
 		if lock != nil && own != q.Stack {
@@ -176,6 +172,11 @@ func cmdSkillsResolve(argv []string) int {
 			return exitBadInput
 		}
 		q.Stack, q.StackSource = own, "--stack"
+	} else if lock == nil {
+		if q.Stack, q.StackSource, err = skills.ProjectStack(root); err != nil {
+			fmt.Fprintln(os.Stderr, "ERROR:", err)
+			return exitError
+		}
 	}
 	q.Required, q.Capabilities = q.Required || *required, capabilities
 	var sel *skills.Selection

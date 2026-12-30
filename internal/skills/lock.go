@@ -25,9 +25,9 @@ func WorkflowPin() domain.SkillPin {
 }
 
 // TaskRequest is the request for one role of a task as the plan states it: level
-// and evidence from the task, stack and required flag from the lock if there is
-// one, otherwise the stack of the project.
-func TaskRequest(root string, t *domain.Tracker, task *domain.Task, role string) (Request, error) {
+// and evidence from the task, stack and required flag from the lock. Without a
+// lock the stack is left to the caller.
+func TaskRequest(t *domain.Tracker, task *domain.Task, role string) Request {
 	q := Request{Role: role}
 	if task.ExecutionMode != nil {
 		q.Level = *task.ExecutionMode
@@ -35,31 +35,24 @@ func TaskRequest(root string, t *domain.Tracker, task *domain.Task, role string)
 	for _, ac := range task.AcceptanceCriteria {
 		q.Evidence = append(q.Evidence, ac.EvidenceType)
 	}
-	lock := t.ExecutionPolicy.Skills
-	if lock == nil {
-		var err error
-		q.Stack, q.StackSource, err = ProjectStack(root)
-		return q, err
+	if lock := t.ExecutionPolicy.Skills; lock != nil {
+		own := lock.Tasks[task.ID]
+		q.Stack, q.StackSource, q.Required = lock.Stack, "skill lock", own.Required
+		if own.Stack != "" {
+			q.Stack = own.Stack
+		}
+		if q.Stack == "" {
+			q.StackSource = "none in the skill lock"
+		}
 	}
-	own := lock.Tasks[task.ID]
-	q.Stack, q.StackSource, q.Required = lock.Stack, "skill lock", own.Required
-	if own.Stack != "" {
-		q.Stack = own.Stack
-	}
-	if q.Stack == "" {
-		q.StackSource = "none in the skill lock"
-	}
-	return q, nil
+	return q
 }
 
 // uses resolves both roles of a task from the plan alone, whatever this machine has.
 func uses(root string, set *Set, t *domain.Tracker, task *domain.Task) ([]domain.SkillUse, domain.Errors) {
 	out := []domain.SkillUse{}
 	for _, role := range []string{"implement", "review"} {
-		q, err := TaskRequest(root, t, task, role)
-		if err != nil {
-			return nil, domain.Errors{e("resolve.stack", "%v", err)}
-		}
+		q := TaskRequest(t, task, role)
 		q.PlanOnly = true
 		sel, errs := set.Select(root, q)
 		if len(errs) > 0 {
@@ -88,10 +81,7 @@ func CheckCapabilities(root string, t *domain.Tracker, task *domain.Task, declar
 	if len(errs) > 0 {
 		return errs
 	}
-	q, err := TaskRequest(root, t, task, "implement")
-	if err != nil {
-		return domain.Errors{e("resolve.stack", "%v", err)}
-	}
+	q := TaskRequest(t, task, "implement")
 	q.Capabilities = declared
 	_, errs = set.Select(root, q)
 	return errs

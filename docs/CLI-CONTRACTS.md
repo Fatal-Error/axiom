@@ -335,7 +335,7 @@ Binds the plan to the skills and the workflow its unfinished tasks use. Options:
 
 **With a lock:**
 
-- every transition, `--micro approve` and `import --format plan` are refused (exit 5; `import` exit 2, or 1 if the skills change during the write) while the workflow differs from the lock, or an unfinished task would use a skill other than the one approved for it, generic fallback included; `validate` and `doctor` report it. DONE tasks do not count;
+- every transition, `--micro approve` and `import --format plan` are refused (exit 5; `import` exit 2, or 1 if the skills change during the write) while the workflow differs from the lock, or an unfinished task would use a skill other than the one approved for it, generic fallback included; `validate` and `doctor` report it. DONE tasks do not count. `import --format memento-v2` is not checked: it creates a tracker, and the first `claim` is refused if its lock is not current;
 - tasks added after the lock (`import`, or a DONE task reopened after a new lock) do not block the others, but `claim` refuses them (`lock.task_not_locked`) until a new lock is approved. `--micro approve` refuses a plan with such tasks;
 - `claim` resolves the skills of both roles and records them in `skills[{role, id, version, sha256, fallback, reason}]` of the task (`previous_attempts` keeps them). The capabilities of the implementation skill must be programs on PATH or declared with `claim --capability NAME`. Those of the review skill are checked by `skills resolve`, which the reviewer runs;
 - `submit`, `review` and `done` are refused if the recorded skills are not the ones approved now: release the task, or block and unblock it, then claim it again;
