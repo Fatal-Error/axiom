@@ -1,3 +1,5 @@
 # M7-RETRO — follow-ups (P3, not blocking)
 
 - F13 (round 1, AXI-034): `validate` and `doctor` do not verify the recorded SHA-256 of a retrospective again. Later edits stay visible in Git.
+- H2 (round 3, AXI-034): `random_test.go` has no oracle independent of the engine, and does not cover joint or half measures, releases, interrupted writes and equal seconds.
+- H3 (round 3, AXI-034): two CHANGES_REQUESTED of one reviewer on one task in the same second count as one round.

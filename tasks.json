@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 230,
+  "revision": 231,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "b21ff5661a1f6691fa889740f7ca1728d2292296ead1290704c27b4e471e8942",
   "state_owner": "coordinator",
@@ -2260,7 +2260,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Priority function; drives later process changes",
       "review_block": "M7-RETRO",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 2,
       "evidence": [
         {
@@ -2302,8 +2302,16 @@
       "head_sha": "a024fa59992a4cff4cdd0c2b401d502ab6cfa41f",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T10:43:10Z",
-      "updated_at": "2026-12-30T10:45:54Z",
-      "review": null,
+      "updated_at": "2026-12-30T10:53:48Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-RETRO",
+        "reviewer": "block-reviewer-m7-retro-3",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "a024fa59992a4cff4cdd0c2b401d502ab6cfa41f",
+        "summary": "1 blocking finding H1 (introduced by a correction); docs/evidence/M7-RETRO/review-round3.md",
+        "reviewed_at": "2026-12-30T10:53:48Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {

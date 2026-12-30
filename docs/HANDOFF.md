@@ -260,10 +260,10 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - When resuming, if the owner authorizes round 4: unblock and claim AXI-029, AXI-030, AXI-031 in this order on the branch, apply the fix, resubmit, new independent DEEP review. AXI-032 and later depend on this block; no other task is ready.
 - No push.
 
-## 2026-12-30 M7 — M7-SKILLS and M7-CONTRACTS integrated, AXI-034 blocked after round 2 (supersedes the M7 entry above)
+## 2026-12-30 M7 — M7-SKILLS and M7-CONTRACTS integrated, AXI-034 blocked after round 3 (supersedes the M7 entry above)
 
 - AXI-029..AXI-032 DONE on local `main`. AXI-033 approved and waiting for its block. Branch `axiom/m7-retro`.
-- AXI-034 BLOCKED (D007): round 2 confirmed the four blocking findings of round 1 as resolved, but the correction of F7 introduced G1, and G2 had been missed. Corrections suggested in `docs/evidence/M7-RETRO/review-round2.md`.
-- Needed: the product owner authorizes round 3. Then unblock, claim, correct G1-G5, submit, fresh DEEP review that covers `internal/process/history.go`.
+- AXI-034 BLOCKED (D007): blocking findings went 4, 2, 1 over three rounds, but the correction of G1 introduced H1. Correction suggested in `docs/evidence/M7-RETRO/review-round3.md`.
+- Needed: the product owner authorizes round 4. Then unblock, claim, correct H1, submit, fresh DEEP review that covers `internal/process/history.go`.
 - AXI-034 transitions use the tracker of its base (D009): `git show 6ebe2a9:scripts/tasks.py`. AXI-035..AXI-038 depend on it. Nothing else is ready.
 - Not authorized: push, release, M4, M5, Gatling cutover.
