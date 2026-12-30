@@ -91,6 +91,7 @@ func randomHistory(t *testing.T, seed int64) {
 	}
 	commit()
 	var drafted *ProcessImprovementPlan
+	changed := false // M1, after the draft
 	total := 20 + r.Intn(30)
 	for i := 0; i < total; i++ {
 		min, from := 30+i, len(w.lines)
@@ -103,6 +104,9 @@ func randomHistory(t *testing.T, seed int64) {
 			full += l + "\n"
 			var ev store.Event
 			_ = json.Unmarshal([]byte(l), &ev)
+			for _, s := range ev.Changed {
+				changed = changed || drafted != nil && s.Milestone == "M1"
+			}
 			ev.Revision -= shift
 			raw, _ := json.Marshal(ev)
 			if ev.Kind == store.EventMeasure || ev.Revision > 0 && r.Float64() < lines { // a lost measure leaves no trace
@@ -131,10 +135,16 @@ func randomHistory(t *testing.T, seed int64) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		outdated := false
 		for _, e := range errs {
-			if e.Code != "retrospective.incomplete" { // nobody wrote the causes
+			if e.Code == "retrospective.outdated" {
+				outdated = true
+			} else if e.Code != "retrospective.incomplete" { // nobody wrote the causes
 				t.Errorf("%v", e)
 			}
+		}
+		if outdated != (changed && !drafted.Interim) {
+			t.Errorf("outdated %v, changed %v, interim %v", outdated, changed, drafted.Interim)
 		}
 	}
 	h, all := read(t, root), read(t, truth)

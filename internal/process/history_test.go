@@ -228,4 +228,17 @@ func TestLastDraft(t *testing.T) {
 	if _, _, late := lastDraft(append(raw, event(2, "x")...), "M2", true); !late {
 		t.Error("a write that belongs before the draft was not noticed")
 	}
+	mark := func(rev int) string {
+		raw, _ := json.Marshal(store.Event{Version: 1, Kind: store.EventMeasure, Revision: rev, Tasks: []string{"x"}, Phase: "review", Mark: "start"})
+		return string(raw) + "\n"
+	}
+	if _, _, late := lastDraft(append(raw, mark(2)...), "M2", true); late {
+		t.Error("a measure taken at the revision of the draft may come after it")
+	}
+	if _, _, late := lastDraft(append(raw, mark(1)...), "M2", true); !late {
+		t.Error("a measure that belongs before the draft was not noticed (I2)")
+	}
+	if _, _, late := lastDraft(append(raw, mark(1)+event(2, "x")+draft("M2", true, 3)...), "M2", true); late {
+		t.Error("a new draft saw what was late for the one before (I4)")
+	}
 }

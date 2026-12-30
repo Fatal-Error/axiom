@@ -228,16 +228,32 @@ func RetrospectivesDue(t *Tracker) []string {
 	return nil
 }
 
-// HeldByRetrospective maps each milestone after one with a due retrospective to
-// that one: its tasks cannot be claimed before the retrospective is recorded.
+// HeldByRetrospective maps each milestone after one with a due retrospective, and
+// each one before it that has not started, to that one: its tasks cannot be
+// claimed before the retrospective is recorded (D014).
 func HeldByRetrospective(t *Tracker) map[string]string {
 	held, due := map[string]string{}, ""
+	if len(RetrospectivesDue(t)) == 0 {
+		return held
+	}
+	started := map[string]bool{}
+	for _, task := range t.Tasks {
+		if task.Status != "TODO" || task.Attempt > 0 {
+			started[task.Milestone] = true
+		}
+	}
+	early := []string{}
 	for _, m := range t.Milestones {
 		if due != "" {
 			held[m.ID] = due
 		} else if containsString(RetrospectivesDue(t), m.ID) {
 			due = m.ID
+		} else if !started[m.ID] {
+			early = append(early, m.ID)
 		}
+	}
+	for _, m := range early {
+		held[m] = due
 	}
 	return held
 }

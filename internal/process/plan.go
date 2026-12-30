@@ -445,6 +445,19 @@ func Check(root, milestone string, interim bool) (*ProcessImprovementPlan, []byt
 	if late || c.sum() != rec.SHA256 {
 		errs = append(errs, domain.Error{Code: "retrospective.history_changed", Message: "the history up to the draft is not the one the draft was computed from"})
 	}
+	if !interim {
+		now, err := Read(root)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		for _, s := range now.Steps {
+			if s.State.Milestone == milestone && s.Revision > rec.Revision {
+				errs = append(errs, domain.Error{Code: "retrospective.outdated", Message: fmt.Sprintf(
+					"%s changed at revision %d, after the draft: run `axiom retrospective plan --milestone %s --replace` and complete it again", s.State.ID, s.Revision, milestone)})
+				break
+			}
+		}
+	}
 	return p, data, append(errs, written(p)...), nil
 }
 

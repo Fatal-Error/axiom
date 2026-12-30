@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"axiom/internal/domain"
+	"axiom/internal/store"
 )
 
 // closableProject is a project made by `axiom init` with two milestones of one gate each.
@@ -36,7 +37,7 @@ func closableProject(t *testing.T, first string) (*microRepo, func(want int, arg
 		full := append([]string{}, args...)
 		full = append(full, "--root", r.root)
 		switch args[0] {
-		case "import", "claim", "submit", "review", "done", "retrospective":
+		case "import", "claim", "submit", "review", "done", "reopen", "retrospective":
 			if args[0] != "retrospective" || args[1] == "record" {
 				now, _ := domain.Load(r.path("tasks.json"))
 				full = append(full, "--expect-revision", fmt.Sprint(now.Revision))
@@ -152,4 +153,71 @@ func TestFailedDraftKeepsTheClosure(t *testing.T) {
 	mustWrite(t, r.path(".axiom/retrospectives/v1%2E0.json"), raw)
 	run(0, "retrospective", "record", "--milestone", "v1.0", "--by", "dev")
 	run(0, "claim", "PRJ-002", "--owner", "dev")
+}
+
+// A completed plan does not outlive the closure it was made for (review M7-RETRO
+// I1), and later work elsewhere does not make it old.
+func TestPlanOfAnEarlierClosureIsRefused(t *testing.T) {
+	r, run := closableProject(t, "M1")
+	complete := func() {
+		t.Helper()
+		raw, err := os.ReadFile(r.path(".axiom/retrospectives/M1.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var p map[string]interface{}
+		_ = json.Unmarshal(raw, &p)
+		p["summary"], p["bottlenecks"] = "nothing to change", []string{}
+		raw, _ = json.Marshal(p)
+		mustWrite(t, r.path(".axiom/retrospectives/M1.json"), raw)
+	}
+	run(0, "done", "PRJ-001")
+	complete()
+	run(0, "retrospective", "record", "--milestone", "M1", "--by", "dev")
+	run(0, "reopen", "PRJ-001", "--reason", "defect")
+	run(exitReviewGate, "retrospective", "check", "--milestone", "M1")
+	run(0, "claim", "PRJ-001", "--owner", "dev")
+	now, _ := domain.Load(r.path("tasks.json"))
+	run(0, "submit", "PRJ-001", "--claim", *now.Tasks[0].ClaimID, "--evidence", "PRJ-001-AC01:ev.md:PASS")
+	run(0, "review", "PRJ-001", "--reviewer", "rev", "--result", "APPROVED", "--summary", "ok")
+	if out := run(0, "done", "PRJ-001"); !strings.Contains(out, "--replace") {
+		t.Fatal(out)
+	}
+	if out := run(exitReviewGate, "retrospective", "check", "--milestone", "M1"); !strings.Contains(out, "retrospective.outdated") {
+		t.Fatal(out)
+	}
+	run(exitReviewGate, "retrospective", "record", "--milestone", "M1", "--by", "dev")
+	run(exitReviewGate, "claim", "PRJ-002", "--owner", "dev")
+
+	lock, err := store.AcquireLock(r.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run(exitState, "retrospective", "plan", "--milestone", "M1", "--replace") // like the other writers (I3, I4)
+	if err := lock.Release(); err != nil {
+		t.Fatal(err)
+	}
+	run(0, "retrospective", "plan", "--milestone", "M1", "--replace")
+	complete()
+	run(0, "retrospective", "record", "--milestone", "M1", "--by", "dev")
+	run(0, "claim", "PRJ-002", "--owner", "dev")
+	run(0, "retrospective", "check", "--milestone", "M1")
+}
+
+// D014: no new Micro plan while a Macro retrospective is due; a running one goes on.
+func TestDueRetrospectiveHoldsANewMicroPlan(t *testing.T) {
+	r, run := closableProject(t, "M1")
+	run(0, "done", "PRJ-001")
+	r.micro(0, "new")
+	r.twoStepPlan()
+	r.micro(exitReviewGate, "approve", "--by", "u", "--summary", "x", "--fingerprint", r.fingerprint()[:12])
+	macro, _ := os.ReadFile(r.path("tasks.json"))
+	for _, other := range []string{"[1]", "{\"execution_policy\": 3}", strings.Replace(string(macro), "\"due\"", "\"due_\"", 1)} {
+		if err := os.WriteFile(r.path("tasks.json"), []byte(other), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		r.approve() // not a Macro backlog, or nothing due
+	}
+	mustWrite(t, r.path("tasks.json"), macro)
+	r.approve() // already running
 }

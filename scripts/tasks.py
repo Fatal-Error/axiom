@@ -692,6 +692,14 @@ def ancestors(b, tid):
     return seen
 
 
+def macro_retrospective_due(root):
+    """First due retrospective of the Macro backlog; a tasks.json that is absent or of something else holds nothing."""
+    try:
+        return json.loads((Path(root) / "tasks.json").read_text(encoding="utf-8"))["execution_policy"]["retrospective"]["due"][0]
+    except (OSError, ValueError, LookupError, TypeError):
+        return None
+
+
 def do_approve(b, args):
     d = b.data
     if not d["tasks"] or any(m["id"] not in b.policy["gates"] for m in d["milestones"]):
@@ -707,6 +715,9 @@ def do_approve(b, args):
     if len(args.fingerprint) < 12 or not fingerprint(b).startswith(args.fingerprint):
         fail("the plan on disk differs from the one the user approved (fingerprint mismatch; "
              "give at least the 12 characters printed by `--micro validate`)")
+    due = macro_retrospective_due(args.root)
+    if due and not d["authorized_milestones"]:  # a running plan may be approved again
+        fail(f"the retrospective of milestone {due} is due: no new plan starts before it is recorded")
     d["authorized_milestones"] = [m["id"] for m in d["milestones"]]
     d["requirements_sha256"] = fingerprint(b)
     return f"plan approved by {args.by}: {args.summary} (fingerprint {d['requirements_sha256'][:12]})"

@@ -792,6 +792,22 @@ class MicroMode(unittest.TestCase):
         self.micro("approve", "--by", "u", "--summary", "old plan", "--fingerprint", fp, ok=False)
         self.micro("approve", "--by", "u", "--summary", "new plan", "--fingerprint", new)
 
+    def test_new_plan_waits_for_a_due_retrospective(self):
+        """D014: a Macro retrospective holds a new Micro plan, not a running one; another tasks.json holds nothing."""
+        path = self.root / "tasks.json"
+        original = path.read_text(encoding="utf-8")
+        data = json.loads(original)
+        data["execution_policy"]["retrospective"] = {"due": ["M1"]}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.micro("new", cas=False)
+        self.plan()
+        approve = ("approve", "--by", "u", "--summary", "x", "--fingerprint", self.fingerprint())
+        self.assertIn("no new plan starts", self.micro(*approve, ok=False))
+        path.write_text("[]", encoding="utf-8")
+        self.micro(*approve)
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.micro(*approve)
+
     def test_one_approval_runs_the_work_past_a_blocked_microtask(self):
         """One approval authorizes every microtask; one waiting for a user decision is blocked without stopping
         the independent one; the gate waits for it; a new process resumes from `--micro status` alone."""

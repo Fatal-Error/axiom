@@ -139,3 +139,18 @@ func TestRetrospectiveStateIsValidated(t *testing.T) {
 		}
 	}
 }
+
+// D014: nothing new starts, wherever it is in the list; what already runs goes on.
+func TestDueRetrospectiveHoldsWhatHasNotStarted(t *testing.T) {
+	tr := &domain.Tracker{Milestones: []domain.Milestone{{ID: "new"}, {ID: "running"}, {ID: "released"}, {ID: "closed"}, {ID: "next"}},
+		Tasks: []*domain.Task{{Milestone: "new", Status: "TODO"}, {Milestone: "running", Status: "TODO"}, {Milestone: "running", Status: "REVIEW"},
+			{Milestone: "released", Status: "TODO", Attempt: 1}, {Milestone: "closed", Status: "DONE"}, {Milestone: "next", Status: "TODO"}}}
+	tr.ExecutionPolicy.Retrospective = &domain.Retrospectives{}
+	if held := domain.HeldByRetrospective(tr); len(held) != 0 {
+		t.Fatal(held)
+	}
+	tr.ExecutionPolicy.Retrospective.Due = []string{"closed"}
+	if held := domain.HeldByRetrospective(tr); !reflect.DeepEqual(held, map[string]string{"new": "closed", "next": "closed"}) {
+		t.Fatal(held)
+	}
+}

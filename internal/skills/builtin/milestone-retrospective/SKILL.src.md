@@ -15,8 +15,8 @@
 ---
 ## final: Start {#start}
 
-- Run it at once when `axiom done` closes a gate or `axiom status` lists `retrospectives_due`, in every run mode and without asking. Claims of later milestones wait for it.
-- `done` writes the draft in `.axiom/retrospectives/`. If it is missing or its data are old, run `axiom retrospective plan --milestone M`. Before the gate is closed the same command writes an interim plan, which is checked but never recorded.
+- Run it at once when `axiom done` closes a gate or `axiom status` lists `retrospectives_due`, in every run mode and without asking. No new plan starts before it is concluded.
+- `done` writes the draft in `.axiom/retrospectives/`. If it is missing or its data are old, run `axiom retrospective plan --milestone M`; add `--replace` when the plan there belongs to an earlier closure of the gate. Before the gate is closed the same command writes an interim plan, which is checked but never recorded.
 - Commit the draft and `.axiom/journal.jsonl`, which records it, before you write in the plan: Git then shows what was added. Every new draft adds its own record, and only the last one counts.
 
 ## final: Data {#data}

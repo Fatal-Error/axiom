@@ -28,11 +28,11 @@ func cmdRetrospective(argv []string) int {
 	root := fs.String("root", ".", "repository root containing tasks.json")
 	milestone := fs.String("milestone", "", "milestone (required)")
 	fail := func(err error) int {
-		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		if errors.Is(err, process.ErrInput) {
+			fmt.Fprintln(os.Stderr, "ERROR:", err)
 			return exitBadInput
 		}
-		return exitError
+		return mapTransitionError(err)
 	}
 	switch action {
 	case "plan":

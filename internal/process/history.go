@@ -171,7 +171,7 @@ func (h *History) journal(raw []byte, limit int) map[int]store.Event {
 }
 
 // lastDraft finds the record of the last draft of a plan and the number of lines
-// before it. late: a write the draft should have seen comes after it.
+// before it. late: a write or a measure the draft should have seen comes after it.
 func lastDraft(raw []byte, milestone string, interim bool) (draft *store.Event, before int, late bool) {
 	for i, line := range bytes.Split(raw, []byte("\n")) {
 		events, _ := ParseJournal(line)
@@ -181,7 +181,7 @@ func lastDraft(raw []byte, milestone string, interim bool) (draft *store.Event, 
 		switch ev := events[0]; {
 		case ev.Kind == store.EventDraft && ev.Milestone == milestone && ev.Interim == interim:
 			draft, before, late = &ev, i, false
-		case ev.Kind == store.EventWrite && draft != nil && ev.Revision <= draft.Revision:
+		case draft != nil && (ev.Kind == store.EventWrite && ev.Revision <= draft.Revision || ev.Kind == store.EventMeasure && ev.Revision < draft.Revision):
 			late = true
 		}
 	}
