@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 292,
+  "revision": 293,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2987,103 +2987,110 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Milestone gate",
       "review_block": "M7-GATE",
-      "status": "BLOCKED",
+      "status": "TODO",
       "attempt": 1,
-      "evidence": [
-        {
-          "acceptance_id": "AXI-038-AC01",
-          "artifact": "docs/evidence/AXI-038/evidence.md",
-          "result": "PASS",
-          "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
-          "type": "e2e"
-        },
-        {
-          "acceptance_id": "AXI-038-AC02",
-          "artifact": "docs/evidence/AXI-038/evidence.md",
-          "result": "PASS",
-          "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
-          "type": "inspection"
-        },
-        {
-          "acceptance_id": "AXI-038-AC03",
-          "artifact": ".axiom/retrospectives/M7.interim.json",
-          "result": "PASS",
-          "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
-          "type": "document"
-        }
-      ],
-      "owner": "coordinator",
-      "claim_id": "dd89290e-0f04-430f-930d-019682ecae46",
-      "branch": "axiom/m7-gate",
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
       "worktree": null,
-      "base_sha": "f3219e2548b4a95df6e11e4671c543df3b868cd0",
-      "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
+      "base_sha": null,
+      "head_sha": null,
       "integrated_sha": null,
-      "claimed_at": "2026-12-30T17:44:05Z",
-      "updated_at": "2026-12-30T18:10:33Z",
-      "review": {
-        "type": "deep",
-        "block": "M7-GATE",
-        "reviewer": "reviewer-gate-2",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
-        "summary": "G1-G7 resolved; H1 blocking: the coordinator or a worker can act as the person outside the skill lock",
-        "reviewed_at": "2026-12-30T18:10:28Z",
-        "findings": [
-          {
-            "id": "H1",
-            "severity": "P2",
-            "blocking": true,
-            "category": "security",
-            "phase": "design",
-            "summary": "The coordinator, or a worker holding a claim, acts as the person in run authorize, run stop --end, retrospective choose, config and rollback: only the skill lock refuses them"
-          },
-          {
-            "id": "H2",
-            "severity": "P2",
-            "blocking": false,
-            "category": "security",
-            "phase": "design",
-            "summary": "The coordinator, or the owner of a live microtask, can approve a changed Micro plan"
-          },
-          {
-            "id": "H3",
-            "severity": "P3",
-            "blocking": false,
-            "category": "contract",
-            "phase": "implementation",
-            "summary": "Blank names are accepted by --micro approve --by and review --reviewer"
-          },
-          {
-            "id": "H4",
-            "severity": "P3",
-            "blocking": false,
-            "category": "testing",
-            "phase": "verification",
-            "summary": "No test covers the refusal of the owners of unfinished tasks as approvers of the lock"
-          }
-        ]
-      },
-      "blocker": {
-        "reason": "D007: open blocking findings did not go down (G1 resolved, H1 found); H1 needs the owner's decision on who counts as a person",
-        "owner": "coordinator",
-        "unblock_condition": "The owner decides who counts as a person (H1) and authorizes round 3",
-        "since": "2026-12-30T18:10:33Z"
-      },
-      "skills": [
+      "claimed_at": null,
+      "updated_at": "2026-12-30T21:13:00Z",
+      "review": null,
+      "blocker": null,
+      "previous_attempts": [
         {
-          "role": "implement",
-          "id": "implement-go",
-          "version": "1.0.0",
-          "sha256": "3de2e557f3e093c20291b9d85871c98d60e0de15bd3693b739120d888d85288f",
-          "reason": "specialization for stack go (skill lock)"
-        },
-        {
-          "role": "review",
-          "id": "review-go",
-          "version": "1.0.0",
-          "sha256": "3ad68478d126e30f18027c8b9d0ff34a9775cc3b49a8903fcd3c13dc0a1b2898",
-          "reason": "specialization for stack go (skill lock)"
+          "attempt": 1,
+          "claim_id": "dd89290e-0f04-430f-930d-019682ecae46",
+          "status": "BLOCKED",
+          "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
+          "review": {
+            "type": "deep",
+            "block": "M7-GATE",
+            "reviewer": "reviewer-gate-2",
+            "result": "CHANGES_REQUESTED",
+            "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
+            "summary": "G1-G7 resolved; H1 blocking: the coordinator or a worker can act as the person outside the skill lock",
+            "reviewed_at": "2026-12-30T18:10:28Z",
+            "findings": [
+              {
+                "id": "H1",
+                "severity": "P2",
+                "blocking": true,
+                "category": "security",
+                "phase": "design",
+                "summary": "The coordinator, or a worker holding a claim, acts as the person in run authorize, run stop --end, retrospective choose, config and rollback: only the skill lock refuses them"
+              },
+              {
+                "id": "H2",
+                "severity": "P2",
+                "blocking": false,
+                "category": "security",
+                "phase": "design",
+                "summary": "The coordinator, or the owner of a live microtask, can approve a changed Micro plan"
+              },
+              {
+                "id": "H3",
+                "severity": "P3",
+                "blocking": false,
+                "category": "contract",
+                "phase": "implementation",
+                "summary": "Blank names are accepted by --micro approve --by and review --reviewer"
+              },
+              {
+                "id": "H4",
+                "severity": "P3",
+                "blocking": false,
+                "category": "testing",
+                "phase": "verification",
+                "summary": "No test covers the refusal of the owners of unfinished tasks as approvers of the lock"
+              }
+            ]
+          },
+          "evidence": [
+            {
+              "acceptance_id": "AXI-038-AC01",
+              "artifact": "docs/evidence/AXI-038/evidence.md",
+              "result": "PASS",
+              "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
+              "type": "e2e"
+            },
+            {
+              "acceptance_id": "AXI-038-AC02",
+              "artifact": "docs/evidence/AXI-038/evidence.md",
+              "result": "PASS",
+              "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
+              "type": "inspection"
+            },
+            {
+              "acceptance_id": "AXI-038-AC03",
+              "artifact": ".axiom/retrospectives/M7.interim.json",
+              "result": "PASS",
+              "head_sha": "96dfe4ca53118dea96aac49776823d8dc8d064fa",
+              "type": "document"
+            }
+          ],
+          "reason": "Owner: one rule for every decision of a person, an explicit list of authorized people, declared identity kept apart from verified identity; round 3 and following authorized with the limits given for M7-RETRO",
+          "at": "2026-12-30T21:13:00Z",
+          "skills": [
+            {
+              "role": "implement",
+              "id": "implement-go",
+              "version": "1.0.0",
+              "sha256": "3de2e557f3e093c20291b9d85871c98d60e0de15bd3693b739120d888d85288f",
+              "reason": "specialization for stack go (skill lock)"
+            },
+            {
+              "role": "review",
+              "id": "review-go",
+              "version": "1.0.0",
+              "sha256": "3ad68478d126e30f18027c8b9d0ff34a9775cc3b49a8903fcd3c13dc0a1b2898",
+              "reason": "specialization for stack go (skill lock)"
+            }
+          ]
         }
       ]
     }
