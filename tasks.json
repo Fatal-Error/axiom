@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 295,
+  "revision": 297,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2987,7 +2987,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Milestone gate",
       "review_block": "M7-GATE",
-      "status": "REVIEW",
+      "status": "BLOCKED",
       "attempt": 2,
       "evidence": [
         {
@@ -3020,9 +3020,72 @@
       "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T21:13:30Z",
-      "updated_at": "2026-12-30T21:21:07Z",
-      "review": null,
-      "blocker": null,
+      "updated_at": "2026-12-30T21:29:02Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-GATE",
+        "reviewer": "reviewer-gate-3",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "54636c7d1fa0bbf28878a313a8b1398ee38653e1",
+        "summary": "H1-H4 resolved; I1 (introduced by the correction) and I2 blocking, both on Micro approval",
+        "reviewed_at": "2026-12-30T21:29:02Z",
+        "findings": [
+          {
+            "id": "I1",
+            "severity": "P2",
+            "blocking": true,
+            "category": "usability",
+            "phase": "design",
+            "summary": "Introduced by the correction of H1/H2: who approves a Micro plan and works on it under the same name is locked out when the plan changes, because approve asks for a release and release asks for an approval"
+          },
+          {
+            "id": "I2",
+            "severity": "P2",
+            "blocking": true,
+            "category": "security",
+            "phase": "design",
+            "summary": "The Lite tracker approves a Micro plan for anybody, also next to a Macro backlog with authorized_people; the guide says it refuses such a tracker"
+          },
+          {
+            "id": "I3",
+            "severity": "P2",
+            "blocking": false,
+            "category": "security",
+            "phase": "implementation",
+            "summary": "Micro approval falls back to the weaker rule when the list cannot be read, is null, or an older commit is checked out"
+          },
+          {
+            "id": "I4",
+            "severity": "P3",
+            "blocking": false,
+            "category": "testing",
+            "phase": "verification",
+            "summary": "Three mutations of the new rule survive: Macro workers in a Micro approval, owners in REVIEW or BLOCKED, identity of a rollback"
+          },
+          {
+            "id": "I5",
+            "severity": "P3",
+            "blocking": false,
+            "category": "clarity",
+            "phase": "design",
+            "summary": "A rollback to stricter reviews by who is not an authorized person does not count as stepping in, and nothing says so"
+          },
+          {
+            "id": "I6",
+            "severity": "P3",
+            "blocking": false,
+            "category": "documentation",
+            "phase": "documentation",
+            "summary": "HANDOFF does not say that this repository needs a name in authorized_people before the final retrospective"
+          }
+        ]
+      },
+      "blocker": {
+        "reason": "D007: the correction introduced a blocking finding (I1); I2 also open",
+        "owner": "coordinator",
+        "unblock_condition": "The owner decides I1 and I2 and authorizes round 4",
+        "since": "2026-12-30T21:29:02Z"
+      },
       "previous_attempts": [
         {
           "attempt": 1,
