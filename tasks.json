@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 302,
+  "revision": 303,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -116,8 +116,188 @@
       }
     },
     "retrospective": {
-      "due": [
-        "M7"
+      "recorded": [
+        {
+          "milestone": "M7",
+          "plan": ".axiom/retrospectives/M7.json",
+          "sha256": "a8afd98f9181c26940d2162a6a28957e8626d3ab851046113b19587f7fa574c9",
+          "by": "coordinator",
+          "at": "2026-12-30T22:49:21Z",
+          "changes": [
+            {
+              "id": "CH-1",
+              "current": "A DEEP task goes from its specification to the code. The first independent look is at the finished change.",
+              "options": [
+                {
+                  "id": "proposed",
+                  "proposed": "Before the code of a DEEP task that adds permissions or states, write in its evidence a table of actors, states and allowed actions, refusals included. A fresh agent tries to break the table before the code is written; its cases become tests.",
+                  "touches": [
+                    "checks"
+                  ]
+                },
+                {
+                  "id": "table-only",
+                  "description": "The table, without the early independent check",
+                  "proposed": "Before the code of a DEEP task that adds permissions or states, write in its evidence a table of actors, states and allowed actions. The review of the finished change checks it.",
+                  "touches": [
+                    "checks"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "CH-2",
+              "current": "A correction is submitted with a test for the reported case and the full suite.",
+              "options": [
+                {
+                  "id": "proposed",
+                  "proposed": "For every blocking finding, before submitting again: name the class of the defect, list where else it can occur, and add a test for each place and a mutation that the tests must catch. If a finding of the same class comes back, change the design instead of patching again.",
+                  "touches": [
+                    "checks"
+                  ]
+                },
+                {
+                  "id": "design-only",
+                  "description": "Only the second half: at the second finding of a class, change the design",
+                  "proposed": "When a second blocking finding of the same class arrives, stop patching: write the alternative designs and choose one before the next submission.",
+                  "touches": [
+                    "checks"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "CH-3",
+              "current": "A block is reviewed on its own range. The whole product is tested end to end only at the gate.",
+              "options": [
+                {
+                  "id": "proposed",
+                  "proposed": "Before a block is integrated, run the end-to-end tests with an installed binary, and when the block adds a rule about who may do what, list every command of the product where the rule applies, those of earlier blocks included, with a test for each.",
+                  "touches": [
+                    "checks"
+                  ]
+                },
+                {
+                  "id": "e2e-only",
+                  "description": "Only the end-to-end tests at every block",
+                  "proposed": "Before a block is integrated, run the end-to-end tests with an installed binary.",
+                  "touches": [
+                    "checks"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "CH-4",
+              "current": "D007: when a round makes no progress, or a correction brings a new blocking defect, the block stops and the owner decides on every further round.",
+              "options": [
+                {
+                  "id": "proposed",
+                  "proposed": "When a milestone is authorized, the owner may also authorize its further rounds within limits: go on while no resolved finding returns, no correction brings a new blocking defect and no choice of the owner is needed; at most 6 rounds for a block. Outside the limits D007 applies as now.",
+                  "touches": [
+                    "scope"
+                  ]
+                }
+              ]
+            }
+          ],
+          "metrics": [
+            {
+              "id": "time.implementation",
+              "value": null
+            },
+            {
+              "id": "time.verification",
+              "value": null
+            },
+            {
+              "id": "time.review",
+              "value": null
+            },
+            {
+              "id": "time.in_progress",
+              "value": null
+            },
+            {
+              "id": "time.in_review",
+              "value": null
+            },
+            {
+              "id": "time.blocked",
+              "value": null
+            },
+            {
+              "id": "time.integration",
+              "value": null
+            },
+            {
+              "id": "time.start_delay",
+              "value": null
+            },
+            {
+              "id": "time.elapsed",
+              "value": 51011
+            },
+            {
+              "id": "tasks.delayed_by_dependencies",
+              "value": 9
+            },
+            {
+              "id": "tasks.blocked",
+              "value": null
+            },
+            {
+              "id": "tasks.reopened",
+              "value": null
+            },
+            {
+              "id": "rounds.correction",
+              "value": null
+            },
+            {
+              "id": "findings.blocking",
+              "value": null
+            },
+            {
+              "id": "findings.gate_only",
+              "value": 4
+            },
+            {
+              "id": "checks.missing",
+              "value": 0
+            },
+            {
+              "id": "levels.tasks",
+              "value": 10
+            },
+            {
+              "id": "tokens.total",
+              "value": null
+            }
+          ],
+          "acceptance": [
+            {
+              "metric": "findings.gate_only",
+              "op": "<=",
+              "value": 0
+            },
+            {
+              "metric": "checks.missing",
+              "op": "<=",
+              "value": 0
+            },
+            {
+              "metric": "tasks.reopened",
+              "op": "<=",
+              "value": 0
+            },
+            {
+              "metric": "rounds.correction",
+              "op": "<=",
+              "value": 7
+            }
+          ]
+        }
       ]
     }
   },
@@ -3295,5 +3475,11 @@
         }
       ]
     }
-  ]
+  ],
+  "process": {
+    "policy_version": 1,
+    "agents": [
+      "coordinator"
+    ]
+  }
 }
