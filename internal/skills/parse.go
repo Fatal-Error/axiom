@@ -12,6 +12,8 @@ import (
 	"io"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"axiom/internal/domain"
 )
@@ -85,12 +87,18 @@ func e(code, format string, a ...interface{}) domain.Error {
 // does not depend on the checkout's line endings.
 func Parse(raw []byte, origin string) (*Skill, domain.Errors) {
 	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	if !utf8.ValidString(text) || strings.IndexFunc(text, hidden) >= 0 {
+		return nil, domain.Errors{e("skill.encoding", "the source must be UTF-8 without control characters")}
+	}
 	sum := sha256.Sum256([]byte(text))
 	s := &Skill{Origin: origin, SourceSHA256: hex.EncodeToString(sum[:])}
 	rest, ok := strings.CutPrefix(text, "---\n")
 	front, body, ok2 := strings.Cut(rest, "\n---\n")
 	if !ok || !ok2 {
 		return nil, domain.Errors{e("skill.front_matter", "the source must start with a JSON object between --- lines")}
+	}
+	if err := exactKeys(front); err != nil {
+		return nil, domain.Errors{e("skill.front_matter", "%v", err)}
 	}
 	dec := json.NewDecoder(bytes.NewReader([]byte(front)))
 	dec.DisallowUnknownFields()
@@ -101,25 +109,21 @@ func Parse(raw []byte, origin string) (*Skill, domain.Errors) {
 		return nil, domain.Errors{e("skill.front_matter", "trailing data after the JSON object")}
 	}
 	errs := s.checkMeta()
-	fence := ""
+	scan := &scanner{}
 	var cur *Section
 	for n, line := range strings.Split(body, "\n") {
 		trimmed := strings.TrimSpace(line)
-		if fence != "" {
-			if strings.HasPrefix(trimmed, fence) && strings.Trim(trimmed, fence[:1]) == "" {
-				fence = ""
-			}
-		} else if strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
-			fence = trimmed[:len(trimmed)-len(strings.TrimLeft(trimmed, trimmed[:1]))]
-		} else if strings.HasPrefix(line, "# ") || strings.HasPrefix(line, "## ") {
-			m := sectionRe.FindStringSubmatch(line)
-			if m == nil {
-				errs = append(errs, e("section.heading", "%s: body line %d: headings of level 1-2 must be `## final|abstract|default: Title {#id}`", s.ID, n+1))
-				continue
+		if m := sectionRe.FindStringSubmatch(line); m != nil && scan.fence == "" {
+			scan.prev = ""
+			if strings.Contains(strings.ToLower(m[2]), "mandatory") || strings.ContainsAny(m[2], "<>") {
+				errs = append(errs, e("section.title", "%s: body line %d: a title cannot contain \"mandatory\" (reserved for final sections) or < >", s.ID, n+1))
 			}
 			s.Sections = append(s.Sections, Section{Kind: m[1], Title: m[2], ID: m[3], From: s.ID})
 			cur = &s.Sections[len(s.Sections)-1]
 			continue
+		}
+		if code, why := scan.line(line); code != "" {
+			errs = append(errs, e(code, "%s: body line %d: %s", s.ID, n+1, why))
 		}
 		if cur != nil {
 			cur.Body += line + "\n"
@@ -127,7 +131,7 @@ func Parse(raw []byte, origin string) (*Skill, domain.Errors) {
 			errs = append(errs, e("section.outside", "%s: body line %d: text before the first section", s.ID, n+1))
 		}
 	}
-	if fence != "" {
+	if scan.fence != "" {
 		errs = append(errs, e("section.fence", "%s: unclosed code fence", s.ID))
 	}
 	seen := map[string]bool{}
@@ -161,6 +165,14 @@ func (s *Skill) checkMeta() domain.Errors {
 	}
 	if strings.TrimSpace(s.Description) == "" || strings.ContainsAny(s.Description, "\n\r") || len(s.Description) > 1024 {
 		bad("skill.description", "description must be one line of 1-1024 bytes")
+	}
+	for name, list := range map[string][]string{"description": {s.Description}, "purpose": {s.Purpose}, "prerequisites": s.Prerequisites} {
+		for _, v := range list { // rendered in the document: one line, no structure
+			code, _ := (&scanner{}).line(v)
+			if code != "" || strings.ContainsAny(v, "\n\t") || strings.IndexFunc(v, hidden) >= 0 {
+				bad("skill."+name, "%s must be plain text on one line", name)
+			}
+		}
 	}
 	if s.Role != "" && !roles[s.Role] || s.Role == "" && s.Extends == "" {
 		bad("skill.role", "role %q must be implement, review or retrospective", s.Role)
@@ -214,4 +226,76 @@ func (s *Skill) checkMeta() domain.Errors {
 	}
 	sortErrors(errs) // map iteration above: keep the report deterministic
 	return errs
+}
+
+// hidden matches characters that can alter lines or structure unseen.
+func hidden(r rune) bool {
+	return r != '\n' && r != '\t' && unicode.IsControl(r) || r == '\u2028' || r == '\u2029'
+}
+
+var (
+	containerRe = regexp.MustCompile(`^(?:[ \t]|>|[-*+][ \t]|\d{1,9}[.)][ \t])*`) // indentation, quotes and list markers
+	headingRe   = regexp.MustCompile(`^#{1,2}(?:[ \t]|$)`)
+	underlineRe = regexp.MustCompile(`^(?:=+|-+)[ \t]*$`)
+	htmlRe      = regexp.MustCompile(`^<[!?/A-Za-z]`)
+)
+
+// scanner refuses body lines that would change the structure of the compiled
+// document: a section could otherwise hide or imitate the mandatory ones after
+// it. It is stricter than CommonMark where the two could disagree.
+type scanner struct{ fence, prev string }
+
+func (c *scanner) line(line string) (code, why string) {
+	if c.fence != "" {
+		if t := strings.TrimSpace(line); strings.HasPrefix(t, c.fence) && strings.Trim(t, c.fence[:1]) == "" {
+			c.fence = ""
+			if !strings.HasPrefix(line, t) {
+				return "section.fence", "a closing fence must start at column 1"
+			}
+		}
+		return "", ""
+	}
+	rest := line[len(containerRe.FindString(line)):]
+	prev := c.prev
+	c.prev = strings.TrimSpace(line)
+	switch {
+	case strings.HasPrefix(rest, "```") || strings.HasPrefix(rest, "~~~"):
+		run := rest[:len(rest)-len(strings.TrimLeft(rest, rest[:1]))]
+		if rest != line || strings.Contains(line[len(run):], "`") {
+			return "section.fence", "code fences start at column 1 and have no backtick after the opening"
+		}
+		c.fence, c.prev = run, ""
+	case headingRe.MatchString(rest):
+		return "section.heading", "headings of level 1-2 must be `## final|abstract|default: Title {#id}`"
+	case prev != "" && underlineRe.MatchString(strings.TrimLeft(line, " \t>")):
+		return "section.heading", "underlined headings are not allowed; leave a blank line before a rule"
+	case htmlRe.MatchString(rest) || strings.Contains(line, "<!--"):
+		return "section.html", "HTML is only allowed inside a code fence or inline code"
+	}
+	return "", ""
+}
+
+// exactKeys refuses repeated and differently cased keys, which the decoder accepts.
+func exactKeys(object string) error {
+	dec := json.NewDecoder(strings.NewReader(object))
+	if t, err := dec.Token(); err != nil || t != json.Delim('{') {
+		return fmt.Errorf("the front matter must be a JSON object")
+	}
+	seen := map[string]bool{}
+	for dec.More() {
+		t, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		key, _ := t.(string)
+		if seen[key] || key != strings.ToLower(key) {
+			return fmt.Errorf("repeated or uppercase key %q", key)
+		}
+		seen[key] = true
+		var skip json.RawMessage
+		if err := dec.Decode(&skip); err != nil {
+			return err
+		}
+	}
+	return nil
 }

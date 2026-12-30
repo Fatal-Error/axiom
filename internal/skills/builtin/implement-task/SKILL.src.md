@@ -18,7 +18,7 @@
 ---
 ## final: Claim and authority {#claim}
 
-- Start from Git and the tracker, not from the conversation: `git status`, `axiom validate`, `axiom status`, `axiom brief ID`.
+- Start from Git and the tracker, not from the conversation: `git status`, `axiom validate`, `axiom status`, `axiom brief ID`. In Micro mode every tracker command takes `--micro` first: `axiom --micro status`.
 - Work only on a task that is authorized, ready and claimed. Every write uses `--expect-revision`; `submit`, `block` and `release` also use `--claim`.
 - On a conflict (exit 3) re-read the state and decide again. Never edit the tracker file by hand to get past a refusal.
 - Never approve a plan, an authorization or a review on behalf of the owner or of a reviewer.

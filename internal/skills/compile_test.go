@@ -131,14 +131,64 @@ func TestCompilePreservesForeignAndCustomized(t *testing.T) {
 	}
 	root = sample(t)
 	compile(t, root, nil)
+	generated := get(t, root, out)
 	put(t, root, out, "edited")
 	put(t, root, SourceDir+"/child/"+SourceFile, src(m("child", `"extends":"base"`), "## default: Tools {#tools}\nUse rust.\n"))
 	compile(t, root, nil)
 	if get(t, root, out) != "edited" || !strings.Contains(get(t, root, ".axiom/proposals/"+out), "Use rust.") {
 		t.Fatal("customized skill overwritten or no proposal")
 	}
+	if !strings.Contains(get(t, root, ManifestPath), SHA256([]byte(generated))) {
+		t.Fatal("the manifest must keep the hash of what Axiom wrote")
+	}
 	if res := compile(t, root, nil); len(res.Written) != 0 {
 		t.Fatalf("not idempotent with a customized file: %v", res.Written)
+	}
+}
+
+func TestCompileManifestIsInput(t *testing.T) {
+	root := sample(t)
+	compile(t, root, nil)
+	good := get(t, root, ManifestPath)
+	sha := SHA256(nil)
+	entry := func(p string) string { return `{"path":"` + p + `","skill":"x","sha256":"` + sha + `"}` }
+	for name, files := range map[string]string{
+		"outside":   entry("../../outside.txt"),
+		"other":     entry("README.md"),
+		"dots":      entry(".agents/skills/../SKILL.md"),
+		"absolute":  entry("/etc/SKILL.md"),
+		"bad hash":  strings.Replace(entry(out), sha, "y", 1),
+		"repeated":  entry(out) + "," + entry(out),
+		"extra key": `{"path":"` + out + `","skill":"x","sha256":"` + sha + `","run":"x"}`,
+	} {
+		put(t, root, ManifestPath, `{"schema_version":1,"adapters":[],"skills":[],"files":[`+files+`]}`)
+		if c, err := PlanCompile(root, nil); err == nil {
+			t.Errorf("%s accepted: %+v", name, c.Stale)
+		}
+	}
+	// a Windows checkout with CRLF is not an edit
+	crlf := func(rel, text string) { put(t, root, rel, strings.ReplaceAll(text, "\n", "\r\n")) }
+	crlf(ManifestPath, good)
+	crlf(out, get(t, root, out))
+	if res := compile(t, root, nil); len(res.Written) != 0 {
+		t.Fatal("CRLF checkout rewritten", res.Written)
+	}
+	put(t, root, SourceDir+"/child/"+SourceFile, src(m("child", `"extends":"base"`), "## default: Tools {#tools}\nUse rust.\n"))
+	compile(t, root, nil)
+	if !strings.Contains(get(t, root, out), "Use rust.") {
+		t.Fatal("CRLF checkout treated as customized")
+	}
+}
+
+func TestCompileAdaptersFollowConfig(t *testing.T) {
+	root := sample(t)
+	put(t, root, project.ConfigPath, "schema_version = 1\nproject = \"p\"\ntracker = \"tasks.json\"\nadapters = []\n")
+	if _, err := PlanCompile(root, []string{"claude"}); err == nil || !strings.Contains(err.Error(), "edit the config") {
+		t.Fatal(err)
+	}
+	put(t, root, SourceDir+"/.DS_Store", "x")
+	if c, err := PlanCompile(root, []string{}); err != nil || len(c.Adapters) != 0 {
+		t.Fatal(err)
 	}
 }
 

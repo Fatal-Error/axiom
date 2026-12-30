@@ -26,8 +26,12 @@ var builtin fs.FS
 
 // Set is every known skill, built-in and project.
 type Set struct {
-	byID map[string]*Skill
+	byID  map[string]*Skill
+	built map[string]*Resolved // results of build: a shared requirement is resolved once
 }
+
+// bases hold the mandatory rules of each role; every other skill descends from them.
+var bases = map[string]string{"implement": "implement-task", "review": "review-task", "retrospective": "milestone-retrospective"}
 
 // Resolved is a skill with its inheritance applied.
 type Resolved struct {
@@ -42,7 +46,7 @@ type Resolved struct {
 // Load reads built-in and project skills. Problems are collected: the set holds
 // the valid sources only. Symlinks are refused, never followed.
 func Load(root string) (*Set, domain.Errors, error) {
-	set := &Set{byID: map[string]*Skill{}}
+	set := &Set{byID: map[string]*Skill{}, built: map[string]*Resolved{}}
 	var errs domain.Errors
 	add := func(id string, raw []byte, origin string) {
 		s, perr := Parse(raw, origin)
@@ -95,6 +99,9 @@ func Load(root string) (*Set, domain.Errors, error) {
 	}
 	for _, d := range entries {
 		file := filepath.Join(dir, d.Name(), SourceFile)
+		if strings.HasPrefix(d.Name(), ".") {
+			continue // files of editors and desktops
+		}
 		if !d.IsDir() {
 			errs = append(errs, e("skill.source", "%s/%s is not a skill directory", SourceDir, d.Name()))
 			continue
@@ -145,7 +152,14 @@ func (s *Set) flatten(id string) (*Resolved, domain.Errors) {
 	if errs := s.checkGraph(id); len(errs) > 0 {
 		return nil, errs
 	}
-	return s.build(id)
+	r, errs := s.build(id)
+	if len(errs) > 0 {
+		return nil, errs
+	}
+	if b := bases[r.Role]; s.byID[b] != nil && !strings.HasPrefix(r.Chain[0], b+"@") {
+		return nil, domain.Errors{e("skill.base_required", "%s: a skill of role %s must descend from %s, which holds the mandatory rules", id, r.Role, b)}
+	}
+	return r, nil
 }
 
 // checkGraph walks extends and requires from id: unknown skills and cycles.
@@ -181,6 +195,9 @@ func (s *Set) checkGraph(id string) domain.Errors {
 }
 
 func (s *Set) build(id string) (*Resolved, domain.Errors) {
+	if r := s.built[id]; r != nil {
+		return r, nil
+	}
 	x := s.byID[id]
 	r := &Resolved{Meta: x.Meta, Chain: []string{id + "@" + x.Version}, Sections: append([]Section{}, x.Sections...), Origin: x.Origin}
 	var errs domain.Errors
@@ -219,6 +236,7 @@ func (s *Set) build(id string) (*Resolved, domain.Errors) {
 	}
 	sum := sha256.Sum256(raw)
 	r.SHA256 = hex.EncodeToString(sum[:])
+	s.built[id] = r
 	return r, nil
 }
 

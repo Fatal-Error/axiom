@@ -10,6 +10,7 @@ import (
 	"axiom/internal/domain"
 	"axiom/internal/project"
 	"axiom/internal/skills"
+	"axiom/internal/store"
 )
 
 func cmdSkills(argv []string) int {
@@ -51,6 +52,9 @@ func loadSkills(fs *flag.FlagSet, argv []string) (string, *skills.Set, domain.Er
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "ERROR:", err)
 		return "", nil, nil, exitBadInput
+	}
+	if top, err := store.GitOut(rootAbs, "rev-parse", "--show-toplevel"); err == nil && top != "" {
+		rootAbs = filepath.FromSlash(top) // as init: a subdirectory means its repository
 	}
 	set, errs, err := skills.Load(rootAbs)
 	if err != nil {
@@ -151,7 +155,7 @@ func cmdSkillsResolve(argv []string) int {
 		fmt.Fprintf(os.Stderr, "ERROR: unknown task %s\n", *taskID)
 		return exitBadInput
 	}
-	q := skills.Request{Role: *role, Stack: *stack, StackSource: "--stack", Required: *required, Capabilities: capabilities}
+	q := skills.Request{Role: *role, Stack: strings.ToLower(*stack), StackSource: "--stack", Required: *required, Capabilities: capabilities}
 	if task.ExecutionMode != nil {
 		q.Level = *task.ExecutionMode
 	}

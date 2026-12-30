@@ -107,7 +107,12 @@ func TestSelectProjectSkills(t *testing.T) {
 	if _, errs := set.Select(t.TempDir(), q); !has(errs, "resolve.ambiguous", "acme-go, other-go") {
 		t.Fatal(errs)
 	}
-	// a skill that supports only a lighter review is refused, the level is not lowered
+	// evidence the skill cannot produce; then a skill for a lighter review only: refused, the level is not lowered
+	withoutBuiltin(t)
+	set, _ = loadSources(t, map[string]string{"few": src(m("few", `"role":"implement","stack":"go","evidence":["unit-test"],"review_levels":["DEEP"],`+ioImpl), fill)})
+	if _, errs := set.Select(t.TempDir(), Request{Role: "implement", Level: "DEEP", Stack: "go", Evidence: []string{"e2e"}}); !has(errs, "contract.evidence_type", "e2e") {
+		t.Fatal(errs)
+	}
 	verdict := `"outputs":[{"contract":"ReviewVerdict","fields":["task_id","head_sha","reviewer","result","summary"]}]`
 	set, _ = loadSources(t, map[string]string{"light": src(m("light", `"role":"review","stack":"java","review_levels":["FAST"],`+verdict), fill)})
 	if s, errs := set.Select(t.TempDir(), Request{Role: "review", Level: "DEEP", Stack: "java"}); s != nil || !has(errs, "resolve.review_level", "DEEP") {

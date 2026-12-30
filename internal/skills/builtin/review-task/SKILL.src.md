@@ -19,7 +19,7 @@
 ---
 ## final: Independence {#independence}
 
-- Review with a fresh context: you did not write the change and you do not receive the author's conclusions, only brief, range, criteria and commands.
+- Review with a fresh context: you did not write the change and you do not receive the author's conclusions, only brief, range, criteria and commands. `axiom brief ID` gives them (`axiom --micro brief ID` in Micro mode).
 - Do not change the code under review or the tracker. Work in a separate worktree or copy.
 - Report under your real identity. If you cannot be independent, say so and stop: a missing reviewer blocks the task.
 

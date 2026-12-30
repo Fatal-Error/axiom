@@ -87,10 +87,17 @@ func (s *Set) Select(root string, q Request) (*Selection, domain.Errors) {
 	if len(errs) > 0 {
 		return nil, errs
 	}
-	if !contains(r.ReviewLevels, q.Level) {
-		errs = append(errs, e("resolve.review_level", "%s does not support review level %s set by the plan (supports: %s)", r.ID, q.Level, strings.Join(r.ReviewLevels, ", ")))
+	needed := []string{}
+	for _, x := range s.withRequired(r) {
+		if !contains(x.ReviewLevels, q.Level) {
+			errs = append(errs, e("resolve.review_level", "%s does not support review level %s set by the plan (supports: %s)", x.ID, q.Level, strings.Join(x.ReviewLevels, ", ")))
+		}
+		for _, c := range x.Capabilities {
+			if !contains(needed, c) {
+				needed = append(needed, c)
+			}
+		}
 	}
-	needed := append([]string{}, r.Capabilities...)
 	if q.Role == "implement" && contains(q.Evidence, "browser") && !contains(needed, "browser") {
 		needed = append(needed, "browser") // no browser, no browser evidence
 	}
@@ -114,11 +121,27 @@ func (s *Set) Select(root string, q Request) (*Selection, domain.Errors) {
 		Path: path.Join(commonDir, r.ID, "SKILL.md"), Compiled: "missing", Resolved: r}
 	if raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(sel.Path))); err == nil {
 		sel.Compiled = "outdated"
-		if string(raw) == string(Render(r)) {
+		if strings.ReplaceAll(string(raw), "\r\n", "\n") == string(Render(r)) {
 			sel.Compiled = "current"
 		}
 	}
 	return sel, nil
+}
+
+// withRequired is r followed by every skill it requires, directly or not: their
+// limits apply to the task as much as its own.
+func (s *Set) withRequired(r *Resolved) []*Resolved {
+	out := []*Resolved{r}
+	seen := map[string]bool{r.ID: true}
+	for i := 0; i < len(out); i++ {
+		for _, id := range out[i].Requires {
+			if x, errs := s.build(id); !seen[id] && len(errs) == 0 {
+				seen[id] = true
+				out = append(out, x)
+			}
+		}
+	}
+	return out
 }
 
 // before returns the implementation skills a review step may follow: the

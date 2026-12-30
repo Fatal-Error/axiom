@@ -179,7 +179,9 @@ func (r *Report) skills(root string) {
 		r.add("skills.file", Warn, "%s: its skill or adapter is no longer selected: delete it if unused", x)
 		drift++
 	}
-	if drift == 0 {
+	if drift == 0 && c.ManifestChanged {
+		r.add("skills", Warn, "%s does not match the sources: `axiom skills compile --apply`", skills.ManifestPath)
+	} else if drift == 0 {
 		r.add("skills", OK, "%d compiled skills match their sources", len(c.Skills))
 	}
 }

@@ -285,7 +285,7 @@ Exit: 0 without `fail`; 1 with at least one `fail`; 4 outside Git. Warnings also
 
 Reads the built-in skills and the project skills in `.axiom/skills/<id>/SKILL.src.md`. It writes nothing and does not need `axiom init` or a tracker. `data` contains `valid`, `skills[{id, version, origin, role, stack, extends, abstract, sha256}]` and `errors[{code, message}]`; `abstract: true` marks a base skill, usable only through a child. The report is printed on errors too. Exit: 0 valid; 1 at least one error, or unreadable or symlinked source directory; 2 invalid arguments.
 
-**Source format.** A JSON object between `---` lines (unknown keys refused), then sections `## final|abstract|default: Title {#id}`. Headings of level 1-2 are reserved for sections, except inside code fences. CRLF and LF give the same hash.
+**Source format.** A JSON object between `---` lines (unknown keys refused), then sections `## final|abstract|default: Title {#id}`. Headings of level 1-2, in any Markdown form, are reserved for sections; code fences start at column 1; HTML blocks and comments are refused outside fences; a title cannot contain "mandatory"; metadata is plain text on one line. The compiled structure therefore cannot hide or imitate a `final` section. The source is UTF-8 without control characters; CRLF and LF give the same hash. Entries of `.axiom/skills/` starting with a dot are ignored.
 
 | Key | Meaning |
 |---|---|
@@ -297,19 +297,19 @@ Reads the built-in skills and the project skills in `.axiom/skills/<id>/SKILL.sr
 | `inputs`, `outputs` | `[{"contract": "ChangeSet", "fields": ["head_sha"]}]` |
 | `prerequisites`, `capabilities`, `evidence`, `review_levels` | lists; evidence types and levels are closed sets |
 
-**Inheritance.** An omitted list is inherited; a declared list must contain everything the parent declares. A `final` section cannot be redefined; an `abstract` one must be filled; a `default` one can be replaced.
+**Inheritance.** An omitted list is inherited; a declared list must contain everything the parent declares. A `final` section cannot be redefined; an `abstract` one must be filled; a `default` one can be replaced. A skill of role `implement` or `review` must descend from `implement-task` or `review-task`, which hold the mandatory rules.
 
 **Contracts.** `TaskBrief`, `ChangeSet`, `EvidenceBundle`, `ReviewVerdict`, `ProcessData`, `ProcessImprovementPlan`; fields and types are in `internal/skills/contracts.go`. Validation checks every implementation/review pair: an input that nothing earlier supplies, or a missing output the core needs, is an error.
 
-Error codes: `skill.*` (source and metadata), `section.*` (`final_override`, `abstract_unfilled`, `abstract_again`, `heading`, `outside`, `fence`, `duplicate`, `empty`), `inherit.*` (`dropped`, `role`, `stack`), `extends.cycle`, `requires.cycle`, `contract.*` (`unknown`, `fields`, `duplicate`, `input_unavailable`, `output_missing`, `evidence_type`).
+Error codes: `skill.*` (source and metadata, `base_required`), `section.*` (`title`, `html`, `final_override`, `abstract_unfilled`, `abstract_again`, `heading`, `outside`, `fence`, `duplicate`, `empty`), `inherit.*` (`dropped`, `role`, `stack`), `extends.cycle`, `requires.cycle`, `contract.*` (`unknown`, `fields`, `duplicate`, `input_unavailable`, `output_missing`, `evidence_type`).
 
 ### `axiom skills compile [--root DIR] [--adapters LIST] [--apply]` (AXI-030)
 
-Without `--apply` it is a plan and writes nothing. Every usable skill (bases excluded) becomes a standard `SKILL.md` in `.agents/skills/<id>/`; the `claude` adapter adds an identical copy in `.claude/skills/<id>/`. Adapters come from `--adapters` (`none` for no copy), otherwise from `.axiom/config.toml`, otherwise from the last compilation. If any skill is invalid nothing is compiled.
+Without `--apply` it is a plan and writes nothing. Every usable skill (bases excluded) becomes a standard `SKILL.md` in `.agents/skills/<id>/`; the `claude` adapter adds an identical copy in `.claude/skills/<id>/`. Adapters come from `--adapters` (`none` for no copy), otherwise from `.axiom/config.toml`, otherwise from the last compilation; `--adapters` that contradicts the config is refused. From a subdirectory the repository root is used. If any skill is invalid nothing is compiled.
 
 `data.plan` contains `root`, `adapters`, `skills[{id, version, origin, chain, source_sha256, sha256}]`, `actions` (as `axiom init`), `stale`, `conflicts`, `manifest_changed`; with `--apply` also `result{written, backup_dir}`. Same rules as `axiom init`: foreign and customized files are kept and the new version goes to `.axiom/proposals/`, replaced files are backed up, a failure is rolled back, symlinks are refused. Files whose skill or adapter is no longer selected are listed in `stale` and never deleted. Exit: 0; 1 write error (rolled back); 2 invalid input or skills; 3 conflicts.
 
-`.axiom/skills.manifest.json` (to be versioned) holds `schema_version`, `adapters`, `skills` and `files[{path, skill, sha256}]`; it has no timestamps, so equal sources give equal bytes. `axiom doctor` adds the checks `skills` and `skills.file` when the manifest exists.
+`.axiom/skills.manifest.json` (to be versioned) holds `schema_version`, `adapters`, `skills` and `files[{path, skill, sha256}]`; it has no timestamps, so equal sources give equal bytes. It is validated as input: only paths this command generates are accepted. A checkout with CRLF is not treated as an edit. `axiom doctor` adds the checks `skills` and `skills.file` when the manifest exists.
 
 ### `axiom [--micro] skills resolve --task ID --role implement|review` (AXI-031)
 
@@ -318,6 +318,6 @@ Options: `--root DIR`, `--stack S`, `--require-specialization`, `--capability NA
 - **Stack:** `--stack`, otherwise the only code stack of `.axiom/config.toml`, otherwise the only detected one. `compose` and `generic` are not code stacks. With none or several, no stack is assumed.
 - **Choice:** the skill specialized in that stack, otherwise the generic one with `fallback: true` and the `reason`. A project skill wins over the built-in one; two project skills for the same role and stack are ambiguous and refused.
 - **Review level:** always `execution_mode` of the task. A skill that does not support it is refused; the level is never changed.
-- **Capabilities:** each one must be a program on PATH with that name or be declared with `--capability`. Browser evidence also needs the capability `browser`. A declaration is not verified by Axiom.
+- **Capabilities:** each one must be a program on PATH with that name or be declared with `--capability`. Browser evidence also needs the capability `browser`. A declaration is not verified by Axiom. Capabilities and review levels of the required skills count too.
 
 `data` contains `task`, `role`, `resolved` and `skill{id, version, origin, sha256, role, stack, stack_source, review_level, fallback, reason, capabilities, evidence, path, compiled}`; `compiled` is `current`, `outdated` or `missing`. `--markdown` prints the skill itself, for agents that do not read compiled files. Exit: 0; 5 not resolvable, with `errors[{code, message}]` (`resolve.specialization_missing`, `resolve.capability_missing`, `resolve.review_level`, `resolve.ambiguous`, `contract.*`, or the errors of invalid skills); 2 invalid arguments or unknown task; 1 unreadable tracker, config or skills directory.

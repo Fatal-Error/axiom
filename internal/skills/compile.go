@@ -12,6 +12,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -136,27 +137,46 @@ func readManifest(root string) (*Manifest, error) {
 	if m.SchemaVersion != ManifestSchemaVersion {
 		return nil, fmt.Errorf("%s: schema_version %d is not supported (expected %d)", ManifestPath, m.SchemaVersion, ManifestSchemaVersion)
 	}
+	// the file is versioned: treat it as input. Only paths this command generates.
+	for i, f := range m.Files {
+		dir, id := path.Split(path.Dir(f.Path))
+		known := dir == commonDir+"/"
+		for _, d := range adapterDirs {
+			known = known || dir == d+"/"
+		}
+		if !known || !idRe.MatchString(id) || f.Path != dir+id+"/SKILL.md" || !shaRe.MatchString(f.SHA256) || i > 0 && m.Files[i-1].Path >= f.Path {
+			return nil, fmt.Errorf("%s: invalid, unsorted or repeated entry %q", ManifestPath, f.Path)
+		}
+	}
 	return m, nil
 }
+
+var shaRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // selectAdapters: explicit choice, else the project config, else the last
 // compilation. Only adapters with their own skill directory matter here.
 func selectAdapters(root string, explicit []string, m *Manifest) ([]string, error) {
-	chosen := explicit
-	if explicit != nil {
-		for _, a := range explicit {
-			if adapterDirs[a] == "" {
-				return nil, fmt.Errorf("adapter %q has no skill directory of its own (known: claude)", a)
-			}
+	for _, a := range explicit {
+		if adapterDirs[a] == "" {
+			return nil, fmt.Errorf("adapter %q has no skill directory of its own (known: claude)", a)
 		}
-	} else if raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(project.ConfigPath))); err == nil {
+	}
+	var chosen []string
+	if raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(project.ConfigPath))); err == nil {
 		c, err := project.ParseConfigTOML(string(raw))
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", project.ConfigPath, err)
 		}
 		chosen = c.Adapters
+		for a := range adapterDirs {
+			if explicit != nil && contains(explicit, a) != contains(chosen, a) {
+				return nil, fmt.Errorf("--adapters differs from %s: edit the config instead", project.ConfigPath)
+			}
+		}
 	} else if errors.Is(err, fs.ErrNotExist) {
-		chosen = m.Adapters
+		if chosen = explicit; explicit == nil {
+			chosen = m.Adapters
+		}
 	} else {
 		return nil, err
 	}

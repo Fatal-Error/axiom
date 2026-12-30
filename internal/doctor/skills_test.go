@@ -3,6 +3,7 @@ package doctor
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"axiom/internal/project"
@@ -47,6 +48,12 @@ func TestSkillsDrift(t *testing.T) {
 	if got := level(); got != OK {
 		t.Fatal(got)
 	}
+	raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(skills.ManifestPath)))
+	put(skills.ManifestPath, strings.Replace(string(raw), "1.0.0", "9.0.0", 1))
+	if got := level(); got != Warn {
+		t.Fatal("altered manifest not reported", got)
+	}
+	put(skills.ManifestPath, string(raw))
 	put(source, text+"two\n")
 	if got := level(); got != Warn {
 		t.Fatal("outdated skill not reported", got)

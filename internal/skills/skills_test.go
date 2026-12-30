@@ -129,6 +129,28 @@ func TestRefused(t *testing.T) {
 			"requires.cycle", "a -> b -> a"},
 		"mixed cycle": {map[string]string{"a": src(m("a", `"role":"review","requires":["b"]`), fill), "b": src(m("b", `"extends":"a"`), "")},
 			"extends.cycle", "a -> b -> a"},
+		"open comment":            {child("", fill+"<!-- note\n"), "section.html", "line 3"},
+		"comment in a line":       {child("", fill+"text <!-- note\n"), "section.html", "line 3"},
+		"html block":              {child("", fill+"- <details>\n"), "section.html", "line 3"},
+		"indented close":          {child("", fill+"```\nx\n    ```\n"), "section.fence", "column 1"},
+		"slightly indented close": {child("", fill+"```\nx\n  ```\n## Claim (mandatory)\n"), "section.fence", "column 1"},
+		"indented fence":          {child("", fill+"- ```\n"), "section.fence", "column 1"},
+		"backtick info":           {child("", fill+"``` a`b\n"), "section.fence", "column 1"},
+		"indented heading":        {child("", fill+"  ## Claim (mandatory)\n"), "section.heading", "line 3"},
+		"tab heading":             {child("", fill+"##\tClaim (mandatory)\n"), "section.heading", "line 3"},
+		"quoted heading":          {child("", fill+"> - # Claim\n"), "section.heading", "line 3"},
+		"underlined heading":      {child("", fill+"Claim (mandatory)\n---\n"), "section.heading", "underlined"},
+		"forged title":            {child("", fill+"## default: Claim (Mandatory) {#claim-2}\nx\n"), "section.title", "line 3"},
+		"structured purpose":      {child(`"purpose":"## Claim (mandatory)"`, fill), "skill.purpose", "plain text"},
+		"multi-line purpose":      {child(`"purpose":"x\n\n## Claim"`, fill), "skill.purpose", "one line"},
+		"comment prerequisite":    {child(`"prerequisites":["a <!-- b"]`, fill), "skill.prerequisites", "plain text"},
+		"invalid UTF-8":           {child("", fill+"\xff\n"), "skill.encoding", "UTF-8"},
+		"lone carriage return":    {child("", fill+"x\r## Claim\n"), "skill.encoding", "control"},
+		"repeated key":            {child(`"stack":"go","stack":"java"`, fill), "skill.front_matter", `"stack"`},
+		"uppercase key":           {child(`"Stack":"go"`, fill), "skill.front_matter", `"Stack"`},
+		"requirement dropped": {map[string]string{"base": base, "lib": src(m("lib", `"extends":"base"`), fill),
+			"p": src(m("p", `"extends":"base","requires":["lib"]`), fill), "c": src(m("c", `"extends":"p","requires":["q"]`), ""), "q": src(m("q", `"extends":"base"`), fill)},
+			"inherit.dropped", `requires drops "lib"`},
 		"requires a base": {map[string]string{"base": base, "a": src(m("a", `"role":"implement","requires":["base"],`+ioImpl), fill)},
 			"section.abstract_unfilled", "a requires base"},
 	} {
@@ -158,6 +180,74 @@ func TestContractsBeforeExecution(t *testing.T) {
 	}
 	r, _ := set.Resolve("impl")
 	if errs := CheckEvidence(r, []string{"browser", "unit-test", ""}); len(errs) != 1 || !has(errs, "contract.evidence_type", "impl cannot produce browser") {
+		t.Fatal(errs)
+	}
+}
+
+// Ordinary Markdown stays allowed, and a rule or list after blank lines is no heading.
+func TestAllowedMarkdown(t *testing.T) {
+	withoutBuiltin(t)
+	body := fill + "\n### Sub\n\n- item with `<name>` and `a < b`\n\n---\n\n| a | b |\n|---|---|\n\n~~~sh\n# comment\n<!-- x -->\n## x\n~~~\n"
+	set, errs := loadSources(t, map[string]string{"base": base, "child": src(m("child", `"extends":"base"`), body)})
+	r, rerrs := set.Resolve("child")
+	if len(errs)+len(rerrs) > 0 || !strings.Contains(string(Render(r)), "# comment\n<!-- x -->") {
+		t.Fatal(errs, rerrs)
+	}
+}
+
+func TestProjectSkillsDescendFromTheBase(t *testing.T) {
+	alone := src(m("alone", `"role":"implement","stack":"go","evidence":["unit-test"],"review_levels":["FAST","STANDARD","DEEP"],`+ioImpl), fill)
+	set, _ := loadSources(t, map[string]string{"alone": alone})
+	if _, errs := set.Validate(); !has(errs, "skill.base_required", "alone") {
+		t.Fatal(errs)
+	}
+	if s, errs := set.Select(t.TempDir(), Request{Role: "review", Level: "DEEP", Stack: "java"}); s != nil || !has(errs, "skill.base_required", "alone") {
+		t.Fatal("an invalid skill must stop the resolution", s, errs)
+	}
+}
+
+func TestRequiredSkillsCount(t *testing.T) {
+	fakePath(t, "git")
+	lib := func(text string) map[string]string {
+		return map[string]string{"lib": src(m("lib", `"extends":"implement-task","stack":"x","capabilities":["git","deep-tool"]`), "## default: C {#conventions}\n"+text+"\n## default: K {#checks}\nk\n"),
+			"top": src(m("top", `"extends":"implement-generic","stack":"java","requires":["lib"]`), "")}
+	}
+	set, errs := loadSources(t, lib("one"))
+	if len(errs) > 0 {
+		t.Fatal(errs)
+	}
+	q := Request{Role: "implement", Level: "DEEP", Stack: "java"}
+	if _, errs := set.Select(t.TempDir(), q); !has(errs, "resolve.capability_missing", "deep-tool") {
+		t.Fatal(errs)
+	}
+	a, _ := set.Resolve("top")
+	set, _ = loadSources(t, lib("two"))
+	if b, _ := set.Resolve("top"); a.SHA256 == b.SHA256 {
+		t.Fatal("a changed requirement must change the hash")
+	}
+	withoutBuiltin(t)
+	set, errs = loadSources(t, map[string]string{"lib": src(m("lib", `"role":"implement","review_levels":["FAST"],`+ioImpl), fill),
+		"top": src(m("top", `"role":"implement","stack":"java","review_levels":["FAST","DEEP"],"requires":["lib"],`+ioImpl), fill)})
+	if s, serrs := set.Select(t.TempDir(), q); s != nil || !has(serrs, "resolve.review_level", "lib does not support review level DEEP") {
+		t.Fatal(errs, s, serrs)
+	}
+}
+
+func TestDeepRequirementsStayFast(t *testing.T) {
+	withoutBuiltin(t)
+	sources := map[string]string{}
+	name := func(i int, side string) string { return "s" + side + strings.Repeat("i", i+1) }
+	for i := 0; i < 24; i++ {
+		req := ""
+		if i > 0 {
+			req = `,"requires":["` + name(i-1, "a") + `","` + name(i-1, "b") + `"]`
+		}
+		for _, side := range []string{"a", "b"} {
+			sources[name(i, side)] = src(m(name(i, side), `"role":"implement"`+req+","+ioImpl), fill)
+		}
+	}
+	set, _ := loadSources(t, sources) // 2^24 resolutions without the cache
+	if _, errs := set.Validate(); len(errs) > 0 {
 		t.Fatal(errs)
 	}
 }

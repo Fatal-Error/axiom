@@ -91,6 +91,8 @@ func (p *InitPlan) manifestFile() (string, []byte) {
 	return ManifestPath, append(raw, '\n')
 }
 
+func lf(b []byte) []byte { return bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n")) }
+
 // ManagedFile is one generated file another package hands to PlanManaged.
 type ManagedFile struct {
 	Path    string
@@ -132,7 +134,7 @@ func PlanManaged(root, what, manifestPath string, files []ManagedFile, recorded 
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	p.ManifestChanged = err != nil || !bytes.Equal(current, p.manifestRaw)
+	p.ManifestChanged = err != nil || !bytes.Equal(lf(current), p.manifestRaw)
 	return p, nil
 }
 
@@ -386,6 +388,9 @@ func (p *InitPlan) classify(rel string, content []byte, managed bool, recorded m
 		return a
 	}
 	a.mode = info.Mode().Perm()
+	if p.what != "" { // files of PlanManaged are generated with LF: a CRLF checkout is not an edit
+		current = lf(current)
+	}
 	same := bytes.Equal(current, content)
 	switch prev, listed := recorded[rel]; {
 	case !managed:
