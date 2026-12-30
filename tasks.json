@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 271,
+  "revision": 272,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "842073db945505bf211c940c27329f9c163d66a76da721cd3806befbef836254",
   "state_owner": "coordinator",
@@ -2590,18 +2590,49 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Changes review levels under delegation",
       "review_block": "M7-RUN",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 3,
-      "evidence": [],
+      "evidence": [
+        {
+          "acceptance_id": "AXI-036-AC01",
+          "artifact": "docs/evidence/AXI-036/evidence.md",
+          "result": "PASS",
+          "head_sha": "b0c255bbc015242a6eb0641fcb9277bf2db48e5b"
+        },
+        {
+          "acceptance_id": "AXI-036-AC02",
+          "artifact": "docs/evidence/AXI-036/evidence.md",
+          "result": "PASS",
+          "head_sha": "b0c255bbc015242a6eb0641fcb9277bf2db48e5b"
+        },
+        {
+          "acceptance_id": "AXI-036-AC03",
+          "artifact": "docs/evidence/AXI-036/evidence.md",
+          "result": "PASS",
+          "head_sha": "b0c255bbc015242a6eb0641fcb9277bf2db48e5b"
+        },
+        {
+          "acceptance_id": "AXI-036-AC04",
+          "artifact": "docs/evidence/AXI-036/evidence.md",
+          "result": "PASS",
+          "head_sha": "b0c255bbc015242a6eb0641fcb9277bf2db48e5b"
+        },
+        {
+          "acceptance_id": "AXI-036-AC05",
+          "artifact": "docs/evidence/AXI-036/evidence.md",
+          "result": "PASS",
+          "head_sha": "b0c255bbc015242a6eb0641fcb9277bf2db48e5b"
+        }
+      ],
       "owner": "coordinator",
       "claim_id": "3b552255-41ff-45d1-8941-211fc3e2c086",
       "branch": "axiom/m7-run",
       "worktree": null,
       "base_sha": "f9f06bd8f3c3843619995cbf75c613491a0c2475",
-      "head_sha": null,
+      "head_sha": "b0c255bbc015242a6eb0641fcb9277bf2db48e5b",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T16:47:43Z",
-      "updated_at": "2026-12-30T16:47:43Z",
+      "updated_at": "2026-12-30T16:49:57Z",
       "review": null,
       "blocker": null,
       "previous_attempts": [
