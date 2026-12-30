@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 241,
+  "revision": 242,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "2be90ae42e4edc2857a9a00bd72da919b64c78925e00c93cd74c7ef47e101a8f",
   "state_owner": "coordinator",
@@ -2260,7 +2260,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Priority function; drives later process changes",
       "review_block": "M7-RETRO",
-      "status": "REVIEW",
+      "status": "IN_PROGRESS",
       "attempt": 4,
       "evidence": [
         {
@@ -2302,8 +2302,16 @@
       "head_sha": "89bb14a057f9278ce10535ffddace00a7bf23d42",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T14:16:54Z",
-      "updated_at": "2026-12-30T14:19:42Z",
-      "review": null,
+      "updated_at": "2026-12-30T14:26:15Z",
+      "review": {
+        "type": "deep",
+        "block": "M7-RETRO",
+        "reviewer": "block-reviewer-m7-retro-5",
+        "result": "CHANGES_REQUESTED",
+        "head_sha": "89bb14a057f9278ce10535ffddace00a7bf23d42",
+        "summary": "1 blocking finding K1 (hold older than the round), I1-I4 resolved; docs/evidence/M7-RETRO/review-round5.md",
+        "reviewed_at": "2026-12-30T14:26:15Z"
+      },
       "blocker": null,
       "previous_attempts": [
         {
