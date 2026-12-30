@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 245,
+  "revision": 246,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "2de6d1ea4aeb7424e58b8052a029e6aa6840c651c8f16b21fa1a8e28c37000e4",
   "state_owner": "coordinator",
@@ -2189,7 +2189,7 @@
       "execution_mode": "STANDARD",
       "mode_rationale": "Additive data; the write path is covered by the block's deep review",
       "review_block": "M7-RETRO",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 1,
       "evidence": [
         {
@@ -2211,9 +2211,9 @@
       "worktree": null,
       "base_sha": "9b27a0c7ff5db53769a528b81331f7a2f9170820",
       "head_sha": "af5ce2f674e68a4115941fc98d0e0685e026c93e",
-      "integrated_sha": null,
+      "integrated_sha": "cc0a359360b45e2dd79fc41b92c243a8f8c74427",
       "claimed_at": "2026-12-30T09:56:00Z",
-      "updated_at": "2026-12-30T10:24:31Z",
+      "updated_at": "2026-12-30T14:33:06Z",
       "review": {
         "type": "deep",
         "block": "M7-RETRO",
@@ -2260,7 +2260,7 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Priority function; drives later process changes",
       "review_block": "M7-RETRO",
-      "status": "REVIEW",
+      "status": "DONE",
       "attempt": 4,
       "evidence": [
         {
@@ -2300,9 +2300,9 @@
       "worktree": null,
       "base_sha": "3c18927b323f24518324983701a352cd266d2e87",
       "head_sha": "c85cda2195a9937b41359e6c9be40e3fe9fc2b6f",
-      "integrated_sha": null,
+      "integrated_sha": "cc0a359360b45e2dd79fc41b92c243a8f8c74427",
       "claimed_at": "2026-12-30T14:16:54Z",
-      "updated_at": "2026-12-30T14:32:35Z",
+      "updated_at": "2026-12-30T14:33:06Z",
       "review": {
         "type": "deep",
         "block": "M7-RETRO",
