@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 242,
+  "revision": 243,
   "requirements_source": "docs/AXIOM-TASKS.md",
-  "requirements_sha256": "2be90ae42e4edc2857a9a00bd72da919b64c78925e00c93cd74c7ef47e101a8f",
+  "requirements_sha256": "2de6d1ea4aeb7424e58b8052a029e6aa6840c651c8f16b21fa1a8e28c37000e4",
   "state_owner": "coordinator",
   "allowed_statuses": [
     "TODO",
@@ -2250,7 +2250,7 @@
         },
         {
           "id": "AXI-034-AC04",
-          "description": "Closing a milestone gate with `done` starts the retrospective without a request: the core computes the metrics and writes the draft plan, and `status`, `ready` and `handoff` show it as due; the protocol requires the coordinator to run the skill at once, in every run mode and without asking. Until it is recorded no new plan starts: claims of later milestones, or of any milestone not started, and the approval of a new Micro plan are refused; plans already running go on (D014). On by default for new projects and enabled in this repository; existing projects opt in. A failed draft never undoes the closure and stays due. A pending proposal does not block running plans."
+          "description": "Closing a milestone gate with `done` starts the retrospective without a request: the core computes the metrics and writes the draft plan, and `status`, `ready` and `handoff` show it as due; the protocol requires the coordinator to run the skill at once, in every run mode and without asking. Until it is recorded no new plan starts: claims of a milestone not started and the approval of a new Micro plan are refused; plans already running go on (D014). On by default for new projects and enabled in this repository; existing projects opt in. A failed draft never undoes the closure and stays due. A pending proposal does not block running plans."
         },
         {
           "id": "AXI-034-AC05",
