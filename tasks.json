@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 243,
+  "revision": 244,
   "requirements_source": "docs/AXIOM-TASKS.md",
   "requirements_sha256": "2de6d1ea4aeb7424e58b8052a029e6aa6840c651c8f16b21fa1a8e28c37000e4",
   "state_owner": "coordinator",
@@ -2260,38 +2260,38 @@
       "execution_mode": "DEEP",
       "mode_rationale": "Priority function; drives later process changes",
       "review_block": "M7-RETRO",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "attempt": 4,
       "evidence": [
         {
           "acceptance_id": "AXI-034-AC01",
           "artifact": "docs/evidence/AXI-034/evidence.md",
           "result": "PASS",
-          "head_sha": "89bb14a057f9278ce10535ffddace00a7bf23d42"
+          "head_sha": "c85cda2195a9937b41359e6c9be40e3fe9fc2b6f"
         },
         {
           "acceptance_id": "AXI-034-AC02",
           "artifact": "docs/evidence/AXI-034/evidence.md",
           "result": "PASS",
-          "head_sha": "89bb14a057f9278ce10535ffddace00a7bf23d42"
+          "head_sha": "c85cda2195a9937b41359e6c9be40e3fe9fc2b6f"
         },
         {
           "acceptance_id": "AXI-034-AC03",
           "artifact": "docs/evidence/AXI-034/evidence.md",
           "result": "PASS",
-          "head_sha": "89bb14a057f9278ce10535ffddace00a7bf23d42"
+          "head_sha": "c85cda2195a9937b41359e6c9be40e3fe9fc2b6f"
         },
         {
           "acceptance_id": "AXI-034-AC04",
           "artifact": "docs/evidence/AXI-034/evidence.md",
           "result": "PASS",
-          "head_sha": "89bb14a057f9278ce10535ffddace00a7bf23d42"
+          "head_sha": "c85cda2195a9937b41359e6c9be40e3fe9fc2b6f"
         },
         {
           "acceptance_id": "AXI-034-AC05",
           "artifact": "docs/evidence/AXI-034/evidence.md",
           "result": "PASS",
-          "head_sha": "89bb14a057f9278ce10535ffddace00a7bf23d42"
+          "head_sha": "c85cda2195a9937b41359e6c9be40e3fe9fc2b6f"
         }
       ],
       "owner": "coordinator",
@@ -2299,19 +2299,11 @@
       "branch": "axiom/m7-retro",
       "worktree": null,
       "base_sha": "3c18927b323f24518324983701a352cd266d2e87",
-      "head_sha": "89bb14a057f9278ce10535ffddace00a7bf23d42",
+      "head_sha": "c85cda2195a9937b41359e6c9be40e3fe9fc2b6f",
       "integrated_sha": null,
       "claimed_at": "2026-12-30T14:16:54Z",
-      "updated_at": "2026-12-30T14:26:15Z",
-      "review": {
-        "type": "deep",
-        "block": "M7-RETRO",
-        "reviewer": "block-reviewer-m7-retro-5",
-        "result": "CHANGES_REQUESTED",
-        "head_sha": "89bb14a057f9278ce10535ffddace00a7bf23d42",
-        "summary": "1 blocking finding K1 (hold older than the round), I1-I4 resolved; docs/evidence/M7-RETRO/review-round5.md",
-        "reviewed_at": "2026-12-30T14:26:15Z"
-      },
+      "updated_at": "2026-12-30T14:27:24Z",
+      "review": null,
       "blocker": null,
       "previous_attempts": [
         {
