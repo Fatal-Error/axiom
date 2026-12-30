@@ -493,3 +493,183 @@ End-to-end acceptance test with the Go CLI installed from the distribution: Macr
 - AXI-028-AC02: Single native Windows validation package with the same scenarios and the complete suite; outcome recorded without declaring results that were not run. macOS declared BLOCKED.
 
 **Verification:** record command, outcome, SHA and limitations. Independent DEEP review.
+
+## M7 — Axiom Skills
+
+Requested by the owner on 2026-12-30. Not authorized until the owner approves this plan (D013). Independent of M4, M5 and the Gatling cutover, which remain unauthorized. Design: `docs/AXIOM-SKILLS-DESIGN.md`.
+
+<a id="axi-029"></a>
+
+### AXI-029 — Skill model, validation and inheritance
+
+**Mode:** STANDARD · **Block:** M7-SKILLS
+
+**Dependencies:** AXI-028
+
+New package `internal/skills`: source format, strict parsing, single inheritance, `final`/`abstract`/`default` sections, dependencies, typed contracts, capabilities, evidence types and review levels. Command `axiom skills validate`. No I/O outside the repository, no new dependency.
+
+**Acceptance criteria:**
+
+- AXI-029-AC01: Valid skills are accepted; tests refuse an overridden or removed `final` section, an unfilled `abstract` section at resolution, a dropped parent requirement, unknown keys, and cycles in `extends` and `requires`, each with a stable error code.
+- AXI-029-AC02: Contract check before execution: an input no earlier step produces, or an evidence type the skill cannot produce, is reported as an incompatibility with the names involved.
+
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent block review.
+
+<a id="axi-030"></a>
+
+### AXI-030 — Deterministic compilation and non-destructive apply
+
+**Mode:** DEEP · **Block:** M7-SKILLS
+
+**Dependencies:** AXI-029
+
+`axiom skills compile` (plan by default, `--apply` explicit) writes standard `SKILL.md` files and `.axiom/skills.manifest.json`, reusing the plan/apply engine of `internal/project`. Output locations follow the selected adapters. `doctor` reports drift.
+
+**Acceptance criteria:**
+
+- AXI-030-AC01: Two compilations of the same sources are byte-identical; a second apply writes nothing; the manifest records id, version, origin and hashes.
+- AXI-030-AC02: Foreign and customized skills are never overwritten (proposal written instead); failure injection proves rollback; symlinks and paths outside the repository are refused; `axiom init` behaviour and its manifest are unchanged.
+
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review.
+
+<a id="axi-031"></a>
+
+### AXI-031 — Initial skill families and resolver
+
+**Mode:** STANDARD · **Block:** M7-SKILLS
+
+**Dependencies:** AXI-029, AXI-030
+
+Built-in skills `implement-task`, `implement-generic`, `implement-go`, `review-task`, `review-generic`, `review-go`. `axiom skills resolve --task ID --role implement|review` with explicit fallback. The stack specialization is independent of FAST/STANDARD/DEEP.
+
+**Acceptance criteria:**
+
+- AXI-031-AC01: The six skills validate and compile; the base skills hold claim, authorized branch, scope, criteria, verification, evidence, reviewer independence, finding tracking and exact-commit rules as `final` sections; `implement-go` and `review-go` match the toolchain and conventions Axiom uses.
+- AXI-031-AC02: Tests: Go resolves to the specialization; Java falls back to the generic skill with a stated reason; a required missing specialization, a missing capability or an unsupported review level stops with exit 5; the resolved level always equals the level of the plan.
+
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent block review.
+
+<a id="axi-032"></a>
+
+### AXI-032 — Contracts, typed evidence, findings and skill lock
+
+**Mode:** DEEP · **Block:** M7-CONTRACTS
+
+**Dependencies:** AXI-031
+
+Optional tracker fields: `evidence_type` on criteria, type on evidence, structured findings on reviews, `execution_policy.skills` lock, resolved skills recorded on the task at claim. `axiom skills lock`. `brief` shows resolved skills and expected evidence. The Lite tracker refuses to write trackers that use these fields.
+
+**Acceptance criteria:**
+
+- AXI-032-AC01: A PASS of the wrong type is refused (browser criterion with unit-test evidence); findings carry severity, category and phase; claim, review and done refuse a task whose skill is unresolved or differs from the lock.
+- AXI-032-AC02: A changed locked skill or workflow used by an unfinished task blocks writes until a new approval, in Macro and in Micro; DONE tasks are unaffected.
+- AXI-032-AC03: Trackers without the new fields give the same fingerprints and the same results as 0.2.2 (Macro, Micro, Lite and initialized projects); Micro works without `axiom init`; Lite fails closed on the new fields.
+
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review.
+
+<a id="axi-033"></a>
+
+### AXI-033 — Process journal and measurements
+
+**Mode:** STANDARD · **Block:** M7-RETRO
+
+**Dependencies:** AXI-032
+
+Macro writes append structured events to `.axiom/journal.jsonl` before `tasks.json` is replaced. `axiom measure` records start and end of implementation, verification and review, with optional declared tokens. A reader merges journal, tracker and Git history of `tasks.json`.
+
+**Acceptance criteria:**
+
+- AXI-033-AC01: Every Macro transition leaves one event per revision; tests cover interruption between journal and tracker, concurrent writers, a malformed line and an unmatched start or end.
+- AXI-033-AC02: The reader rebuilds the transitions of this repository from Git history without a journal and reports unobserved revisions as missing.
+
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent block review.
+
+<a id="axi-034"></a>
+
+### AXI-034 — Skill milestone-retrospective and ProcessImprovementPlan
+
+**Mode:** DEEP · **Block:** M7-RETRO
+
+**Dependencies:** AXI-033
+
+Built-in skill `milestone-retrospective`; `axiom retrospective plan`, `check` and `record`. Metrics: implementation, verification, review and waiting time; correction rounds; blocking findings by severity, category and phase; defects found only at the gate; tasks delayed by dependencies and blocks; distribution and cost per level; tokens; mandatory checks executed against expected.
+
+**Acceptance criteria:**
+
+- AXI-034-AC01: The plan contains bottlenecks with evidence, changes with current and proposed configuration, rationale, risks, benefit, quality impact, acceptance metrics and rollback; `check` refuses altered metrics and causes that rely on missing data.
+- AXI-034-AC02: Missing data is reported as missing with a reason, never as zero; tests use complete, partial and empty histories.
+- AXI-034-AC03: If times improve but regressions, missing checks or blocking findings at the gate increase, the plan proposes restoring the previous policy.
+- AXI-034-AC04: When enabled, the first claim of a later milestone is refused until the retrospective of the closed one is recorded; a pending proposal does not block work.
+- AXI-034-AC05: Real retrospectives of closed milestones of this repository are produced and versioned.
+
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review.
+
+<a id="axi-035"></a>
+
+### AXI-035 — Delegations and development runs
+
+**Mode:** DEEP · **Block:** M7-RUN
+
+**Dependencies:** AXI-034
+
+`axiom run authorize`, `revoke`, `start`, `status`, `stop` and `resume`. Separate development and process authorizations, approved by fingerprint. Modes SUPERVISED, AUTOPILOT and ADAPTIVE_AUTOPILOT. State and history persist in `tasks.json`. Axiom starts no agent.
+
+**Acceptance criteria:**
+
+- AXI-035-AC01: Refused with tests: start without authorization, scope beyond the authorization or `authorized_milestones`, adaptive mode without process authorization, an agent approving its own authorization, use after revocation or expiry.
+- AXI-035-AC02: A new process recovers id, scope, mode, state, policy version, authorizations and history, and resumes only if the authorization is still valid; claims outside the scope of the active run are refused; projects without runs behave as before.
+
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review.
+
+<a id="axi-036"></a>
+
+### AXI-036 — Controlled self-correction
+
+**Mode:** DEEP · **Block:** M7-RUN
+
+**Dependencies:** AXI-035
+
+`axiom retrospective approve`, `apply` and `rollback`. Versioned process policy with task category and risk. The only change is the DEEP/STANDARD recalibration of a category and risk class, on never-started tasks.
+
+**Acceptance criteria:**
+
+- AXI-036-AC01: Within the limits and with the criteria met, an adaptive run applies the change; the record holds run, authorization, before, after, reason, metrics and policy version.
+- AXI-036-AC02: Refused with tests: gates, started or closed tasks, acceptance criteria, mandatory checks, FAST, out-of-scope tasks, unmet or unmeasurable criteria, revoked authorization. The proposal stays pending and the run continues with the current policy.
+- AXI-036-AC03: Rollback restores the previous values of tasks that have not started and records the reason.
+
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review.
+
+<a id="axi-037"></a>
+
+### AXI-037 — Documentation, templates and adoption in Axiom
+
+**Mode:** STANDARD · **Block:** M7-DOCS
+
+**Dependencies:** AXI-036
+
+Guide to installing, using, customizing, extending and verifying skills, adding a specialization, fallbacks, autonomous and adaptive runs. Update CLI contracts, protocol, templates, spec and architecture; version 0.3.0. This repository adopts compiled skills and moves its governance from the Lite tracker to the Go CLI. This task itself is executed with skills resolved by the Go CLI built from integrated code.
+
+**Acceptance criteria:**
+
+- AXI-037-AC01: Every documented command is executed and its result recorded; new and existing projects initialize and upgrade without losing customizations.
+- AXI-037-AC02: The task records the resolved `implement-go` and `review-go` skills with version and hash, typed evidence, a review by an independent agent using the compiled skill, and phase measurements.
+
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent block review.
+
+<a id="axi-038"></a>
+
+### AXI-038 — Axiom Skills gate
+
+**Mode:** DEEP · **Block:** M7-GATE
+
+**Dependencies:** AXI-029, AXI-030, AXI-031, AXI-032, AXI-033, AXI-034, AXI-035, AXI-036, AXI-037
+
+Independent audit of M7 with the distribution binary built locally. No push and no release.
+
+**Acceptance criteria:**
+
+- AXI-038-AC01: End to end on temporary projects: new, already initialized with 0.2.2, Micro without `axiom init`, Go, and a stack without specialization; full suite, race detector, Lite tests and `go vet` for linux, windows and darwin without regressions.
+- AXI-038-AC02: The use of skills in the real work of AXI-037 is verified from tracker, journal and commits; an adversarial review tries silent downgrades, self-authorization, scope widening and altered evidence.
+- AXI-038-AC03: An interim retrospective of M7 with observed data is produced and checked before closure; the final one is recorded right after the gate, before any new milestone. Native Windows and macOS results are declared NOT_RUN unless executed.
+
+**Verification:** targeted tests, `go test -race ./...`, `scripts/verify.py`; record command, outcome, SHA and limitations. Independent DEEP review.

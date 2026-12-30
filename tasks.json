@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "project": "Axiom",
-  "revision": 168,
+  "revision": 169,
   "requirements_source": "docs/AXIOM-TASKS.md",
-  "requirements_sha256": "977c4daa9130616a6d6de3d288158caa7279836e90e07238e439a36b64818a0d",
+  "requirements_sha256": "9fe024d9aebd17ce9f3f9c1934a8ad13486717cbdc8f7d0eb65f1c27c3177fe0",
   "state_owner": "coordinator",
   "allowed_statuses": [
     "TODO",
@@ -29,9 +29,9 @@
     ],
     "dependency_required_status": "DONE",
     "review_policy": {
+      "DEEP": "independent deep",
       "FAST": "self + gate",
-      "STANDARD": "independent block",
-      "DEEP": "independent deep"
+      "STANDARD": "independent block"
     },
     "release_approval_required": true,
     "release_task": "AXI-023",
@@ -47,7 +47,8 @@
       "M3": "AXI-017",
       "M4": "AXI-020",
       "M5": "AXI-023",
-      "M6": "AXI-028"
+      "M6": "AXI-028",
+      "M7": "AXI-038"
     },
     "integration_branch": "main"
   },
@@ -79,6 +80,10 @@
     {
       "id": "M6",
       "task_count": 3
+    },
+    {
+      "id": "M7",
+      "task_count": 10
     }
   ],
   "tasks": [
@@ -1192,7 +1197,6 @@
         "reason": "Linux gate executed (01b5d82: suite exit 0, TestGate* PASS on Gatling copy 96c7632, native runner 125/0/0). The mandatory human gates are missing: native Windows run of the single package axiom-windows-validation-20261209-axi017.zip (SHA-256 fec5619e72f205e9850d93fb5ad096065f817fb90f4005980544434ac586ecd2, independent review APPROVED) and owner approval before the real cutover. Cutover risk: Gatling has no .gitattributes; with core.autocrlf=true the baseline does not match (docs/evidence/AXI-017/gate-evidence.md). macOS BLOCKED.",
         "owner": "coordinator",
         "unblock_condition": "Windows evidence zip returned with AXI-014..017 aggregates PASS or PARTIAL with only allowed skips, verified by the coordinator; then an independent DEEP review of AXI-017 and owner approval for the real cutover (decision on Gatling's .gitattributes).",
-        "continue_with": null,
         "since": "2026-12-09T17:24:55Z"
       }
     },
@@ -1760,6 +1764,419 @@
           "at": "2026-12-09T21:39:34Z"
         }
       ]
+    },
+    {
+      "id": "AXI-029",
+      "milestone": "M7",
+      "title": "Skill model, validation and inheritance",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-028"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-029",
+      "deliverable": "Skill source format, resolver of inheritance and `axiom skills validate`.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-029-AC01",
+          "description": "Valid skills are accepted; tests refuse an overridden or removed `final` section, an unfilled `abstract` section at resolution, a dropped parent requirement, unknown keys, and cycles in `extends` and `requires`, each with a stable error code."
+        },
+        {
+          "id": "AXI-029-AC02",
+          "description": "Contract check before execution: an input no earlier step produces, or an evidence type the skill cannot produce, is reported as an incompatibility with the names involved."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Core model without writes to user files; reviewed in depth with its block",
+      "review_block": "M7-SKILLS",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-030",
+      "milestone": "M7",
+      "title": "Deterministic compilation and non-destructive apply",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-029"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-030",
+      "deliverable": "Compiler, skills manifest, plan/apply and doctor check.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-030-AC01",
+          "description": "Two compilations of the same sources are byte-identical; a second apply writes nothing; the manifest records id, version, origin and hashes."
+        },
+        {
+          "id": "AXI-030-AC02",
+          "description": "Foreign and customized skills are never overwritten (proposal written instead); failure injection proves rollback; symlinks and paths outside the repository are refused; `axiom init` behaviour and its manifest are unchanged."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Writes files in user repositories",
+      "review_block": "M7-SKILLS",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-031",
+      "milestone": "M7",
+      "title": "Initial skill families and resolver",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-029",
+        "AXI-030"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-031",
+      "deliverable": "Six built-in skills and `axiom skills resolve`.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-031-AC01",
+          "description": "The six skills validate and compile; the base skills hold claim, authorized branch, scope, criteria, verification, evidence, reviewer independence, finding tracking and exact-commit rules as `final` sections; `implement-go` and `review-go` match the toolchain and conventions Axiom uses."
+        },
+        {
+          "id": "AXI-031-AC02",
+          "description": "Tests: Go resolves to the specialization; Java falls back to the generic skill with a stated reason; a required missing specialization, a missing capability or an unsupported review level stops with exit 5; the resolved level always equals the level of the plan."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Skill content and read-only resolution; reviewed in depth with its block",
+      "review_block": "M7-SKILLS",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-032",
+      "milestone": "M7",
+      "title": "Contracts, typed evidence, findings and skill lock",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-031"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-032",
+      "deliverable": "Typed contracts enforced by claim, submit, review and done; skill lock bound to the approved plan.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-032-AC01",
+          "description": "A PASS of the wrong type is refused (browser criterion with unit-test evidence); findings carry severity, category and phase; claim, review and done refuse a task whose skill is unresolved or differs from the lock."
+        },
+        {
+          "id": "AXI-032-AC02",
+          "description": "A changed locked skill or workflow used by an unfinished task blocks writes until a new approval, in Macro and in Micro; DONE tasks are unaffected."
+        },
+        {
+          "id": "AXI-032-AC03",
+          "description": "Trackers without the new fields give the same fingerprints and the same results as 0.2.2 (Macro, Micro, Lite and initialized projects); Micro works without `axiom init`; Lite fails closed on the new fields."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Changes state invariants and approvals",
+      "review_block": "M7-CONTRACTS",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-033",
+      "milestone": "M7",
+      "title": "Process journal and measurements",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-032"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-033",
+      "deliverable": "Journal, `axiom measure` and a reader of process data.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-033-AC01",
+          "description": "Every Macro transition leaves one event per revision; tests cover interruption between journal and tracker, concurrent writers, a malformed line and an unmatched start or end."
+        },
+        {
+          "id": "AXI-033-AC02",
+          "description": "The reader rebuilds the transitions of this repository from Git history without a journal and reports unobserved revisions as missing."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Additive data; the write path is covered by the block's deep review",
+      "review_block": "M7-RETRO",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-034",
+      "milestone": "M7",
+      "title": "Skill milestone-retrospective and ProcessImprovementPlan",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-033"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-034",
+      "deliverable": "Retrospective skill, metrics engine and versioned plan schema.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-034-AC01",
+          "description": "The plan contains bottlenecks with evidence, changes with current and proposed configuration, rationale, risks, benefit, quality impact, acceptance metrics and rollback; `check` refuses altered metrics and causes that rely on missing data."
+        },
+        {
+          "id": "AXI-034-AC02",
+          "description": "Missing data is reported as missing with a reason, never as zero; tests use complete, partial and empty histories."
+        },
+        {
+          "id": "AXI-034-AC03",
+          "description": "If times improve but regressions, missing checks or blocking findings at the gate increase, the plan proposes restoring the previous policy."
+        },
+        {
+          "id": "AXI-034-AC04",
+          "description": "When enabled, the first claim of a later milestone is refused until the retrospective of the closed one is recorded; a pending proposal does not block work."
+        },
+        {
+          "id": "AXI-034-AC05",
+          "description": "Real retrospectives of closed milestones of this repository are produced and versioned."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Priority function; drives later process changes",
+      "review_block": "M7-RETRO",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-035",
+      "milestone": "M7",
+      "title": "Delegations and development runs",
+      "priority": "P1",
+      "dependencies": [
+        "AXI-034"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-035",
+      "deliverable": "Authorizations and runs in the core and in the CLI.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-035-AC01",
+          "description": "Refused with tests: start without authorization, scope beyond the authorization or `authorized_milestones`, adaptive mode without process authorization, an agent approving its own authorization, use after revocation or expiry."
+        },
+        {
+          "id": "AXI-035-AC02",
+          "description": "A new process recovers id, scope, mode, state, policy version, authorizations and history, and resumes only if the authorization is still valid; claims outside the scope of the active run are refused; projects without runs behave as before."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Authorization boundary",
+      "review_block": "M7-RUN",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-036",
+      "milestone": "M7",
+      "title": "Controlled self-correction",
+      "priority": "P1",
+      "dependencies": [
+        "AXI-035"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-036",
+      "deliverable": "Process policy, bounded changes and rollback.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-036-AC01",
+          "description": "Within the limits and with the criteria met, an adaptive run applies the change; the record holds run, authorization, before, after, reason, metrics and policy version."
+        },
+        {
+          "id": "AXI-036-AC02",
+          "description": "Refused with tests: gates, started or closed tasks, acceptance criteria, mandatory checks, FAST, out-of-scope tasks, unmet or unmeasurable criteria, revoked authorization. The proposal stays pending and the run continues with the current policy."
+        },
+        {
+          "id": "AXI-036-AC03",
+          "description": "Rollback restores the previous values of tasks that have not started and records the reason."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Changes review levels under delegation",
+      "review_block": "M7-RUN",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-037",
+      "milestone": "M7",
+      "title": "Documentation, templates and adoption in Axiom",
+      "priority": "P1",
+      "dependencies": [
+        "AXI-036"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-037",
+      "deliverable": "Documentation, 0.3.0 templates and Axiom governed with its own skills.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-037-AC01",
+          "description": "Every documented command is executed and its result recorded; new and existing projects initialize and upgrade without losing customizations."
+        },
+        {
+          "id": "AXI-037-AC02",
+          "description": "The task records the resolved `implement-go` and `review-go` skills with version and hash, typed evidence, a review by an independent agent using the compiled skill, and phase measurements."
+        }
+      ],
+      "execution_mode": "STANDARD",
+      "mode_rationale": "Documentation and adoption of reviewed code",
+      "review_block": "M7-DOCS",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
+    },
+    {
+      "id": "AXI-038",
+      "milestone": "M7",
+      "title": "Axiom Skills gate",
+      "priority": "P0",
+      "dependencies": [
+        "AXI-029",
+        "AXI-030",
+        "AXI-031",
+        "AXI-032",
+        "AXI-033",
+        "AXI-034",
+        "AXI-035",
+        "AXI-036",
+        "AXI-037"
+      ],
+      "specification": "docs/AXIOM-TASKS.md#axi-038",
+      "deliverable": "Gate evidence, local 0.3.0 distribution and retrospective of M7.",
+      "acceptance_criteria": [
+        {
+          "id": "AXI-038-AC01",
+          "description": "End to end on temporary projects: new, already initialized with 0.2.2, Micro without `axiom init`, Go, and a stack without specialization; full suite, race detector, Lite tests and `go vet` for linux, windows and darwin without regressions."
+        },
+        {
+          "id": "AXI-038-AC02",
+          "description": "The use of skills in the real work of AXI-037 is verified from tracker, journal and commits; an adversarial review tries silent downgrades, self-authorization, scope widening and altered evidence."
+        },
+        {
+          "id": "AXI-038-AC03",
+          "description": "An interim retrospective of M7 with observed data is produced and checked before closure; the final one is recorded right after the gate, before any new milestone. Native Windows and macOS results are declared NOT_RUN unless executed."
+        }
+      ],
+      "execution_mode": "DEEP",
+      "mode_rationale": "Milestone gate",
+      "review_block": "M7-GATE",
+      "status": "TODO",
+      "attempt": 0,
+      "evidence": [],
+      "owner": null,
+      "claim_id": null,
+      "branch": null,
+      "worktree": null,
+      "base_sha": null,
+      "head_sha": null,
+      "integrated_sha": null,
+      "claimed_at": null,
+      "updated_at": null,
+      "review": null,
+      "blocker": null
     }
   ]
 }

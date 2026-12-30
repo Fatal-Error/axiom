@@ -1,0 +1,68 @@
+# Axiom Skills — design of milestone M7
+
+Status: proposed. M7 is registered in the backlog but not authorized: no task can be claimed until the owner approves it (decision D013, then `authorized_milestones`). Requirements and acceptance criteria are in `docs/AXIOM-TASKS.md` (M7); this document explains the choices.
+
+Agents change. Rules remain. Skills describe *how* to work; the Go core keeps deciding *whether* a transition is allowed. No scheduler, no agent launcher, no network, no new dependency (stdlib only). Nothing is taken from DEFT: no code, no dependency.
+
+## What exists and is reused
+
+| Need | Already in Axiom | M7 change |
+|---|---|---|
+| Plan approval | Micro fingerprint (request, policy, plan fields); Macro `authorized_milestones` and baseline SHA-256 | skill lock stored inside `execution_policy`, so the Micro fingerprint covers it with no format change |
+| Non-destructive generation | `internal/project` plan/apply: manifest, hashes, proposals, backup, journal, rollback | same engine, second manifest |
+| Evidence | one result per criterion, exact head, SHA-256 for local Micro evidence | optional type |
+| Review | independence, allowed kinds per mode, head match | optional structured findings |
+| Task brief | `axiom brief` | adds the resolved skills and expected evidence |
+| Checks | `axiom verify` profiles with approval and durations | reused, not duplicated |
+| Process data | `claimed_at`, `reviewed_at`, `previous_attempts`, Micro `events.jsonl`, Git history of `tasks.json` | Macro journal and explicit phase measurements |
+
+Measured on this repository before M7: 99 committed snapshots of `tasks.json` give 98 distinct revisions out of 168 and 9 `CHANGES_REQUESTED` rounds. Review start, token use and finding severity are not recorded in structured form: the retrospective must report them as missing.
+
+## Skills
+
+**Source.** One Markdown file, `SKILL.src.md`, with a JSON object as front matter (strict decoding, unknown keys refused) and sections marked by kind: `## final: Title {#id}`, `## abstract: ...`, `## default: ...`. Built-in skills are embedded in the binary; project skills live in `.axiom/skills/<id>/`. A project skill cannot reuse a built-in id: it extends it.
+
+**Front matter.** `id`, `version`, `description`, `purpose`, `role` (`implement`, `review`, `retrospective`), `stack`, `extends`, `requires`, `inputs`, `outputs`, `prerequisites`, `capabilities`, `evidence`, `review_levels`.
+
+**Inheritance.** Single parent, any depth. `final` sections cannot be redefined or removed; `abstract` ones must be filled before a skill can be resolved; `default` ones can be replaced. A child can add requirements, never drop them. Cycles in `extends` or `requires` are errors.
+
+**Compilation.** Deterministic: ordinary `SKILL.md` files under `.agents/skills/<id>/`, and also under `.claude/skills/<id>/` when that adapter is selected. An adapter is only an output location; it carries no rules. `.axiom/skills.manifest.json` records id, version, origin, source hash and output hash. Foreign and customized files are kept and the new version is written as a proposal, as `axiom init` does.
+
+**Resolution.** Input: task, role, stack (from the plan, otherwise from the configured or detected stacks). Result: the specialization, or the generic skill with the reason for the fallback. It stops with exit 5 when the plan requires a specialization that is missing, a capability is missing, or the skill does not support the task's review level. The level always comes from the plan; a skill cannot lower it. `claim` makes the same check, so a task that cannot be resolved does not start.
+
+## Contracts
+
+`TaskBrief -> ChangeSet -> EvidenceBundle -> ReviewVerdict -> transition`. These are typed views of data the tracker already holds, not new stores. `skills validate` checks before execution that each input of a step is an output of an earlier one, and that the evidence types a task requires can be produced by its skill. Criteria can declare `evidence_type` (`unit-test`, `integration-test`, `e2e`, `browser`, `static-analysis`, `build`, `inspection`, `document`): a PASS of another type is refused. A correct format does not prove that the evidence is true: exact heads, committed artifacts and independent review stay mandatory.
+
+**Lock.** `execution_policy.skills` holds the version and hash of each skill and of the workflow, plus per-task stack and `required` flags. If a locked skill used by an unfinished task changes, writes stop until a new approval: the plan fingerprint in Micro, `axiom skills lock --fingerprint` in Macro. DONE tasks are not affected. A tracker without the lock behaves as today.
+
+## Process measurement and retrospective
+
+- Every Macro write by the Go CLI appends an event to `.axiom/journal.jsonl` (versioned) before `tasks.json` is replaced, as Micro does. `axiom measure` records start and end of implementation, verification and review, with optional tokens.
+- `axiom retrospective plan --milestone M` computes metrics from the journal and, where it has no data, from the Git history of `tasks.json`. Each metric has a source, a sample size and a coverage; missing data is `null` with a reason, never zero.
+- The result is a `ProcessImprovementPlan` (JSON): bottlenecks linked to metrics, proposed changes, current and proposed configuration, risks, quality impact, acceptance metrics, rollback. The agent running the skill completes causes and rationale; `retrospective check` recomputes the metrics and refuses altered values, or causes that cite missing ones.
+- When the policy enables it, the first claim of a later milestone is refused until the closed milestone has a recorded retrospective. A pending proposal never blocks work.
+
+## Runs and controlled self-correction
+
+- Two separate authorizations: *development* (milestones, modes) and *process* (allowed changes, limits, criteria). Each is approved by fingerprint, recorded, revocable and optionally expiring. Neither widens `authorized_milestones`.
+- Run modes: `SUPERVISED`, `AUTOPILOT`, `ADAPTIVE_AUTOPILOT` (needs both authorizations). One active run per project; state and history in `tasks.json` under the usual lock and revision check. While a run is active, claims outside its scope are refused. A run starts no agent.
+- The only process change in M7 is a review recalibration between DEEP and STANDARD for a category and risk class. It applies to never-started tasks of that class; gates, claimed tasks and closed tasks are excluded. Everything else needs the owner.
+- Each change has an id, the run, the authorization, before and after values, the reason and the metrics, and can be rolled back. Outside the limits it stays pending.
+- Runs and automatic changes are Macro only: a Micro mode change alters the approved fingerprint and always needs the user.
+
+## Compatibility
+
+- All new `tasks.json` fields are optional and omitted when unused: existing fingerprints do not change. Axiom 0.2.2 and earlier refuse a tracker that uses them (strict decoding) instead of ignoring them.
+- The Lite tracker (`scripts/tasks.py`) gets one check: it refuses to write a tracker that uses the new governance fields, because it cannot enforce them.
+- Micro still works without `axiom init`, with built-in skills.
+
+## Known limits
+
+- Axiom records a declared identity; it cannot prove cryptographically that a person typed an approval. M7 separates approver from agent, requires the fingerprint and keeps an audit trail, but an agent with full shell access that lies about the approver is only detectable, not prevented.
+- Token counts are declared by the agent. Metrics are marked as declared or observed.
+- M7 has no new native Windows run: cross-compilation and `go vet` only, unless the owner runs the native package. macOS stays unverified.
+
+## Not included
+
+Marketplace or remote skills, agent plugins, YAML, multiple inheritance, specializations other than Go, automatic changes other than the DEEP/STANDARD recalibration, push and release.
