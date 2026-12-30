@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"axiom/internal/domain"
+	"axiom/internal/project"
 	"axiom/internal/skills"
 )
 
@@ -15,9 +17,11 @@ func cmdSkills(argv []string) int {
 		switch argv[0] {
 		case "validate":
 			return cmdSkillsValidate(argv[1:])
+		case "compile":
+			return cmdSkillsCompile(argv[1:])
 		}
 	}
-	fmt.Fprintln(os.Stderr, "usage: axiom skills validate [--root DIR]")
+	fmt.Fprintln(os.Stderr, "usage: axiom skills validate|compile [--root DIR]")
 	return exitBadInput
 }
 
@@ -65,5 +69,50 @@ func cmdSkillsValidate(argv []string) int {
 	if len(errs) > 0 {
 		return exitError
 	}
+	return exitOK
+}
+
+// cmdSkillsCompile plans by default; --apply writes.
+func cmdSkillsCompile(argv []string) int {
+	fs := flag.NewFlagSet("skills compile", flag.ContinueOnError)
+	apply := fs.Bool("apply", false, "write the compiled skills (default: plan only)")
+	adapters := fs.String("adapters", "", "comma-separated adapters that need their own copy (claude), or none")
+	root, _, _, code := loadSkills(fs, argv)
+	if code != exitOK {
+		return code
+	}
+	var selected []string
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "adapters" {
+			selected = []string{}
+			for _, a := range strings.Split(*adapters, ",") {
+				if a = strings.TrimSpace(a); a != "" && a != "none" {
+					selected = append(selected, a)
+				}
+			}
+		}
+	})
+	c, err := skills.PlanCompile(root, selected)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR:", err)
+		return exitBadInput
+	}
+	data := map[string]interface{}{"plan": c, "applied": false}
+	for _, x := range c.Conflicts {
+		fmt.Fprintln(os.Stderr, "ERROR: conflict:", x)
+	}
+	if len(c.Conflicts) > 0 {
+		printJSON(envelope{SchemaVersion: 1, Command: "skills compile", Data: data})
+		return exitState
+	}
+	if *apply {
+		res, err := project.ApplyInit(c.InitPlan)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "ERROR:", err)
+			return exitError
+		}
+		data["applied"], data["result"] = true, res
+	}
+	printJSON(envelope{SchemaVersion: 1, Command: "skills compile", Data: data})
 	return exitOK
 }

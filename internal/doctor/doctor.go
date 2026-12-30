@@ -17,6 +17,7 @@ import (
 
 	"axiom/internal/domain"
 	"axiom/internal/project"
+	"axiom/internal/skills"
 	"axiom/internal/store"
 	"axiom/internal/verify"
 )
@@ -61,6 +62,7 @@ func Run(root string) *Report {
 	}
 	cfg := r.config(root)
 	r.manifest(root)
+	r.skills(root)
 	var t *domain.Tracker
 	if _, err := os.Lstat(filepath.Join(root, "tasks.json")); cfg != nil && cfg.IntegrationBranch == "" && errors.Is(err, fs.ErrNotExist) {
 		r.add("tracker", OK, "Micro only (no integration_branch, no Macro backlog): see `axiom --micro status`")
@@ -145,6 +147,40 @@ func (r *Report) manifest(root string) {
 	}
 	if drift == 0 {
 		r.add("manifest", OK, "%d generated files unchanged (template %s)", len(m.Files), m.TemplateVersion)
+	}
+}
+
+// skills reports compiled skills that differ from their sources; silent when the
+// project never compiled any.
+func (r *Report) skills(root string) {
+	if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(skills.ManifestPath))); errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	c, err := skills.PlanCompile(root, nil)
+	if err != nil {
+		r.add("skills", Fail, "%v", err)
+		return
+	}
+	for _, x := range c.Conflicts {
+		r.add("skills", Fail, "%s", x)
+	}
+	drift := len(c.Conflicts)
+	for _, a := range c.Actions {
+		switch a.Action {
+		case project.ActCreate, project.ActUpdate:
+			r.add("skills.file", Warn, "%s: missing or older than its source: `axiom skills compile --apply`", a.Path)
+			drift++
+		case project.ActKeepCustomized, project.ActKeepForeign:
+			r.add("skills.file", Warn, "%s: %s (kept; proposal in %s)", a.Path, a.Reason, a.Proposal)
+			drift++
+		}
+	}
+	for _, x := range c.Stale {
+		r.add("skills.file", Warn, "%s: its skill or adapter is no longer selected: delete it if unused", x)
+		drift++
+	}
+	if drift == 0 {
+		r.add("skills", OK, "%d compiled skills match their sources", len(c.Skills))
 	}
 }
 

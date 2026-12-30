@@ -28,8 +28,8 @@ var base = src(m("base", `"role":"implement","capabilities":["git"],"evidence":[
 
 const fill = "## default: Tools {#tools}\nUse go.\n"
 
-// project writes sources (id -> text) as project skills and loads them.
-func project(t *testing.T, sources map[string]string) (*Set, domain.Errors) {
+// loadSources writes sources (id -> text) as project skills and loads them.
+func loadSources(t *testing.T, sources map[string]string) (*Set, domain.Errors) {
 	t.Helper()
 	root := t.TempDir()
 	for id, text := range sources {
@@ -58,7 +58,7 @@ func has(errs domain.Errors, code, text string) bool {
 }
 
 func TestInheritance(t *testing.T) {
-	set, errs := project(t, map[string]string{"base": base,
+	set, errs := loadSources(t, map[string]string{"base": base,
 		"child": src(m("child", `"extends":"base","stack":"go","capabilities":["git","go"]`), fill+"\n## final: Lock {#lock}\nNew rule.\n")})
 	if len(errs) > 0 {
 		t.Fatal(errs)
@@ -123,7 +123,7 @@ func TestRefused(t *testing.T) {
 		"requires a base": {map[string]string{"base": base, "a": src(m("a", `"role":"implement","requires":["base"],`+ioImpl), fill)},
 			"section.abstract_unfilled", "a requires base"},
 	} {
-		set, errs := project(t, c.sources)
+		set, errs := loadSources(t, c.sources)
 		_, verrs := set.Validate()
 		if errs = append(errs, verrs...); !has(errs, c.code, c.text) {
 			t.Errorf("%s: want %s (%s), got %v", name, c.code, c.text, errs)
@@ -134,7 +134,7 @@ func TestRefused(t *testing.T) {
 func TestContractsBeforeExecution(t *testing.T) {
 	impl := src(m("impl", `"role":"implement","evidence":["unit-test"],`+ioImpl), fill)
 	verdict := `"outputs":[{"contract":"ReviewVerdict","fields":["task_id","head_sha","reviewer","result","summary"]}]`
-	set, errs := project(t, map[string]string{"impl": impl,
+	set, errs := loadSources(t, map[string]string{"impl": impl,
 		"ok":    src(m("ok", `"role":"review","inputs":[{"contract":"ChangeSet","fields":["head_sha"]}],`+verdict), fill),
 		"needs": src(m("needs", `"role":"review","inputs":[{"contract":"ChangeSet","fields":["files"]}],`+verdict), fill),
 		"mute":  src(m("mute", `"role":"review","outputs":[{"contract":"ReviewVerdict","fields":["result"]}]`), fill)})
@@ -156,13 +156,13 @@ func TestSourceSafetyAndHash(t *testing.T) {
 	old := builtin
 	defer func() { builtin = old }()
 	builtin = fstest.MapFS{"base/" + SourceFile: {Data: []byte(base)}}
-	_, errs := project(t, map[string]string{"base": base})
+	_, errs := loadSources(t, map[string]string{"base": base})
 	if !has(errs, "skill.id_reserved", "base") {
 		t.Fatal(errs)
 	}
 	builtin = nil
 	hash := func(text string) string {
-		set, errs := project(t, map[string]string{"base": base, "child": text})
+		set, errs := loadSources(t, map[string]string{"base": base, "child": text})
 		r, rerr := set.Resolve("child")
 		if len(errs)+len(rerr) > 0 {
 			t.Fatal(errs, rerr)

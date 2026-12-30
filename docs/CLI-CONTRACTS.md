@@ -302,3 +302,11 @@ Reads the built-in skills and the project skills in `.axiom/skills/<id>/SKILL.sr
 **Contracts.** `TaskBrief`, `ChangeSet`, `EvidenceBundle`, `ReviewVerdict`, `ProcessData`, `ProcessImprovementPlan`; fields and types are in `internal/skills/contracts.go`. Validation checks every implementation/review pair: an input that nothing earlier supplies, or a missing output the core needs, is an error.
 
 Error codes: `skill.*` (source and metadata), `section.*` (`final_override`, `abstract_unfilled`, `abstract_again`, `heading`, `outside`, `fence`, `duplicate`, `empty`), `inherit.*` (`dropped`, `role`, `stack`), `extends.cycle`, `requires.cycle`, `contract.*` (`unknown`, `fields`, `duplicate`, `input_unavailable`, `output_missing`, `evidence_type`).
+
+### `axiom skills compile [--root DIR] [--adapters LIST] [--apply]` (AXI-030)
+
+Without `--apply` it is a plan and writes nothing. Every usable skill (bases excluded) becomes a standard `SKILL.md` in `.agents/skills/<id>/`; the `claude` adapter adds an identical copy in `.claude/skills/<id>/`. Adapters come from `--adapters` (`none` for no copy), otherwise from `.axiom/config.toml`, otherwise from the last compilation. If any skill is invalid nothing is compiled.
+
+`data.plan` contains `root`, `adapters`, `skills[{id, version, origin, chain, source_sha256, sha256}]`, `actions` (as `axiom init`), `stale`, `conflicts`, `manifest_changed`; with `--apply` also `result{written, backup_dir}`. Same rules as `axiom init`: foreign and customized files are kept and the new version goes to `.axiom/proposals/`, replaced files are backed up, a failure is rolled back, symlinks are refused. Files whose skill or adapter is no longer selected are listed in `stale` and never deleted. Exit: 0; 1 write error (rolled back); 2 invalid input or skills; 3 conflicts.
+
+`.axiom/skills.manifest.json` (to be versioned) holds `schema_version`, `adapters`, `skills` and `files[{path, skill, sha256}]`; it has no timestamps, so equal sources give equal bytes. `axiom doctor` adds the checks `skills` and `skills.file` when the manifest exists.

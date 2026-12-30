@@ -70,6 +70,70 @@ type InitPlan struct {
 	Ambiguities     []string     `json:"ambiguities"` // from discovery: decisions the config settles, to be checked
 	ManifestChanged bool         `json:"manifest_changed"`
 	manifest        *Manifest
+	what            string // what is applied, for messages: "init" when empty
+	manifestPath    string // ManifestPath when empty
+	manifestRaw     []byte // serialized manifest of another generator (PlanManaged)
+}
+
+func (p *InitPlan) label() string {
+	if p.what == "" {
+		return "init"
+	}
+	return p.what
+}
+
+// manifestFile is the manifest an apply writes: where and what.
+func (p *InitPlan) manifestFile() (string, []byte) {
+	if p.manifestPath != "" {
+		return p.manifestPath, p.manifestRaw
+	}
+	raw, _ := json.MarshalIndent(p.manifest, "", "  ")
+	return ManifestPath, append(raw, '\n')
+}
+
+// ManagedFile is one generated file another package hands to PlanManaged.
+type ManagedFile struct {
+	Path    string
+	Content []byte
+}
+
+// PlanManaged plans generated files with the rules of init (ApplyInit carries
+// the plan out): missing files are created, unmodified ones updated, edited and
+// foreign ones kept with a proposal. recorded: path to hash of the last apply.
+// manifest serializes the new manifest from the hashes to record.
+func PlanManaged(root, what, manifestPath string, files []ManagedFile, recorded map[string]string, manifest func(hashes map[string]string) ([]byte, error)) (*InitPlan, error) {
+	p := &InitPlan{Root: root, Actions: []FileAction{}, Conflicts: []string{}, Ambiguities: []string{}, what: what, manifestPath: manifestPath}
+	for _, base := range []string{".axiom", manifestPath, backupRoot, proposalRoot} {
+		if reason := unsafePath(root, base); reason != "" {
+			p.Conflicts = append(p.Conflicts, base+": "+reason)
+		}
+	}
+	if len(p.Conflicts) > 0 {
+		return p, nil
+	}
+	hashes := map[string]string{}
+	for _, f := range files {
+		a := p.classify(f.Path, f.Content, true, recorded)
+		switch a.Action {
+		case ActConflict:
+			p.Conflicts = append(p.Conflicts, a.Path+": "+a.Reason)
+		case ActCreate, ActUpdate, ActUnchanged, ActAdopt:
+			hashes[a.Path] = sum(a.content)
+		case ActKeepCustomized:
+			hashes[a.Path] = recorded[a.Path]
+		}
+		p.Actions = append(p.Actions, a)
+	}
+	var err error
+	if p.manifestRaw, err = manifest(hashes); err != nil {
+		return nil, err
+	}
+	current, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(manifestPath)))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	p.ManifestChanged = err != nil || !bytes.Equal(current, p.manifestRaw)
+	return p, nil
 }
 
 // Writes reports whether applying the plan would change anything.
@@ -409,12 +473,16 @@ type Journal struct {
 // failBeforeWrite injects a failure before the n-th file write (tests only; -1 disables).
 var failBeforeWrite = -1
 
+// FailBeforeWrite sets the injection point from other packages' tests; it
+// returns the function that disables it again.
+func FailBeforeWrite(n int) func() { failBeforeWrite = n; return func() { failBeforeWrite = -1 } }
+
 // ApplyInit carries out a plan. It refuses plans with conflicts and writes
 // nothing when there is nothing to change. Every replaced file is backed up
 // first; on failure the written files are rolled back and the journal says so.
 func ApplyInit(p *InitPlan) (res *ApplyResult, err error) {
 	if len(p.Conflicts) > 0 {
-		return nil, fmt.Errorf("init conflicts, nothing written: %s", strings.Join(p.Conflicts, "; "))
+		return nil, fmt.Errorf("%s conflicts, nothing written: %s", p.label(), strings.Join(p.Conflicts, "; "))
 	}
 	res = &ApplyResult{Written: []string{}}
 	if !p.Writes() {
@@ -444,8 +512,8 @@ func ApplyInit(p *InitPlan) (res *ApplyResult, err error) {
 		}
 	}
 	if p.ManifestChanged {
-		raw, _ := json.MarshalIndent(p.manifest, "", "  ")
-		steps = append(steps, step{ManifestPath, append(raw, '\n'), 0o644, JournalEntry{Path: ManifestPath, Op: proposalOp(p.Root, ManifestPath)}})
+		rel, raw := p.manifestFile()
+		steps = append(steps, step{rel, raw, 0o644, JournalEntry{Path: rel, Op: proposalOp(p.Root, rel)}})
 	}
 	for i := range steps {
 		if steps[i].entry.Op == "update" && steps[i].entry.Backup == "" {
@@ -498,9 +566,9 @@ func ApplyInit(p *InitPlan) (res *ApplyResult, err error) {
 			failures = append(failures, "journal: "+err.Error())
 		}
 		if len(failures) > 0 {
-			return fmt.Errorf("init failed (%v) and rollback is incomplete: %s; recover from %s", cause, strings.Join(failures, "; "), journalPath)
+			return fmt.Errorf("%s failed (%v) and rollback is incomplete: %s; recover from %s", p.label(), cause, strings.Join(failures, "; "), journalPath)
 		}
-		return fmt.Errorf("init failed and was rolled back (journal %s): %w", journalPath, cause)
+		return fmt.Errorf("%s failed and was rolled back (journal %s): %w", p.label(), journalPath, cause)
 	}
 	for n, s := range steps {
 		if n == failBeforeWrite {
