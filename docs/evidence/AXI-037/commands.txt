@@ -1,0 +1,135 @@
+exit 0  python3 scripts/dist.py --version 0.3.0 --targets linux/amd64 --out TMP/build/axiom-0.3.0
+exit 0  sha256sum -c axiom-0.3.0.tar.gz.sha256
+exit 0  tar -xzf axiom-0.3.0.tar.gz
+exit 0  sh axiom-0.3.0/install.sh
+# app
+exit 0  axiom init --plan --integration-branch main --adapters claude
+exit 0  axiom init --apply --integration-branch main --adapters claude
+exit 0  axiom version
+exit 0  axiom validate
+exit 0  axiom doctor
+exit 0  axiom status
+exit 0  axiom ready
+exit 0  axiom handoff
+exit 0  axiom verify --approve
+exit 0  axiom verify
+exit 0  axiom import --format plan --from plan.json
+exit 0  axiom import --format plan --from plan.json --apply --expect-revision 1
+exit 0  axiom validate
+exit 0  axiom brief APP-001
+exit 0  axiom claim APP-001 --owner agent --expect-revision 2
+exit 0  axiom block APP-001 --claim 79281cc4-0047-405b-bda5-c8776a425f07 --reason waiting --unblock answer --expect-revision 3
+exit 0  axiom unblock APP-001 --reason answered --expect-revision 4
+exit 0  axiom claim APP-001 --owner agent --expect-revision 5
+exit 0  axiom release APP-001 --claim 87fffa6e-d465-464f-878c-5b1aa11393c2 --reason later --expect-revision 6
+exit 0  axiom claim APP-001 --owner agent --branch work/app-001 --expect-revision 7
+exit 0  axiom submit APP-001 --claim 1d8ac801-fc6a-4807-94d8-b637e5d5081f --head 5b77ff9fc0b05ced57c456d499dd5056a17bdd91 --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS:unit-test --expect-revision 8
+exit 0  axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary ok --head 5b77ff9fc0b05ced57c456d499dd5056a17bdd91 --expect-revision 9
+exit 0  axiom done APP-001 --integrated 4f859d5ed6b5fc963264dbf883369752c5e75190 --expect-revision 10
+exit 0  axiom reopen APP-001 --reason defect --expect-revision 11
+exit 0  axiom --micro new
+exit 0  axiom --micro validate
+exit 0  axiom --micro status
+exit 0  axiom --micro approve --by ada --summary 'plan ok' --fingerprint 9005f40df3ea --expect-revision 1798650391
+exit 0  axiom --micro claim MT-001 --owner agent-1 --worktree TMP/wt-mt-001 --root TMP/app --expect-revision 1798650392
+exit 0  axiom --micro release MT-001 --claim 3968f995-ec40-4617-b207-299c8ad615a2 --reason 'one agent is enough' --expect-revision 1798650393
+exit 0  axiom --micro claim MT-001 --owner agent --branch feature/PROJ-1 --expect-revision 1798650394
+exit 0  axiom --micro submit MT-001 --claim 4a269969-993c-4abf-94dd-fbf59bf8e417 --head f26a74d50c7faec2e73380af2a391a0a374a7111 --evidence MT-001-AC01:.axiom/evidence/MT-001.md:PASS --expect-revision 1798650395
+exit 0  axiom --micro review MT-001 --reviewer reviewer-1 --result APPROVED --type block --summary ok --head f26a74d50c7faec2e73380af2a391a0a374a7111 --expect-revision 1798650396
+exit 0  axiom --micro done MT-001 --integrated f26a74d50c7faec2e73380af2a391a0a374a7111 --expect-revision 1798650397
+exit 0  axiom --micro claim MT-002 --owner agent --branch feature/PROJ-1 --expect-revision 1798650398
+exit 0  axiom --micro submit MT-002 --claim 84069cf7-a0e6-4151-9f33-639f16348b71 --head f4cd17c804ff3716495cea240ba9aa8506d4b92e --evidence MT-002-AC01:.axiom/evidence/MT-002.md:PASS --expect-revision 1798650399
+exit 0  axiom --micro review MT-002 --reviewer reviewer-1 --result APPROVED --type deep --summary ok --head f4cd17c804ff3716495cea240ba9aa8506d4b92e --expect-revision 1798650400
+exit 0  axiom --micro done MT-002 --integrated f4cd17c804ff3716495cea240ba9aa8506d4b92e --expect-revision 1798650401
+exit 0  axiom --micro new --expect-revision 1798650402
+exit 0  axiom --micro new --cancel 'another request' --expect-revision 1798650403
+# own
+exit 0  axiom init --plan --micro --adapters claude
+exit 0  axiom init --apply --micro --adapters claude
+exit 0  axiom doctor
+exit 0  axiom init --apply --integration-branch main
+exit 0  axiom import --format memento-v2 --from REPO/internal/importer/testdata/memento-v2.json --integration-branch main
+exit 0  axiom import --format memento-v2 --from REPO/internal/importer/testdata/memento-v2.json --integration-branch main --apply
+# skills
+exit 0  axiom init --apply --integration-branch main --adapters claude
+exit 0  axiom import --format plan --from plan.json
+exit 0  axiom import --format plan --from plan.json --apply --expect-revision 1
+exit 0  axiom validate
+exit 0  axiom skills validate
+exit 0  axiom skills resolve --task APP-001 --role implement
+exit 0  axiom skills resolve --task APP-001 --role implement --markdown
+exit 0  axiom skills compile
+exit 0  axiom skills compile --apply
+exit 0  axiom doctor
+exit 0  axiom skills validate
+exit 0  axiom skills resolve --task APP-001 --role implement
+exit 0  axiom skills compile --apply
+exit 0  axiom skills resolve --task APP-001 --role review
+exit 5  axiom skills resolve --task APP-001 --role review --require-specialization
+exit 0  axiom skills resolve --task APP-001 --role review --capability browser
+exit 0  axiom skills lock
+exit 0  axiom skills lock --apply --expect-revision 2 --by ada --fingerprint 68dea6f1238d
+exit 5  axiom skills lock --task APP-001=python,required
+exit 0  axiom skills lock --task APP-001=none
+exit 0  axiom --micro new
+exit 0  axiom --micro skills resolve --task MT-001 --role implement
+exit 0  axiom --micro skills lock
+exit 0  axiom --micro skills lock --apply --expect-revision 1798650392
+exit 0  axiom run authorize --kind development --agent agent --milestone M1 --milestone M2 --mode AUTOPILOT --mode ADAPTIVE_AUTOPILOT --expires 2099-01-31T18:00:00Z
+exit 0  axiom run authorize --kind development --agent agent --milestone M1 --milestone M2 --mode AUTOPILOT --mode ADAPTIVE_AUTOPILOT --expires 2099-01-31T18:00:00Z --by ada --fingerprint 2175fc5a5ed2 --expect-revision 3
+exit 0  axiom run authorize --kind process --agent agent --milestone M1 --milestone M2 --change review_recalibration --class docs/low --criterion 'findings.gate_only<=0'
+exit 0  axiom run authorize --kind process --agent agent --milestone M1 --milestone M2 --change review_recalibration --class docs/low --criterion 'findings.gate_only<=0' --by ada --fingerprint 054267a7d30d --expect-revision 4
+exit 0  axiom run start --agent agent --mode ADAPTIVE_AUTOPILOT --authorization A1 --process-authorization A2 --expect-revision 5
+exit 0  axiom run status
+exit 0  axiom run stop --by ada --reason pause --expect-revision 6
+exit 0  axiom run resume --agent agent --expect-revision 7
+exit 0  axiom claim APP-001 --owner agent --branch work/app-001 --expect-revision 8
+exit 0  axiom measure start APP-001 --phase implementation
+exit 0  axiom measure end APP-001 --phase implementation --tokens 12000
+exit 0  axiom submit APP-001 --claim ffb24197-0b87-40a0-8a52-abff44cceda5 --head 6682d7e5360b7625262c1eee5b37ce180de18051 --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS:unit-test --expect-revision 9
+exit 0  axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary checked --head 6682d7e5360b7625262c1eee5b37ce180de18051 --findings findings.json --expect-revision 10
+exit 0  axiom done APP-001 --integrated 8e9cdcd4e6baebea8ec450133f2b89112a8fb7fa --expect-revision 11
+exit 0  axiom retrospective plan --milestone M1
+exit 5  axiom retrospective check --milestone M1 --interim
+exit 0  axiom claim APP-002 --owner agent --branch main --expect-revision 12
+exit 0  axiom submit APP-002 --claim 1e31ce4f-ce8f-4866-87d6-d071c1697951 --head 2de98a0632306c541056e75e2447b3cf84ca10c1 --evidence APP-002-AC01:docs/evidence/APP-002.md:PASS --expect-revision 13
+exit 0  axiom review APP-002 --reviewer reviewer-1 --result APPROVED --type deep --summary ok --head 2de98a0632306c541056e75e2447b3cf84ca10c1 --expect-revision 14
+exit 0  axiom done APP-002 --integrated 2de98a0632306c541056e75e2447b3cf84ca10c1 --expect-revision 15
+exit 0  axiom skills resolve --task APP-002 --role retrospective --markdown
+exit 0  axiom retrospective check --milestone M1
+exit 0  axiom retrospective record --milestone M1 --by agent --expect-revision 16
+exit 0  axiom retrospective config --max-agents 5 --rule majority --by ada --expect-revision 17
+exit 0  axiom retrospective convene --milestone M1 --agent agent --expect-revision 18
+exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-8ef0af7c-1 --option proposed --reason 'reviews of this class found nothing' --expect-revision 19
+exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-8ef0af7c-2 --option proposed --reason 'reviews of this class found nothing' --expect-revision 20
+exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-8ef0af7c-3 --option proposed --reason 'reviews of this class found nothing' --expect-revision 21
+exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-8ef0af7c-4 --option proposed --reason 'reviews of this class found nothing' --expect-revision 22
+exit 0  axiom retrospective vote --milestone M1 --change CH-1 --agent M1-8ef0af7c-5 --option proposed --reason 'reviews of this class found nothing' --expect-revision 23
+exit 0  axiom retrospective choose --milestone M1 --change CH-2 --new 'one shared checklist for reviews' --by ada --reason simpler --expect-revision 24
+exit 0  axiom retrospective choose --milestone M1 --change CH-3 --postpone --by ada --reason 'wait for M2' --expect-revision 25
+exit 0  axiom retrospective choose --milestone M1 --change CH-3 --option keep --by ada --reason 'not needed' --expect-revision 26
+exit 0  axiom retrospective rollback C1 --by ada --reason 'defects at the gate' --expect-revision 27
+exit 0  axiom run revoke A1 --by ada --reason 'milestone finished' --expect-revision 28
+exit 0  axiom run stop --end --by ada --reason 'milestone finished' --expect-revision 29
+exit 0  axiom validate
+exit 0  axiom skills validate
+exit 0  axiom skills compile
+exit 0  axiom doctor
+exit 0  axiom validate
+# upgrade-False
+exit 0  axiom init --apply --integration-branch main --adapters claude
+exit 0  axiom status
+exit 0  axiom init --plan
+exit 0  axiom init --apply
+exit 0  axiom validate
+exit 0  axiom skills compile --apply
+exit 0  axiom skills compile --apply
+# upgrade-True
+exit 0  axiom init --apply --integration-branch main --adapters claude
+exit 0  axiom status
+exit 0  axiom init --plan
+exit 0  axiom init --apply
+exit 0  axiom validate
+exit 0  axiom skills compile --apply
+exit 0  axiom skills compile --apply
+exit 0  sh TMP/axiom-0.3.0/install.sh --uninstall
