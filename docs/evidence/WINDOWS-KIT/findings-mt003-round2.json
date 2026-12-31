@@ -1,0 +1,4 @@
+[
+ {"id": "H1", "severity": "P2", "blocking": true, "category": "correctness", "phase": "implementation", "summary": "Test helpers of cmd/axiom read the pipe only after the command: on Windows (4096 bytes) four tests hang until the timeout"},
+ {"id": "H2", "severity": "P3", "blocking": false, "category": "correctness", "phase": "implementation", "summary": "Suspected: Python of the Microsoft Store redirects files under AppData; Lite may see other paths and leave small files"}
+]
