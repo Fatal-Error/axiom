@@ -1,0 +1,26 @@
+[
+ {
+  "id": "F8",
+  "severity": "P2",
+  "blocking": true,
+  "category": "correctness",
+  "phase": "implementation",
+  "summary": "With the empty Git configuration of the F3 fix, Lite fails where the host name has no domain; Git's message holds user and host name"
+ },
+ {
+  "id": "F3",
+  "severity": "P3",
+  "blocking": false,
+  "category": "correctness",
+  "phase": "implementation",
+  "summary": "Git still reads the ignore file of the user in XDG_CONFIG_HOME"
+ },
+ {
+  "id": "F5",
+  "severity": "P3",
+  "blocking": false,
+  "category": "security",
+  "phase": "implementation",
+  "summary": "A name with accent and apostrophe may stay in report.json written by 5.1"
+ }
+]

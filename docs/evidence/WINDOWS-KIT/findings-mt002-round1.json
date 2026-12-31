@@ -1,0 +1,66 @@
+[
+ {
+  "id": "F1",
+  "severity": "P2",
+  "blocking": true,
+  "category": "correctness",
+  "phase": "implementation",
+  "summary": "README mode table: AUTOPILOT too may change the review level, in milestones not started; the second authorization is for running ones"
+ },
+ {
+  "id": "F2",
+  "severity": "P2",
+  "blocking": true,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "README never says run start, nor that authorize needs the revision"
+ },
+ {
+  "id": "F3",
+  "severity": "P2",
+  "blocking": true,
+  "category": "correctness",
+  "phase": "implementation",
+  "summary": "README quick start: the lines after the Micro-only adoption fail there"
+ },
+ {
+  "id": "F4",
+  "severity": "P3",
+  "blocking": false,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "README Micro: nothing says to write the plan between new and approve"
+ },
+ {
+  "id": "F5",
+  "severity": "P3",
+  "blocking": false,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "README: 'nothing turns itself on' is too strong, the journal is created"
+ },
+ {
+  "id": "F6",
+  "severity": "P3",
+  "blocking": false,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "README: the native Windows run was on amd64 only, at a commit"
+ },
+ {
+  "id": "F7",
+  "severity": "P3",
+  "blocking": false,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "README map: AXIOM-SPEC is the initial specification, partly not built"
+ },
+ {
+  "id": "F8",
+  "severity": "P3",
+  "blocking": false,
+  "category": "testing",
+  "phase": "implementation",
+  "summary": "test_guides: bash fences, second column of the table and HTML links are not checked"
+ }
+]

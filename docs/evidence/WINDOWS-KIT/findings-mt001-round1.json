@@ -1,0 +1,58 @@
+[
+ {
+  "id": "F1",
+  "severity": "P1",
+  "blocking": true,
+  "category": "correctness",
+  "phase": "implementation",
+  "summary": "Without Go on PATH the kit reports false failures of cmd/axiom and e2e"
+ },
+ {
+  "id": "F2",
+  "severity": "P2",
+  "blocking": true,
+  "category": "security",
+  "phase": "implementation",
+  "summary": "A user name with an accent, read in the console code page, reaches the results"
+ },
+ {
+  "id": "F3",
+  "severity": "P3",
+  "blocking": false,
+  "category": "correctness",
+  "phase": "implementation",
+  "summary": "The global Git configuration of the user enters the tests"
+ },
+ {
+  "id": "F4",
+  "severity": "P3",
+  "blocking": false,
+  "category": "testing",
+  "phase": "implementation",
+  "summary": "Computer name, exit code of Lite, CLEAN and the hash of the installed file are not covered by the tests"
+ },
+ {
+  "id": "F5",
+  "severity": "P3",
+  "blocking": false,
+  "category": "security",
+  "phase": "implementation",
+  "summary": "ConvertTo-Json of 5.1 escapes apostrophe and ampersand: such a name may stay in report.json"
+ },
+ {
+  "id": "F6",
+  "severity": "P3",
+  "blocking": false,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "Smart App Control may block RUN.cmd itself: then there is no file to give back"
+ },
+ {
+  "id": "F7",
+  "severity": "P3",
+  "blocking": false,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "Closing the window leaves no report and the temporary folder"
+ }
+]

@@ -1,0 +1,18 @@
+[
+ {
+  "id": "F9",
+  "severity": "P3",
+  "blocking": false,
+  "category": "correctness",
+  "phase": "implementation",
+  "summary": "~/.gitconfig still reaches Axiom's own Git calls, which drop GIT_* variables: set HOME too"
+ },
+ {
+  "id": "F10",
+  "severity": "P3",
+  "blocking": false,
+  "category": "security",
+  "phase": "implementation",
+  "summary": "PATH reaches the results if TestMinimalEnvironmentAndMissingProgram fails: it prints the environment"
+ }
+]

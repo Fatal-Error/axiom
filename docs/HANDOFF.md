@@ -294,3 +294,12 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - Do not use Axiom 0.2.2, or a binary built before this work, on a Micro plan approved with this version.
 - Open, all P3 and not authorized: M1-M5 (`review-mt001.md`), L1-L4, K3, K4 (`review-mt002.md`), N1-N3 (`review-mt003.md`). This work was approved without the record: a newer binary warns about it in `status` until the next `--micro new` (M4). M1 and L2 have one cause: a work's branch that does not resolve.
 - D021, rule 1: commit the table before the code, so that Git shows the order.
+
+## 2026-12-31 Windows validation package and README
+
+- Micro work approved by the owner (MT-001..MT-003), no change to the product. Everything in `docs/evidence/WINDOWS-KIT/`.
+- `python3 tests/windows_kit.py --out DIR`, on a clean checkout and with the published `axiom-0.2.2.zip` in `.build/release/`, makes the package. `PWSH=... python3 tests/test_windows_kit.py` tries it on Linux.
+- Next: the owner runs the package on native Windows and gives back `axiom-windows-results-*.zip`. Expected PARTIAL: one test is POSIX-only, and the package holds no existing project (choice of the owner). Then record the evidence and update README (Project status) and OPERATING-GUIDE section 8.
+- `README.md` describes every function of 0.3.0 and has a map of the documents: a new file in `docs/` or a new command needs its line there, and a new `sh` block its place in `tests/test_guides.py`.
+- `-trimpath` in `tests/native_package.py` closes half of an old follow-up: whether the test binaries are now reproducible was not checked.
+- Open, P3, not authorized: F8, G3, G5 (`review-mt002.md`).

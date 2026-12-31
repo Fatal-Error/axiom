@@ -1,0 +1,58 @@
+[
+ {
+  "id": "F6",
+  "severity": "P3",
+  "blocking": false,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "README: 'every arm64 binary passes the same Go tests on Linux' is imprecise, no arm64 binary was ever run"
+ },
+ {
+  "id": "F8",
+  "severity": "P3",
+  "blocking": false,
+  "category": "testing",
+  "phase": "implementation",
+  "summary": "test_guides: bash fences, second column of the table and HTML links are not checked"
+ },
+ {
+  "id": "G1",
+  "severity": "P3",
+  "blocking": false,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "README diagnostics: handoff needs the backlog, in a Micro-only project it exits 1"
+ },
+ {
+  "id": "G2",
+  "severity": "P3",
+  "blocking": false,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "README who decides: without the list, 0.3.0 still refuses who works on the project, 0.2.2 did not"
+ },
+ {
+  "id": "G3",
+  "severity": "P3",
+  "blocking": false,
+  "category": "testing",
+  "phase": "implementation",
+  "summary": "readme(): the tracker commit is tied to the command, not to the words of the README"
+ },
+ {
+  "id": "G4",
+  "severity": "P3",
+  "blocking": false,
+  "category": "testing",
+  "phase": "implementation",
+  "summary": "the blocks run in order are a fixed list: a new block would not be noticed"
+ },
+ {
+  "id": "G5",
+  "severity": "P3",
+  "blocking": false,
+  "category": "testing",
+  "phase": "implementation",
+  "summary": "test_operating_guide_and_readme fails when run alone"
+ }
+]
