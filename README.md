@@ -17,6 +17,8 @@ Axiom keeps the development rules, requirements, task state and verification evi
 
 The goal: **make the development process persistent, explicit and independent of the agent executing it.**
 
+**Contents:** [What it provides](#what-axiom-provides) · [Quick start](#quick-start) · [Project structure](#project-structure) · [Development workflow](#development-workflow) · [Who decides](#who-decides) · [Skills](#skills) · [Retrospectives](#retrospectives) · [Autonomous runs](#autonomous-runs) · [Working with AI agents](#working-with-ai-agents) · [Commands](#commands) · [Updating](#updating) · [Project status](#project-status) · [Documentation](#documentation)
+
 ## What Axiom provides
 
 - **A single native CLI (`axiom`)** for Linux and Windows. At runtime it needs only Git: no Python, no Go, no network.
@@ -34,11 +36,12 @@ The goal: **make the development process persistent, explicit and independent of
 - **Skills.** Built-in instructions to implement, review and run retrospectives, for any agent. Projects can extend them. Axiom picks the one for the stack, says when it falls back to the generic one, and refuses to go on when a requirement is missing.
 - **Retrospectives.** Every closed milestone gets one, from measured data. Each proposal is a choice between options: yours, or of a team of agents that votes.
 - **Autonomous runs.** You delegate milestones to an agent with an authorization that is explicit, recorded and revocable.
+- **Decisions of people.** What only a person may decide is accepted only under a name you listed (`authorized_people`), and recorded.
 - **Agent interoperability.** `AGENTS.md`, plus adapters for Claude Code (`CLAUDE.md`), Gemini and Copilot. Codex reads `AGENTS.md` directly.
 
 ## Quick start
 
-The full operating guide is [docs/OPERATING-GUIDE.md](docs/OPERATING-GUIDE.md). It covers installation, adoption, Macro, Micro, Claude Code and Codex, updates and known limitations. Skills, retrospectives and autonomous runs are in [docs/SKILLS-GUIDE.md](docs/SKILLS-GUIDE.md).
+This page shows each function briefly. The step-by-step guides are [docs/OPERATING-GUIDE.md](docs/OPERATING-GUIDE.md) (installation, adoption, Macro, Micro, updates, limitations) and [docs/SKILLS-GUIDE.md](docs/SKILLS-GUIDE.md) (skills, retrospectives, runs). Everything else is in the [map of the documentation](#documentation).
 
 ### Requirements
 
@@ -127,37 +130,27 @@ flowchart LR
     E -->|Unblock| A
 ```
 
-Axiom separates implementation from completion: a task isn't done just because its code is written.
+Axiom separates implementation from completion: a task isn't done just because its code is written. In the commands below `N` is the `revision` printed by `axiom status` (`axiom --micro status` in Micro mode), `F` a fingerprint printed by the command before, `C` the `claim_id` returned by `claim`, `SHA` a commit.
 
-1. The owner defines requirements, dependencies and acceptance criteria, authorizes milestones (`authorized_milestones`) and lists who decides as a person (`authorized_people`), in `tasks.json`.
-2. An agent claims a ready task, implements it on a branch and records evidence.
+1. The owner defines requirements, dependencies and acceptance criteria, authorizes milestones (`authorized_milestones`) and lists [who decides](#who-decides) as a person (`authorized_people`), in `tasks.json`.
+2. An agent claims a ready task, implements it on a branch and records evidence, one result per acceptance criterion.
 3. An independent reviewer approves the exact submitted commit. The required rigor depends on the task's mode: FAST, STANDARD or DEEP.
 4. The work is integrated and the task is closed. Each milestone ends with a DEEP gate.
 
 ### Macro mode: the project backlog
 
 ```sh
+axiom import --format plan --from plan.json [--apply --expect-revision N]   # add tasks: a preview without --apply
 axiom status | ready | brief APP-001
-axiom import --format plan --from plan.json [--apply --expect-revision N]   # add tasks
 axiom claim  APP-001 --owner agent --branch work/app-001 --expect-revision N
 axiom submit APP-001 --claim C --head SHA --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS --expect-revision N
 axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary "..." --head SHA --expect-revision N
 axiom done   APP-001 --integrated SHA --expect-revision N
 ```
 
-Every write needs `--expect-revision N`; `submit`, `block` and `release` also need `--claim`. Commit `.axiom/journal.jsonl` together with `tasks.json`.
+Every write needs `--expect-revision N`; `submit`, `block` and `release` also need `--claim`. A task that cannot go on is given up with `block` or `release`, and a finished one is opened again with `reopen`. Commit `.axiom/journal.jsonl` together with `tasks.json`: it is the history from which the retrospectives are made.
 
-Exit codes:
-
-| Code | Meaning |
-| --- | --- |
-| 0 | ok |
-| 2 | bad input |
-| 3 | conflict, lock or illegal transition; re-read `status` before retrying |
-| 4 | Git error |
-| 5 | review or evidence gate failed |
-
-Output is a versioned JSON envelope.
+The format of `plan.json` and the whole cycle, step by step: [operating guide, section 4](docs/OPERATING-GUIDE.md#4-macro-use-project-backlog).
 
 ### Micro mode: a single request
 
@@ -169,7 +162,7 @@ axiom --micro approve --by you --summary "plan ok" --fingerprint F --expect-revi
 axiom --micro status
 ```
 
-In a project with a Macro backlog, `--by` must be one of its `authorized_people`. Approving a plan authorizes all of its microtasks. Changing the plan or the request afterwards stops the work until a new approval.
+Approving a plan authorizes all of its microtasks. Changing the plan or the request afterwards stops the work until a new approval. Next to a Macro backlog with `authorized_people`, `--by` must be one of those names, both in the file you have checked out and in the one committed on the work's branch. The approval is then recorded with who gave it; one without that record, such as an approval made by Axiom 0.2.2, is worth nothing until a person of the list approves again. Do not use 0.2.2 and 0.3.0 on the same Micro work.
 
 The work runs on the branch checked out at `new`, recorded in the Micro state: never the Macro integration branch, never a fallback to `main`. Microtasks and the final gate close only with that branch checked out. Axiom never merges or pushes: opening a pull request and integrating into main, develop or release branches is up to you.
 
@@ -179,7 +172,7 @@ Optionally, independent microtasks can run in parallel, one agent per worktree, 
 axiom --micro claim MT-001 --owner agent-1 --worktree DIR --root PRIMARY --expect-revision N
 ```
 
-The lock, compare-and-swap and exclusive claims guarantee one winner per task and no lost writes. A final DEEP gate validates the whole request.
+The lock, compare-and-swap and exclusive claims guarantee one winner per task and no lost writes. A final DEEP gate validates the whole request. Details: [operating guide, section 5](docs/OPERATING-GUIDE.md#5-micro-use-a-single-request).
 
 ### Verification and diagnostics
 
@@ -190,7 +183,76 @@ axiom doctor                # drift, prerequisites, tracker and evidence checks 
 axiom handoff               # resume summary from the real state (read-only)
 ```
 
-The full contracts for every command, payload and exit code are in [docs/CLI-CONTRACTS.md](docs/CLI-CONTRACTS.md).
+Profiles are detected for Go, Rust, Node, PHP, Python and Compose, and customized in `.axiom/config.toml`.
+
+## Who decides
+
+Some decisions belong to a person: authorizing or ending a run, approving a skill lock or a Micro plan, choosing in a retrospective. Write the names of those people in `tasks.json`, next to `authorized_milestones`, and commit the file:
+
+```json
+"authorized_people": ["ada"]
+```
+
+The field is there, empty, in a new project; in one made before 0.3.0 you add it. No command changes it, and no agent should. Axiom refuses these decisions under any other name, and under the name of anybody who works on the project: agents, the coordinator, the owners of open tasks. A project without the field keeps approving Micro plans as before; the other decisions need it.
+
+Names are declared, not verified: Axiom cannot recognize an agent that signs as you. It records each decision, so that you can check it.
+
+## Skills
+
+A skill tells an agent *how* to do one kind of work. Axiom decides *whether* it may, and a skill never replaces a check. They are built into the binary: `implement-go` and `review-go`, `implement-generic` and `review-generic` for the other stacks, `milestone-retrospective`.
+
+```sh
+axiom skills resolve --task APP-001 --role implement --markdown   # the instructions for this task, for any agent
+axiom skills compile --apply                                      # optional: as files that Codex and Claude Code load
+```
+
+- **Your own.** A project extends them with `.axiom/skills/<id>/SKILL.src.md`: other checks, another stack. The mandatory rules cannot be removed. `axiom skills validate` explains every refusal.
+- **No silent fallback.** When there is no skill for the stack, Axiom says that it uses the generic one. When a requirement is missing, it refuses with the reason.
+- **Lock.** Optionally, each unfinished task is bound to the exact version and hash that you approved:
+
+```sh
+axiom skills lock                                                 # prints the lock and its fingerprint
+axiom skills lock --apply --expect-revision N --by ada --fingerprint F
+```
+
+Details: [skills guide, sections 1-5](docs/SKILLS-GUIDE.md#1-what-is-included).
+
+## Retrospectives
+
+When a milestone gate closes, Axiom drafts a retrospective from what it measured: times, review rounds, findings, tokens when they were declared. Missing data are reported as missing, never as zero. The agent adds causes and proposals, and no new milestone or Micro plan starts until each proposal has a decision. It is on in new projects; in an existing one add `"retrospective": {}` to `execution_policy` in `tasks.json`.
+
+```sh
+axiom measure start APP-001 --phase implementation               # optional, for the times of each phase
+axiom measure end APP-001 --phase implementation --tokens 12000
+axiom retrospective check --milestone M1
+axiom retrospective record --milestone M1 --by agent --expect-revision N
+axiom retrospective choose --milestone M1 --change CH-3 --option keep --by ada --reason "not needed" --expect-revision N
+```
+
+Each proposal is a choice: keep the current rules, take what is proposed or an alternative, write your own, or put it off. You choose. In an autopilot run a team of agents votes instead, and you can step in until the last vote. A team cannot adopt what touches gates, mandatory checks, acceptance criteria or scope.
+
+Details: [skills guide, sections 7 and 8](docs/SKILLS-GUIDE.md#8-the-retrospective-of-a-milestone).
+
+## Autonomous runs
+
+Without a run, agents work as the protocol says. A run delegates more, within limits that you approve:
+
+| Mode | The agent | Retrospectives |
+| --- | --- | --- |
+| `SUPERVISED` | asks before each task | you choose |
+| `AUTOPILOT` | goes on alone within the scope | a team of agents votes |
+| `ADAPTIVE_AUTOPILOT` | the same | the team may also change the review level of tasks not started yet, with a second authorization |
+
+The authorization names the agent, the milestones, the modes and, if you want, an expiry. `run authorize` first prints the proposal with its fingerprint; it is recorded when you run it again with your name and that fingerprint. After that:
+
+```sh
+axiom run status
+axiom run stop --by ada --reason "pause" --expect-revision N
+axiom run resume --agent agent --expect-revision N
+axiom run revoke A1 --by ada --reason "milestone finished" --expect-revision N
+```
+
+A run is not a program: Axiom records what the agent may do and starts nothing. Details: [skills guide, sections 6 and 9](docs/SKILLS-GUIDE.md#6-autonomous-and-adaptive-runs).
 
 ## Working with AI agents
 
@@ -207,7 +269,41 @@ Authorization lives in the tracker. The agent doesn't ask again between tasks or
 - Claude Code starts a fresh-context sub-agent as the independent reviewer.
 - With Codex, run the review in a separate session.
 
-Axiom doesn't launch or orchestrate agents itself.
+Axiom doesn't launch or orchestrate agents itself. More prompts, and how to change agent or session: [operating guide, section 6](docs/OPERATING-GUIDE.md#6-use-with-claude-code-and-codex).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `version` | version, Go version and platform of the binary |
+| `detect` | stacks, documents and integration branch found in a repository (read-only) |
+| `init` | adopts Axiom in a repository, or updates its managed files |
+| `import` | adds a plan to the backlog, or migrates the state of an older tracker |
+| `validate` | checks the tracker; in Micro mode prints the fingerprint to approve |
+| `status`, `ready`, `brief` | state, tasks that can start, requirements of one task |
+| `claim`, `submit`, `review`, `done` | the cycle of a task |
+| `block`, `unblock`, `release`, `reopen` | interruptions and rework |
+| `new`, `approve` | start and approve a Micro work (with `--micro`) |
+| `skills` | `validate`, `resolve`, `compile`, `lock` |
+| `measure` | start and end of the phases of a task |
+| `retrospective` | `plan`, `check`, `record`, `choose`, `convene`, `vote`, `config`, `rollback` |
+| `run` | `authorize`, `start`, `status`, `stop`, `resume`, `revoke` |
+| `verify` | runs the approved build and test commands |
+| `doctor`, `handoff` | diagnosis and resume summary (read-only) |
+
+`--micro` goes before the command. Data are JSON on standard output, in a versioned envelope; messages go to standard error. Exit codes:
+
+| Code | Meaning |
+| --- | --- |
+| 0 | ok |
+| 1 | error, or invalid state |
+| 2 | bad input |
+| 3 | conflict, lock or illegal transition; re-read `status` before retrying |
+| 4 | Git error |
+| 5 | review, evidence, gate or authorization missing |
+| 6 | reserved: toolchain or environment missing |
+
+Every option, payload and refusal: [docs/CLI-CONTRACTS.md](docs/CLI-CONTRACTS.md).
 
 ## Updating
 
@@ -215,6 +311,8 @@ There is no automatic update.
 
 1. Install the new distribution over the old one, using the same prefix.
 2. In each project, run `axiom init --plan`, then `axiom init --apply`. This refreshes the managed files you haven't customized and puts proposals for the others in `.axiom/proposals/`.
+
+Nothing of 0.3.0 turns itself on in a project made by 0.2.2, which keeps working as before. What changes and in which order to proceed: [operating guide, section 7](docs/OPERATING-GUIDE.md#7-updating-existing-installations-and-projects).
 
 Projects created with Axiom Lite (`scripts/tasks.py`) keep their `tasks.json`, whose format is compatible. Adopt them with `axiom init` as above.
 
@@ -231,26 +329,64 @@ Axiom is a workflow tool, not a security sandbox. Repository instructions guide 
 
 ## Project status
 
-**Axiom 0.3.0 adds skills, milestone retrospectives and autonomous runs** (milestone M7). It is built from source and not published yet.
+| Version | State |
+| --- | --- |
+| 0.2.2 | last [published release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2): Macro, Micro, init, import, verify, doctor, handoff, installers |
+| 0.3.0 | complete in this repository, not published: adds skills, retrospectives, autonomous runs, `authorized_people` and the record of Micro approvals (milestone M7) |
 
-Up to 0.2.x the CLI, with Macro and Micro mode, init, import, verify, doctor, handoff and the installers, was validated end to end:
-- on Linux, with the installed distribution binary, on new and existing projects, including concurrent microtasks from separate processes;
-- natively on Windows. The only skipped test is POSIX-only. 0.3.0 has not been run natively on Windows.
+How they were tried:
+- **Linux:** end to end with the installed distribution, on new and existing projects, with concurrent microtasks from separate processes.
+- **Windows:** natively up to 0.2.0, with one test skipped because it is POSIX-only. 0.2.1, 0.2.2 and 0.3.0 are cross-built and pass the same Go tests on Linux, but were not run on Windows. `tests/windows_kit.py` builds a package to try a commit there.
 
 Known limitations:
-- macOS isn't validated and isn't shipped.
+- macOS isn't validated and isn't in the published archives.
 - Binaries aren't signed, so Windows Smart App Control may block them.
-- Not available: an interactive terminal interface, automatic updates and plugins.
+- Not available: an interactive terminal interface (milestone M4), automatic updates (M5) and plugins.
+- The only stack with its own built-in skills is Go.
 
 All residual limitations are listed in the [operating guide](docs/OPERATING-GUIDE.md#8-residual-limitations).
 
 This repository governs its own development with the `axiom` CLI and its skills. The earlier Python edition, Axiom Lite (`axiom.py`, `scripts/tasks.py`), remains available but is superseded.
 
-No license has been chosen yet (see `docs/DECISIONS.md`).
+No license has been chosen yet (D004 in [docs/DECISIONS.md](docs/DECISIONS.md)).
+
+## Documentation
+
+**To use Axiom**
+
+| Document | For | Contents |
+| --- | --- | --- |
+| [OPERATING-GUIDE](docs/OPERATING-GUIDE.md) | who uses Axiom | installation, adoption, Macro, Micro, agents, updates, limitations |
+| [SKILLS-GUIDE](docs/SKILLS-GUIDE.md) | who uses Axiom | skills, lock, runs, measures, retrospectives, limits |
+| [CLI-CONTRACTS](docs/CLI-CONTRACTS.md) | who automates it | options, JSON payloads, exit codes and file formats |
+
+**To work on Axiom**
+
+| Document | For | Contents |
+| --- | --- | --- |
+| [AGENTS.md](AGENTS.md) | agents | instructions for this repository; `CLAUDE.md` and `GEMINI.md` point to it |
+| [DEVELOPMENT-PROTOCOL](docs/DEVELOPMENT-PROTOCOL.md) | contributors and agents | cycle, reviews, autonomy, Micro, rules adopted from retrospectives |
+| [DEFINITION-OF-DONE](docs/DEFINITION-OF-DONE.md) | contributors and agents | when a task is finished |
+| [AXIOM-SPEC](docs/AXIOM-SPEC.md) | contributors | what the product does and does not do |
+| [AXIOM-ARCHITECTURE](docs/AXIOM-ARCHITECTURE.md) | contributors | packages, persistence, Git, interfaces; first design, with what was built |
+| [AXIOM-SKILLS-DESIGN](docs/AXIOM-SKILLS-DESIGN.md) | contributors | why skills, retrospectives and runs are made this way |
+| [DECISIONS](docs/DECISIONS.md) | everybody | decisions of the owner, D001 onwards |
+| [AXIOM-ROADMAP](docs/AXIOM-ROADMAP.md) | everybody | milestones; what is authorized is in `tasks.json` |
+| [AXIOM-TASKS](docs/AXIOM-TASKS.md) | contributors and agents | requirements and acceptance criteria of every task |
+| [HANDOFF](docs/HANDOFF.md) | who resumes the work | open points and follow-ups, the most recent at the bottom |
+
+**History**
+
+| Document | For | Contents |
+| --- | --- | --- |
+| [PROGRESS](docs/PROGRESS.md) | who looks for when | log of what was completed |
+| [BOOTSTRAP](docs/BOOTSTRAP.md) | who still uses Axiom Lite | the first Python tracker |
+| [COMPATIBILITY-MATRIX](docs/COMPATIBILITY-MATRIX.md) | who migrates or compares | parity of the older tracker, and the invariants of `tasks.json` |
+| [evidence](docs/evidence) | who verifies | commands, results and reviews of each task |
 
 ## Contributing
 
-Issues and proposals are welcome. When reporting a problem, include your operating system, the command you ran, the expected behavior and the actual result. Don't include credentials or private project data.
+Issues and proposals are welcome. Changes follow the [development protocol](docs/DEVELOPMENT-PROTOCOL.md). When reporting a problem, include your operating system, the command you ran, the expected behavior and the actual result. Don't include credentials or private project data.
 
 ---
 

@@ -8,6 +8,7 @@
   literally, in a shell, with the placeholders filled in; a last check fails when a
   documented line is not, to the letter, one of those that were run with exit 0.
 - Not run: PowerShell, and the names in REFERENCES, mentioned and not meant to be typed.
+- README.md: its map holds every document, its table every command, and its links lead somewhere.
 - Upgrade: a project and a customized one, made by the released 0.2.2, are updated.
 """
 import hashlib, json, os, re, shlex, shutil, subprocess, sys, tarfile, tempfile, unittest
@@ -366,8 +367,29 @@ class Guides(unittest.TestCase):
         guides = {"OPERATING-GUIDE.md": documented(ROOT / "docs" / "OPERATING-GUIDE.md"), "README.md": documented(ROOT / "README.md"),
                   "SKILLS-GUIDE.md": [normal(l) for l in re.findall(r"`(axiom [^`\n]+)`", re.sub(r"^```.*?^```", "", SKILLS.read_text(encoding="utf-8"), flags=re.S | re.M))]}
         self.maxDiff = None
-        done = DONE | {"cd /path/to/project", "sh install.sh --uninstall"}  # the second runs in tearDownClass, which fails if it does
+        # README.md repeats commands of SKILLS-GUIDE.md: test_skills_guide runs each to the letter
+        shown = {normal(l) for b in blocks(SKILLS, "sh") for l in b.splitlines() if "# exit" not in l}
+        done = DONE | shown | {"cd /path/to/project", "sh install.sh --uninstall"}  # the second runs in tearDownClass, which fails if it does
         self.assertEqual([], [(name, line) for name, lines in guides.items() for line in lines if line not in done])
+
+    def test_readme_is_complete_and_its_links_lead_somewhere(self):
+        text = (ROOT / "README.md").read_text(encoding="utf-8")
+        links = re.findall(r"\]\(([^)\s]+)\)", text)
+        local = [l for l in links if not re.match(r"https?:", l)]
+        for link in local:
+            rel, _, anchor = link.partition("#")
+            target = ROOT / (rel or "README.md")
+            self.assertTrue(target.exists(), link)
+            if anchor:
+                titles = re.findall(r"^#+ (.+)$", re.sub(r"^```.*?^```", "", target.read_text(encoding="utf-8"), flags=re.S | re.M), re.M)
+                self.assertIn(anchor, [re.sub(r"[^\w\- ]", "", t.lower()).replace(" ", "-") for t in titles], link)
+        documentation = text.split("\n## Documentation\n")[1].split("\n## ")[0]
+        documents = {p.relative_to(ROOT).as_posix() for p in (ROOT / "docs").iterdir()}
+        self.assertEqual(documents, {l for l in re.findall(r"\]\(([^)\s]+)\)", documentation) if l.startswith("docs/")})
+        usage = subprocess.run([str(self.bin)], capture_output=True, text=True).stderr
+        names = set(re.search(r"^commands: (.*)$", usage, re.M)[1].replace("; with --micro also", "").split())
+        table = text.split("\n## Commands\n")[1].split("\n\n`--micro`")[0]
+        self.assertEqual(names, {n for row in table.splitlines() if row.startswith("| `") for n in re.findall(r"`([a-z]+)`", row.split("|")[1])})
 
     def test_upgrade_from_022_keeps_customizations(self):
         old = self.tmp / "old"
