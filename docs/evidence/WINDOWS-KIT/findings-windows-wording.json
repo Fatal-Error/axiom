@@ -1,0 +1,4 @@
+[
+ {"id": "S1", "severity": "P3", "blocking": false, "category": "documentation", "phase": "implementation", "summary": "The evidence says the package runs with a Git configuration of its own: that replaces the global one of the user, while the one of the system still applies (it matters for I1, core.fsmonitor)"},
+ {"id": "S2", "severity": "P3", "blocking": false, "category": "documentation", "phase": "implementation", "summary": "The last line of HANDOFF about NOT_RUN for 0.3.0 omits install.ps1 -AddToPath, a machine without Developer Mode and the existing project on Windows"}
+]

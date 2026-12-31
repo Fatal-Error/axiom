@@ -309,4 +309,5 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - Done by the owner at `de59a02`, on amd64: PARTIAL, 23 PASS, 0 FAIL, 4 SKIP, 1 NOT_RUN. It answers the "Next" of the section above and the native Windows NOT_RUN of 0.3.0 in the sections before it. Evidence, reasons and what the run does not show: `docs/evidence/WINDOWS-KIT/evidence-windows-20261231.md`.
 - H2 and I1 did not appear; they stay open, P3, with the others listed above.
 - R1-R5 (`review-windows-20261231.md`, wording of the documents) and the old sentence about Lite in `tests/windows-kit/LEGGIMI.txt`: corrected the same day by a Micro work. What R1 found is still true: Lite with accented branches and folders was not tried on Windows. The zip of the package in the owner's archive keeps the old LEGGIMI.txt.
-- Nothing is ready. Not authorized: push, release, M4, M5, Gatling cutover, the follow-ups. NOT_RUN for 0.3.0: macOS, arm64, Smart App Control turned on.
+- Nothing is ready. Not authorized: push, release, M4, M5, Gatling cutover, the follow-ups. NOT_RUN for 0.3.0: macOS, arm64, and on Windows what the evidence file lists under "What this run does not show".
+- Open, P3, not authorized: S1 (`review-windows-wording.md`): the package replaces the global Git configuration of the user, not the one of the system; the evidence file does not say it.
