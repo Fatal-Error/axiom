@@ -8,7 +8,8 @@
   literally, in a shell, with the placeholders filled in; a last check fails when a
   documented line is not, to the letter, one of those that were run with exit 0.
 - Not run: PowerShell, and the names in REFERENCES, mentioned and not meant to be typed.
-- README.md: its map holds every document, its table every command, and its links lead somewhere.
+- README.md: each of its blocks is also run from its first line, in order, on a project of its own.
+  Its map holds every document, its table every command, and its links lead somewhere.
 - Upgrade: a project and a customized one, made by the released 0.2.2, are updated.
 """
 import hashlib, json, os, re, shlex, shutil, subprocess, sys, tarfile, tempfile, unittest
@@ -34,8 +35,12 @@ def documented(path):
     lines = [l for b in blocks(path, "sh") for l in b.splitlines()]
     lines += [l for l in re.findall(r"`([^`\n]+)`", re.sub(r"^ *```.*?^ *```", "", text, flags=re.S | re.M))
               if re.match(r"(axiom|git|sh|python3|sha256sum) ", l)]
-    out = []
-    for line in map(normal, lines):
+    return [c for line in lines for c in expand(line)]
+
+
+def expand(line):
+    out, line = [], normal(line)
+    if not line.startswith("#"):
         if "|" in line:  # axiom status | ready | brief ID
             out += ["axiom " + part.strip() for part in line.removeprefix("axiom ").split("|")]
         elif "[" in line:  # optional part
@@ -98,7 +103,7 @@ class Project:
             for name, value in {"--expect-revision N": lambda: f"--expect-revision {self.state(micro)['revision']}", "--fingerprint F": lambda: f"--fingerprint {self.fingerprint[:12]}",
                                 "--claim C": lambda: f"--claim {self.claim}", "SHA": lambda: self.git("rev-parse", "HEAD"), "<sha>": lambda: self.git("rev-parse", "HEAD"),
                                 "<sha of main>": lambda: self.git("rev-parse", "main"), "<you>": lambda: "ada", "<branch>": lambda: "main", "<ID>": lambda: "APP-001",
-                                "--root <main checkout>": lambda: f"--root '{self.root}'", "--root PRIMARY": lambda: f"--root '{self.root}'", "--worktree DIR": lambda: "--worktree ../wt-mt-001",
+                                "--root <main checkout>": lambda: f"--root '{self.root}'",
                                 "/path/to/old/": lambda: f"{self.root}/old/"}.items():
                 if name in text:
                     text = text.replace(name, value())
@@ -167,6 +172,11 @@ class Guides(unittest.TestCase):
 
     def backlog(self, p, typed=True):
         """Two milestones as OPERATING-GUIDE section 4 says, authorized."""
+        self.plan(p, typed)
+        p.do("sha256sum docs/TASKS.md", "axiom import --format plan --from plan.json", "axiom import --format plan --from plan.json --apply --expect-revision N")
+        self.authorize(p)
+
+    def plan(self, p, typed):
         spec = "# Requirements\n"
         tasks = []
         for tid, m, mode, block, deps in (("APP-001", "M1", "STANDARD", "M1-A", []), ("APP-002", "M1", "DEEP", "M1-GATE", ["APP-001"]),
@@ -182,7 +192,8 @@ class Guides(unittest.TestCase):
         p.write("docs/TASKS.md", spec)
         p.write("plan.json", json.dumps({"format": "axiom-plan", "version": 1, "requirements_sha256": hashlib.sha256(spec.encode()).hexdigest(),
                                          "milestones": [{"id": "M1", "gate": "APP-002"}, {"id": "M2", "gate": "APP-004"}], "tasks": tasks}))
-        p.do("sha256sum docs/TASKS.md", "axiom import --format plan --from plan.json", "axiom import --format plan --from plan.json --apply --expect-revision N")
+
+    def authorize(self, p):
         raw = (p.root / "tasks.json").read_text(encoding="utf-8")
         raw = re.sub(r'"authorized_milestones": \[\]', '"authorized_milestones": ["M1", "M2"]', raw)
         self.assertIn('"authorized_people": []', raw)  # the guides say it is there, empty
@@ -290,6 +301,48 @@ class Guides(unittest.TestCase):
         p.run(*p.fill([*micro, "submit", tid, "--claim", "C", "--head", "SHA", "--evidence", f"{tid}-AC01:{evidence}:PASS", "--expect-revision", "N"]))
         p.run(*p.fill([*micro, "review", tid, "--reviewer", "reviewer-1", "--result", "APPROVED", "--type", kind, "--summary", "ok", "--head", "SHA", "--expect-revision", "N"]))
 
+    def readme(self, p, title, number=0):
+        """A block of README.md, from its first line, as a reader finds it. Its comment lines say what happens in between."""
+        section = re.split(r"^##+ ", (ROOT / "README.md").read_text(encoding="utf-8").split(f"# {title}\n", 1)[1], maxsplit=1, flags=re.M)[0]
+        for line in re.findall(r"^```sh\n(.*?)^```", section, re.S | re.M)[number].splitlines():
+            between = {"# you authorize": lambda: self.authorize(p), "# the agent writes": lambda: self.micro(p),
+                       "# work, then": lambda: (p.write("docs/evidence/APP-001.md", "exit 0\n"), p.commit("app-001")),
+                       "# `done` has": lambda: self.gate(p), "git switch main": lambda: p.commit("tracker")}
+            for start, step in between.items():
+                if line.startswith(start):
+                    step()
+                    break
+            else:
+                self.assertFalse(line.startswith("#"), f"unknown step: {line}")
+            if not line.startswith(("#", "cd ")):
+                p.do(*expand(line))
+
+    def gate(self, p):
+        """M1 done, with the draft of its retrospective completed."""
+        for tid, kind in (("APP-001", "block"), ("APP-002", "deep")):
+            self.cycle(p, tid, kind)
+            p.run(*p.fill(["done", tid, "--integrated", "SHA", "--expect-revision", "N"]))
+            p.commit("tracker")
+        self.retrospective(p)
+
+    def test_blocks_of_the_readme_from_the_first_line(self):
+        p = self.project("readme", {"go.mod": "module example.com/app\n\ngo 1.22\n", "main.go": "package main\n\nfunc main() {}\n"})
+        p.env = dict(p.env, PATH=str(ROOT / ".build" / "toolchain" / "go" / "bin") + os.pathsep + p.env["PATH"])
+        self.readme(p, "Initialize a project")
+        self.readme(p, "Verification and diagnostics")
+        self.plan(p, False)
+        self.readme(p, "Macro mode: the project backlog")
+        q = self.project("readme-micro/app", {"README.md": "x\n"})
+        self.readme(q, "Initialize a project", 1)
+        self.readme(q, "Micro mode: a single request")
+        self.readme(q, "Micro mode: a single request", 1)
+        for title, count in (("Skills", 2), ("Autonomous runs", 1), ("Retrospectives", 1)):
+            r = self.project(f"readme-{title.split()[0]}", {"README.md": "x\n"})
+            r.run("init", "--apply", "--integration-branch", "main", "--adapters", "claude")
+            self.backlog(r, typed=False)
+            for number in range(count):
+                self.readme(r, title, number)
+
     def test_operating_guide_and_readme(self):
         # section 2: a new project
         LOG.append("# app")
@@ -339,8 +392,6 @@ class Guides(unittest.TestCase):
              "git worktree add -b micro/feature/PROJ-1/mt-001 ../wt-mt-001 feature/PROJ-1",
              "axiom --micro claim MT-001 --owner agent-1 --worktree ../wt-mt-001 --root <main checkout> --expect-revision N")
         n("--micro", "release", "MT-001", "--claim", "C", "--reason", "again")
-        p.do("axiom --micro claim MT-001 --owner agent-1 --worktree DIR --root PRIMARY --expect-revision N")
-        n("--micro", "release", "MT-001", "--claim", "C", "--reason", "one agent is enough")
         for tid, kind in (("MT-001", "block"), ("MT-002", "deep")):
             self.cycle(p, tid, kind, micro=("--micro",))
             n("--micro", "done", tid, "--integrated", "SHA")

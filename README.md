@@ -85,9 +85,18 @@ New or existing repositories use the same commands. Preview first, then apply:
 cd /path/to/project                 # a Git repository with at least one commit
 axiom init --plan  --integration-branch main --adapters claude
 axiom init --apply --integration-branch main --adapters claude
-axiom init --apply --micro --adapters claude                  # Micro only: no integration branch, no backlog
 axiom validate && axiom doctor
 git add AGENTS.md CLAUDE.md .axiom docs tasks.json && git commit -m "adopt axiom"
+```
+
+For Micro mode only, without integration branch and backlog, use these instead:
+
+```sh
+cd /path/to/project
+axiom init --plan  --micro --adapters claude
+axiom init --apply --micro --adapters claude
+axiom doctor
+git add AGENTS.md CLAUDE.md .axiom docs && git commit -m "adopt axiom"
 ```
 
 - Application code is never touched.
@@ -141,10 +150,14 @@ Axiom separates implementation from completion: a task isn't done just because i
 
 ```sh
 axiom import --format plan --from plan.json [--apply --expect-revision N]   # add tasks: a preview without --apply
+# you authorize the milestone in tasks.json and commit it
 axiom status | ready | brief APP-001
+git switch -c work/app-001
 axiom claim  APP-001 --owner agent --branch work/app-001 --expect-revision N
+# work, then commit it with its evidence
 axiom submit APP-001 --claim C --head SHA --evidence APP-001-AC01:docs/evidence/APP-001.md:PASS --expect-revision N
 axiom review APP-001 --reviewer reviewer-1 --result APPROVED --summary "..." --head SHA --expect-revision N
+git switch main && git merge --ff-only work/app-001              # commit tasks.json and .axiom/journal.jsonl first
 axiom done   APP-001 --integrated SHA --expect-revision N
 ```
 
@@ -157,7 +170,8 @@ The format of `plan.json` and the whole cycle, step by step: [operating guide, s
 ```sh
 git switch -c feature/PROJ-1                             # the branch your Git workflow wants (any branch)
 axiom --micro new                                        # draft plan in .axiom/, records the current branch
-axiom --micro validate                                   # prints the plan fingerprint F
+# the agent writes the request in .axiom/request.md and the microtasks, with a final gate, in .axiom/tasks.json
+axiom --micro validate                                   # prints the plan fingerprint F; you read the plan
 axiom --micro approve --by you --summary "plan ok" --fingerprint F --expect-revision N
 axiom --micro status
 ```
@@ -169,7 +183,8 @@ The work runs on the branch checked out at `new`, recorded in the Micro state: n
 Optionally, independent microtasks can run in parallel, one agent per worktree, each on a branch named `micro/<work branch>/<name>` started from the work's branch and merged back only into it (claims on any other branch are refused, even at the same commit):
 
 ```sh
-axiom --micro claim MT-001 --owner agent-1 --worktree DIR --root PRIMARY --expect-revision N
+git worktree add -b micro/feature/PROJ-1/mt-001 ../wt-mt-001 feature/PROJ-1
+axiom --micro claim MT-001 --owner agent-1 --worktree ../wt-mt-001 --root <main checkout> --expect-revision N
 ```
 
 The lock, compare-and-swap and exclusive claims guarantee one winner per task and no lost writes. A final DEEP gate validates the whole request. Details: [operating guide, section 5](docs/OPERATING-GUIDE.md#5-micro-use-a-single-request).
@@ -224,6 +239,7 @@ When a milestone gate closes, Axiom drafts a retrospective from what it measured
 ```sh
 axiom measure start APP-001 --phase implementation               # optional, for the times of each phase
 axiom measure end APP-001 --phase implementation --tokens 12000
+# `done` has closed the gate, and the agent has written its part of .axiom/retrospectives/M1.json
 axiom retrospective check --milestone M1
 axiom retrospective record --milestone M1 --by agent --expect-revision N
 axiom retrospective choose --milestone M1 --change CH-3 --option keep --by ada --reason "not needed" --expect-revision N
@@ -240,16 +256,20 @@ Without a run, agents work as the protocol says. A run delegates more, within li
 | Mode | The agent | Retrospectives |
 | --- | --- | --- |
 | `SUPERVISED` | asks before each task | you choose |
-| `AUTOPILOT` | goes on alone within the scope | a team of agents votes |
-| `ADAPTIVE_AUTOPILOT` | the same | the team may also change the review level of tasks not started yet, with a second authorization |
+| `AUTOPILOT` | goes on alone within the scope | a team of agents votes; it may change the review level of tasks in milestones not started yet |
+| `ADAPTIVE_AUTOPILOT` | the same | with a second authorization, also in milestones already running, for tasks never started |
 
-The authorization names the agent, the milestones, the modes and, if you want, an expiry. `run authorize` first prints the proposal with its fingerprint; it is recorded when you run it again with your name and that fingerprint. After that:
+The authorization names the agent, the milestones, the modes and, if you want, an expiry. The first command records nothing and prints the proposal: you read it and approve its fingerprint with the second.
 
 ```sh
+axiom run authorize --kind development --agent agent --milestone M1 --mode AUTOPILOT
+axiom run authorize --kind development --agent agent --milestone M1 --mode AUTOPILOT --by ada --fingerprint F --expect-revision N
+axiom run start --agent agent --mode AUTOPILOT --authorization A1 --expect-revision N
 axiom run status
 axiom run stop --by ada --reason "pause" --expect-revision N
 axiom run resume --agent agent --expect-revision N
 axiom run revoke A1 --by ada --reason "milestone finished" --expect-revision N
+axiom run stop --end --by ada --reason "milestone finished" --expect-revision N
 ```
 
 A run is not a program: Axiom records what the agent may do and starts nothing. Details: [skills guide, sections 6 and 9](docs/SKILLS-GUIDE.md#6-autonomous-and-adaptive-runs).
@@ -312,7 +332,7 @@ There is no automatic update.
 1. Install the new distribution over the old one, using the same prefix.
 2. In each project, run `axiom init --plan`, then `axiom init --apply`. This refreshes the managed files you haven't customized and puts proposals for the others in `.axiom/proposals/`.
 
-Nothing of 0.3.0 turns itself on in a project made by 0.2.2, which keeps working as before. What changes and in which order to proceed: [operating guide, section 7](docs/OPERATING-GUIDE.md#7-updating-existing-installations-and-projects).
+A project made by 0.2.2 keeps working as before: skill locks, retrospectives and runs stay off until you ask for them. The only new file is `.axiom/journal.jsonl`, created by the first write to the backlog. What changes and in which order to proceed: [operating guide, section 7](docs/OPERATING-GUIDE.md#7-updating-existing-installations-and-projects).
 
 Projects created with Axiom Lite (`scripts/tasks.py`) keep their `tasks.json`, whose format is compatible. Adopt them with `axiom init` as above.
 
@@ -336,7 +356,7 @@ Axiom is a workflow tool, not a security sandbox. Repository instructions guide 
 
 How they were tried:
 - **Linux:** end to end with the installed distribution, on new and existing projects, with concurrent microtasks from separate processes.
-- **Windows:** natively up to 0.2.0, with one test skipped because it is POSIX-only. 0.2.1, 0.2.2 and 0.3.0 are cross-built and pass the same Go tests on Linux, but were not run on Windows. `tests/windows_kit.py` builds a package to try a commit there.
+- **Windows:** the last native run was on amd64, before 0.2.1, with one test skipped because it is POSIX-only. 0.2.1, 0.2.2 and 0.3.0, and every arm64 binary, are cross-built and pass the same Go tests on Linux, but were not run on Windows. `tests/windows_kit.py` builds a package to try a commit there.
 
 Known limitations:
 - macOS isn't validated and isn't in the published archives.
@@ -367,7 +387,7 @@ No license has been chosen yet (D004 in [docs/DECISIONS.md](docs/DECISIONS.md)).
 | [AGENTS.md](AGENTS.md) | agents | instructions for this repository; `CLAUDE.md` and `GEMINI.md` point to it |
 | [DEVELOPMENT-PROTOCOL](docs/DEVELOPMENT-PROTOCOL.md) | contributors and agents | cycle, reviews, autonomy, Micro, rules adopted from retrospectives |
 | [DEFINITION-OF-DONE](docs/DEFINITION-OF-DONE.md) | contributors and agents | when a task is finished |
-| [AXIOM-SPEC](docs/AXIOM-SPEC.md) | contributors | what the product does and does not do |
+| [AXIOM-SPEC](docs/AXIOM-SPEC.md) | contributors | the initial specification: purpose, functions, boundaries; some functions are not built |
 | [AXIOM-ARCHITECTURE](docs/AXIOM-ARCHITECTURE.md) | contributors | packages, persistence, Git, interfaces; first design, with what was built |
 | [AXIOM-SKILLS-DESIGN](docs/AXIOM-SKILLS-DESIGN.md) | contributors | why skills, retrospectives and runs are made this way |
 | [DECISIONS](docs/DECISIONS.md) | everybody | decisions of the owner, D001 onwards |
