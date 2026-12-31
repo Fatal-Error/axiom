@@ -12,20 +12,41 @@ import (
 	"testing"
 )
 
-// cli runs the command in-process and returns exit code and stdout.
-func cli(t *testing.T, args ...string) (int, []byte) {
+// drain gives a file to write to and what was written there. It reads meanwhile:
+// a full pipe stops who writes, at 64 KiB on Linux and at 4096 bytes on Windows.
+func drain(t *testing.T) (*os.File, func() []byte) {
 	t.Helper()
 	r, w, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
 	}
+	done := make(chan []byte, 1)
+	go func() {
+		out, _ := io.ReadAll(r)
+		done <- out
+	}()
+	return w, func() []byte {
+		w.Close()
+		return <-done
+	}
+}
+
+func TestDrainHoldsAnyOutput(t *testing.T) {
+	w, text := drain(t)
+	if n, err := w.Write(make([]byte, 1<<20)); err != nil || len(text()) != n {
+		t.Fatal(n, err)
+	}
+}
+
+// cli runs the command in-process and returns exit code and stdout.
+func cli(t *testing.T, args ...string) (int, []byte) {
+	t.Helper()
+	w, text := drain(t)
 	stdout := os.Stdout
 	os.Stdout = w
 	code := run(args)
 	os.Stdout = stdout
-	w.Close()
-	out, _ := io.ReadAll(r)
-	return code, out
+	return code, text()
 }
 
 func mustWrite(t *testing.T, path string, raw []byte) {

@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,17 +12,12 @@ import (
 // cliErr is cli with what went to stderr too.
 func cliErr(t *testing.T, args ...string) (int, string) {
 	t.Helper()
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
+	w, text := drain(t)
 	stderr := os.Stderr
 	os.Stderr = w
 	code, out := cli(t, args...)
 	os.Stderr = stderr
-	w.Close()
-	text, _ := io.ReadAll(r)
-	return code, string(out) + string(text)
+	return code, string(out) + string(text())
 }
 
 func (r *microRepo) want(want int, text string, args ...string) {
