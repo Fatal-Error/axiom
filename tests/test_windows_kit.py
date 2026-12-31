@@ -24,6 +24,7 @@ FAKE = """#!/bin/sh
 echo "on $COMPUTERNAME as $USERNAME in $HOME"
 echo "host $(uname -n) json $(echo "$USERNAME" | sed "s/'/\\\\\\\\u0027/")"
 echo "git $(git var GIT_AUTHOR_IDENT)"
+echo "Path=/opt/secret:$PATH"
 echo '=== RUN   TestGood'; echo '--- PASS: TestGood (0.00s)'
 echo '=== RUN   TestSkipped'; echo '    x_test.go:3: symlinks unavailable'; echo '--- SKIP: TestSkipped (0.00s)'
 """
@@ -137,7 +138,7 @@ class Kit(unittest.TestCase):
         self.assertIsNone(shutil.which("go", path=path))
 
         def config(kit):
-            (kit.parents[1] / ".gitconfig").write_text("[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n")
+            (kit.parents[1] / ".gitconfig").write_text("[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n[status]\n\tshowUntrackedFiles = no\n")
             ignore = kit.parents[1] / ".config" / "git" / "ignore"
             ignore.parent.mkdir(parents=True)
             ignore.write_text("*.json\n")
@@ -167,6 +168,7 @@ class Kit(unittest.TestCase):
         log = texts["0.exe.log"]
         self.assertIn("host <computer> json <user>\n", log)
         self.assertIn("git kit <kit@example.invalid>", log)
+        self.assertIn("\nPATH=<path>\n", log)
         self.assertIn("TestBad", checks["NATIVE internal/domain"]["note"])
         self.assertEqual("symlinks unavailable", checks["NATIVE internal/store TestSkipped"]["note"])
 

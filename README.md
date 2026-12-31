@@ -195,7 +195,7 @@ The lock, compare-and-swap and exclusive claims guarantee one winner per task an
 axiom verify --approve      # approve the detected build/test commands (local, not versioned)
 axiom verify                # run them: PASS / FAIL / TIMEOUT / ERROR / NOT_RUN
 axiom doctor                # drift, prerequisites, tracker and evidence checks (read-only)
-axiom handoff               # resume summary from the real state (read-only)
+axiom handoff               # resume summary from the real state (read-only); needs the backlog
 ```
 
 Profiles are detected for Go, Rust, Node, PHP, Python and Compose, and customized in `.axiom/config.toml`.
@@ -208,7 +208,7 @@ Some decisions belong to a person: authorizing or ending a run, approving a skil
 "authorized_people": ["ada"]
 ```
 
-The field is there, empty, in a new project; in one made before 0.3.0 you add it. No command changes it, and no agent should. Axiom refuses these decisions under any other name, and under the name of anybody who works on the project: agents, the coordinator, the owners of open tasks. A project without the field keeps approving Micro plans as before; the other decisions need it.
+The field is there, empty, in a new project; in one made before 0.3.0 you add it. No command changes it, and no agent should. Axiom refuses these decisions under any other name, and under the name of anybody who works on the project: agents, the coordinator, the owners of open tasks. A project without the field approves Micro plans under any name that is not of somebody who works on it; the other decisions need the list.
 
 Names are declared, not verified: Axiom cannot recognize an agent that signs as you. It records each decision, so that you can check it.
 
@@ -356,7 +356,7 @@ Axiom is a workflow tool, not a security sandbox. Repository instructions guide 
 
 How they were tried:
 - **Linux:** end to end with the installed distribution, on new and existing projects, with concurrent microtasks from separate processes.
-- **Windows:** the last native run was on amd64, before 0.2.1, with one test skipped because it is POSIX-only. 0.2.1, 0.2.2 and 0.3.0, and every arm64 binary, are cross-built and pass the same Go tests on Linux, but were not run on Windows. `tests/windows_kit.py` builds a package to try a commit there.
+- **Windows:** the last native run was on amd64, before 0.2.1, with one test skipped because it is POSIX-only. 0.2.1, 0.2.2 and 0.3.0 are cross-built and pass the same Go tests on Linux, but were not run on Windows. No arm64 binary has been run, on any system. `tests/windows_kit.py` builds a package to try a commit there.
 
 Known limitations:
 - macOS isn't validated and isn't in the published archives.

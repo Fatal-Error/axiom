@@ -326,6 +326,8 @@ class Guides(unittest.TestCase):
         self.retrospective(p)
 
     def test_blocks_of_the_readme_from_the_first_line(self):
+        # a new block needs a line below; the first two, installation and build, are run by setUpClass
+        self.assertEqual(12, len(blocks(ROOT / "README.md", "sh")))
         p = self.project("readme", {"go.mod": "module example.com/app\n\ngo 1.22\n", "main.go": "package main\n\nfunc main() {}\n"})
         p.env = dict(p.env, PATH=str(ROOT / ".build" / "toolchain" / "go" / "bin") + os.pathsep + p.env["PATH"])
         self.readme(p, "Initialize a project")

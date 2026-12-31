@@ -64,7 +64,7 @@ function Add-Secret([string]$Value, [string]$Label, [switch]$Word) {
 
 function Hide-Personal([string]$Text) {
     foreach ($s in $secrets) { $Text = [regex]::Replace($Text, $s[0], $s[1], 'IgnoreCase') }
-    return $Text
+    return [regex]::Replace($Text, '(?im)\bPATH=.*$', 'PATH=<path>') # a failed test may print its environment
 }
 
 function Save-Result([string]$Name, [string]$Text) {
@@ -198,7 +198,7 @@ $prerequisites = $true
 $info = [ordered]@{}
 New-Item -ItemType Directory -Path $work | Out-Null # fails if it exists: what is removed at the end is ours
 New-Item -ItemType Directory -Path $results, (Join-Path $work 'tmp') | Out-Null
-$before = @{ TEMP = $env:TEMP; TMP = $env:TMP; PATH = $env:PATH }
+$before = @{ TEMP = $env:TEMP; TMP = $env:TMP; PATH = $env:PATH; HOME = $env:HOME }
 
 # longest paths first, names last
 Add-Secret $work '<work>'
@@ -266,7 +266,8 @@ try {
         $env:GIT_CONFIG_GLOBAL = Join-Path $work 'gitconfig'
         # with a name of its own, or Git makes one up from the user and the host, and refuses a host without domain
         [IO.File]::WriteAllText($env:GIT_CONFIG_GLOBAL, "[user]`n`tname = kit`n`temail = kit@example.invalid`n", $utf8)
-        $env:XDG_CONFIG_HOME = $work # where Git looks for the ignore file of the user
+        $env:HOME = $env:XDG_CONFIG_HOME = $work # Axiom calls Git without the GIT_* variables: no settings of the user there either
+        [IO.File]::Copy($env:GIT_CONFIG_GLOBAL, (Join-Path $work '.gitconfig'))
         # ...and a stand-in for Go: the tests give tasks to the Go skill, which looks for the program and never starts it
         New-Item -ItemType Directory -Path (Join-Path $work 'tools') | Out-Null
         Copy-Item -LiteralPath (Join-Path $kit "dist/windows-$arch/axiom.exe") -Destination (Join-Path $work $(if ($onWindows) { 'tools/go.exe' } else { 'tools/go' }))
@@ -412,6 +413,7 @@ try {
 $env:TEMP = $before.TEMP
 $env:TMP = $before.TMP
 $env:PATH = $before.PATH
+$env:HOME = $before.HOME
 
 # --- report ---------------------------------------------------------------------------
 
