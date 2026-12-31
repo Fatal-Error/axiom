@@ -1,0 +1,7 @@
+[
+ {"id": "R1", "severity": "P3", "blocking": false, "category": "documentation", "phase": "implementation", "summary": "The Lite test skipped for names outside ASCII also covers accented branches and folders, which exist on Windows: Lite was not tried there with them, and the guide says the skip relies on POSIX"},
+ {"id": "R2", "severity": "P3", "blocking": false, "category": "documentation", "phase": "implementation", "summary": "README does not say that install.ps1 -AddToPath and a machine without Developer Mode were not tried with 0.3.0; the guide does"},
+ {"id": "R3", "severity": "P3", "blocking": false, "category": "documentation", "phase": "implementation", "summary": "The guide says 0.2.2 was not run natively: it was, as the starting point of the upgrade tests, but not validated"},
+ {"id": "R4", "severity": "P3", "blocking": false, "category": "documentation", "phase": "planning", "summary": "docs/AXIOM-SKILLS-DESIGN.md still says that M7 has no native Windows run, unless the owner makes one"},
+ {"id": "R5", "severity": "P3", "blocking": false, "category": "documentation", "phase": "implementation", "summary": "The evidence does not say that the package runs with its own HOME and Git configuration and without a real Go toolchain"}
+]
