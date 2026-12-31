@@ -112,7 +112,7 @@ class Kit(unittest.TestCase):
         script = ["-File", str(kit / "kit.ps1")]
         if page:  # the console of Windows is not UTF-8
             script = ["-Command", f"[Console]::OutputEncoding = [Text.Encoding]::GetEncoding({page}); & './Desktop/kit/kit.ps1'; exit $LASTEXITCODE"]
-        p = subprocess.run([PWSH, "-NoProfile", *script], cwd=box, env=env, capture_output=True, text=True, timeout=1200)
+        p = subprocess.run([PWSH, "-NoProfile", *script], cwd=box, env=env, capture_output=True, encoding=f"cp{page}" if page else "utf-8", timeout=1200)
         self.output = p.stdout + p.stderr
         found = list(kit.glob("axiom-windows-results-*.zip"))
         self.assertEqual(1, len(found), self.output)
