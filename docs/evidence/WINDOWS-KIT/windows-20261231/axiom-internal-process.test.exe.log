@@ -1,0 +1,242 @@
+=== RUN   TestHistoryFromGitOnly
+--- PASS: TestHistoryFromGitOnly (0.60s)
+=== RUN   TestHistoryMergesJournal
+--- PASS: TestHistoryMergesJournal (0.51s)
+=== RUN   TestSnapshotClosesAGap
+--- PASS: TestSnapshotClosesAGap (0.35s)
+=== RUN   TestPairMeasures
+--- PASS: TestPairMeasures (0.00s)
+=== RUN   TestHistoryOfThisRepository
+--- PASS: TestHistoryOfThisRepository (0.16s)
+=== RUN   TestLastDraft
+--- PASS: TestLastDraft (0.00s)
+=== RUN   TestMetricsOfACompleteHistory
+--- PASS: TestMetricsOfACompleteHistory (0.23s)
+=== RUN   TestMetricsOfPartialAndEmptyHistories
+--- PASS: TestMetricsOfPartialAndEmptyHistories (0.83s)
+=== RUN   TestCheckPlan
+    plan_test.go:301: 0
+    plan_test.go:301: 1
+    plan_test.go:301: 2
+    plan_test.go:301: 3
+    plan_test.go:301: 4
+--- PASS: TestCheckPlan (5.02s)
+=== RUN   TestCheckRefusesAmbiguousKeys
+--- PASS: TestCheckRefusesAmbiguousKeys (0.45s)
+=== RUN   TestPlanPath
+--- PASS: TestPlanPath (0.00s)
+=== RUN   TestGapHidesEveryTaskUntilSeenAgain
+--- PASS: TestGapHidesEveryTaskUntilSeenAgain (0.55s)
+=== RUN   TestReviewsOfOneRound
+--- PASS: TestReviewsOfOneRound (0.22s)
+=== RUN   TestHalfMeasures
+--- PASS: TestHalfMeasures (0.21s)
+=== RUN   TestDelayWithAnUnknownBeginning
+--- PASS: TestDelayWithAnUnknownBeginning (0.38s)
+=== RUN   TestPartialTimesAreNotCompared
+--- PASS: TestPartialTimesAreNotCompared (0.00s)
+=== RUN   TestPlanIsBoundToItsDraft
+--- PASS: TestPlanIsBoundToItsDraft (2.39s)
+=== RUN   TestPlanIsStableAndNotOverwritten
+--- PASS: TestPlanIsStableAndNotOverwritten (1.79s)
+=== RUN   TestRestoreIsProposedWhenQualityWorsens
+--- PASS: TestRestoreIsProposedWhenQualityWorsens (1.57s)
+=== RUN   TestProposalsIncludeTheRequiredOnes
+--- PASS: TestProposalsIncludeTheRequiredOnes (0.00s)
+=== RUN   TestMeasuredLeavesOutPartialData
+--- PASS: TestMeasuredLeavesOutPartialData (0.00s)
+=== RUN   TestRandomPartialHistories
+=== RUN   TestRandomPartialHistories/0
+=== PAUSE TestRandomPartialHistories/0
+=== RUN   TestRandomPartialHistories/1
+=== PAUSE TestRandomPartialHistories/1
+=== RUN   TestRandomPartialHistories/2
+=== PAUSE TestRandomPartialHistories/2
+=== RUN   TestRandomPartialHistories/3
+=== PAUSE TestRandomPartialHistories/3
+=== RUN   TestRandomPartialHistories/4
+=== PAUSE TestRandomPartialHistories/4
+=== RUN   TestRandomPartialHistories/5
+=== PAUSE TestRandomPartialHistories/5
+=== RUN   TestRandomPartialHistories/6
+=== PAUSE TestRandomPartialHistories/6
+=== RUN   TestRandomPartialHistories/7
+=== PAUSE TestRandomPartialHistories/7
+=== RUN   TestRandomPartialHistories/8
+=== PAUSE TestRandomPartialHistories/8
+=== RUN   TestRandomPartialHistories/9
+=== PAUSE TestRandomPartialHistories/9
+=== RUN   TestRandomPartialHistories/10
+=== PAUSE TestRandomPartialHistories/10
+=== RUN   TestRandomPartialHistories/11
+=== PAUSE TestRandomPartialHistories/11
+=== RUN   TestRandomPartialHistories/12
+=== PAUSE TestRandomPartialHistories/12
+=== RUN   TestRandomPartialHistories/13
+=== PAUSE TestRandomPartialHistories/13
+=== RUN   TestRandomPartialHistories/14
+=== PAUSE TestRandomPartialHistories/14
+=== RUN   TestRandomPartialHistories/15
+=== PAUSE TestRandomPartialHistories/15
+=== RUN   TestRandomPartialHistories/16
+=== PAUSE TestRandomPartialHistories/16
+=== RUN   TestRandomPartialHistories/17
+=== PAUSE TestRandomPartialHistories/17
+=== RUN   TestRandomPartialHistories/18
+=== PAUSE TestRandomPartialHistories/18
+=== RUN   TestRandomPartialHistories/19
+=== PAUSE TestRandomPartialHistories/19
+=== RUN   TestRandomPartialHistories/20
+=== PAUSE TestRandomPartialHistories/20
+=== RUN   TestRandomPartialHistories/21
+=== PAUSE TestRandomPartialHistories/21
+=== RUN   TestRandomPartialHistories/22
+=== PAUSE TestRandomPartialHistories/22
+=== RUN   TestRandomPartialHistories/23
+=== PAUSE TestRandomPartialHistories/23
+=== RUN   TestRandomPartialHistories/24
+=== PAUSE TestRandomPartialHistories/24
+=== RUN   TestRandomPartialHistories/25
+=== PAUSE TestRandomPartialHistories/25
+=== RUN   TestRandomPartialHistories/26
+=== PAUSE TestRandomPartialHistories/26
+=== RUN   TestRandomPartialHistories/27
+=== PAUSE TestRandomPartialHistories/27
+=== RUN   TestRandomPartialHistories/28
+=== PAUSE TestRandomPartialHistories/28
+=== RUN   TestRandomPartialHistories/29
+=== PAUSE TestRandomPartialHistories/29
+=== RUN   TestRandomPartialHistories/30
+=== PAUSE TestRandomPartialHistories/30
+=== RUN   TestRandomPartialHistories/31
+=== PAUSE TestRandomPartialHistories/31
+=== RUN   TestRandomPartialHistories/32
+=== PAUSE TestRandomPartialHistories/32
+=== RUN   TestRandomPartialHistories/33
+=== PAUSE TestRandomPartialHistories/33
+=== RUN   TestRandomPartialHistories/34
+=== PAUSE TestRandomPartialHistories/34
+=== RUN   TestRandomPartialHistories/35
+=== PAUSE TestRandomPartialHistories/35
+=== RUN   TestRandomPartialHistories/36
+=== PAUSE TestRandomPartialHistories/36
+=== RUN   TestRandomPartialHistories/37
+=== PAUSE TestRandomPartialHistories/37
+=== RUN   TestRandomPartialHistories/38
+=== PAUSE TestRandomPartialHistories/38
+=== RUN   TestRandomPartialHistories/39
+=== PAUSE TestRandomPartialHistories/39
+=== RUN   TestRandomPartialHistories/40
+=== PAUSE TestRandomPartialHistories/40
+=== RUN   TestRandomPartialHistories/41
+=== PAUSE TestRandomPartialHistories/41
+=== RUN   TestRandomPartialHistories/42
+=== PAUSE TestRandomPartialHistories/42
+=== RUN   TestRandomPartialHistories/43
+=== PAUSE TestRandomPartialHistories/43
+=== RUN   TestRandomPartialHistories/44
+=== PAUSE TestRandomPartialHistories/44
+=== RUN   TestRandomPartialHistories/45
+=== PAUSE TestRandomPartialHistories/45
+=== RUN   TestRandomPartialHistories/46
+=== PAUSE TestRandomPartialHistories/46
+=== RUN   TestRandomPartialHistories/47
+=== PAUSE TestRandomPartialHistories/47
+=== CONT  TestRandomPartialHistories/47
+=== CONT  TestRandomPartialHistories/6
+=== CONT  TestRandomPartialHistories/40
+=== CONT  TestRandomPartialHistories/2
+=== CONT  TestRandomPartialHistories/21
+=== CONT  TestRandomPartialHistories/46
+=== CONT  TestRandomPartialHistories/45
+=== CONT  TestRandomPartialHistories/44
+=== CONT  TestRandomPartialHistories/43
+=== CONT  TestRandomPartialHistories/42
+=== CONT  TestRandomPartialHistories/41
+=== CONT  TestRandomPartialHistories/20
+=== CONT  TestRandomPartialHistories/19
+=== CONT  TestRandomPartialHistories/18
+=== CONT  TestRandomPartialHistories/17
+=== CONT  TestRandomPartialHistories/16
+=== CONT  TestRandomPartialHistories/15
+=== CONT  TestRandomPartialHistories/14
+=== CONT  TestRandomPartialHistories/13
+=== CONT  TestRandomPartialHistories/12
+=== CONT  TestRandomPartialHistories/11
+=== CONT  TestRandomPartialHistories/10
+=== CONT  TestRandomPartialHistories/9
+=== CONT  TestRandomPartialHistories/8
+=== CONT  TestRandomPartialHistories/7
+=== CONT  TestRandomPartialHistories/3
+=== CONT  TestRandomPartialHistories/5
+=== CONT  TestRandomPartialHistories/4
+=== CONT  TestRandomPartialHistories/31
+=== CONT  TestRandomPartialHistories/39
+=== CONT  TestRandomPartialHistories/38
+=== CONT  TestRandomPartialHistories/0
+=== CONT  TestRandomPartialHistories/37
+=== CONT  TestRandomPartialHistories/36
+=== CONT  TestRandomPartialHistories/35
+=== CONT  TestRandomPartialHistories/34
+=== CONT  TestRandomPartialHistories/33
+=== CONT  TestRandomPartialHistories/32
+=== CONT  TestRandomPartialHistories/26
+=== CONT  TestRandomPartialHistories/30
+=== CONT  TestRandomPartialHistories/29
+=== CONT  TestRandomPartialHistories/28
+=== CONT  TestRandomPartialHistories/27
+=== CONT  TestRandomPartialHistories/25
+=== CONT  TestRandomPartialHistories/1
+=== CONT  TestRandomPartialHistories/23
+=== CONT  TestRandomPartialHistories/22
+=== CONT  TestRandomPartialHistories/24
+--- PASS: TestRandomPartialHistories (0.00s)
+    --- PASS: TestRandomPartialHistories/43 (5.02s)
+    --- PASS: TestRandomPartialHistories/18 (5.18s)
+    --- PASS: TestRandomPartialHistories/6 (5.85s)
+    --- PASS: TestRandomPartialHistories/38 (5.88s)
+    --- PASS: TestRandomPartialHistories/11 (6.12s)
+    --- PASS: TestRandomPartialHistories/9 (6.40s)
+    --- PASS: TestRandomPartialHistories/45 (7.06s)
+    --- PASS: TestRandomPartialHistories/12 (7.12s)
+    --- PASS: TestRandomPartialHistories/2 (7.29s)
+    --- PASS: TestRandomPartialHistories/15 (7.85s)
+    --- PASS: TestRandomPartialHistories/47 (8.31s)
+    --- PASS: TestRandomPartialHistories/20 (8.41s)
+    --- PASS: TestRandomPartialHistories/42 (8.42s)
+    --- PASS: TestRandomPartialHistories/4 (8.46s)
+    --- PASS: TestRandomPartialHistories/40 (8.48s)
+    --- PASS: TestRandomPartialHistories/13 (8.51s)
+    --- PASS: TestRandomPartialHistories/39 (9.27s)
+    --- PASS: TestRandomPartialHistories/44 (10.31s)
+    --- PASS: TestRandomPartialHistories/10 (10.47s)
+    --- PASS: TestRandomPartialHistories/21 (10.63s)
+    --- PASS: TestRandomPartialHistories/36 (6.02s)
+    --- PASS: TestRandomPartialHistories/41 (11.27s)
+    --- PASS: TestRandomPartialHistories/31 (11.70s)
+    --- PASS: TestRandomPartialHistories/19 (11.76s)
+    --- PASS: TestRandomPartialHistories/17 (12.15s)
+    --- PASS: TestRandomPartialHistories/14 (12.17s)
+    --- PASS: TestRandomPartialHistories/33 (6.36s)
+    --- PASS: TestRandomPartialHistories/7 (12.49s)
+    --- PASS: TestRandomPartialHistories/8 (12.53s)
+    --- PASS: TestRandomPartialHistories/0 (12.58s)
+    --- PASS: TestRandomPartialHistories/35 (6.85s)
+    --- PASS: TestRandomPartialHistories/46 (12.77s)
+    --- PASS: TestRandomPartialHistories/3 (12.79s)
+    --- PASS: TestRandomPartialHistories/29 (5.61s)
+    --- PASS: TestRandomPartialHistories/27 (4.77s)
+    --- PASS: TestRandomPartialHistories/24 (4.91s)
+    --- PASS: TestRandomPartialHistories/5 (13.60s)
+    --- PASS: TestRandomPartialHistories/30 (7.01s)
+    --- PASS: TestRandomPartialHistories/16 (14.13s)
+    --- PASS: TestRandomPartialHistories/22 (5.68s)
+    --- PASS: TestRandomPartialHistories/37 (9.70s)
+    --- PASS: TestRandomPartialHistories/28 (7.23s)
+    --- PASS: TestRandomPartialHistories/26 (8.05s)
+    --- PASS: TestRandomPartialHistories/25 (6.88s)
+    --- PASS: TestRandomPartialHistories/1 (6.97s)
+    --- PASS: TestRandomPartialHistories/32 (9.53s)
+    --- PASS: TestRandomPartialHistories/34 (10.47s)
+    --- PASS: TestRandomPartialHistories/23 (8.09s)
+PASS

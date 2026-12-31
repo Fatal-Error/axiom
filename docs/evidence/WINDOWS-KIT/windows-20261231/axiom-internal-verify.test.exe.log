@@ -1,0 +1,19 @@
+=== RUN   TestHelperProcess
+--- PASS: TestHelperProcess (0.00s)
+=== RUN   TestNothingRunsWithoutApprovalOfTheExactProfile
+--- PASS: TestNothingRunsWithoutApprovalOfTheExactProfile (0.17s)
+=== RUN   TestOnlyPassIsPass
+--- PASS: TestOnlyPassIsPass (0.14s)
+=== RUN   TestTimeoutKillsTheProcessTree
+--- PASS: TestTimeoutKillsTheProcessTree (1.33s)
+=== RUN   TestMinimalEnvironmentAndMissingProgram
+--- PASS: TestMinimalEnvironmentAndMissingProgram (0.12s)
+=== RUN   TestProfilesResolution
+--- PASS: TestProfilesResolution (0.13s)
+=== RUN   TestProfileDirectoryMustStayInside
+--- PASS: TestProfileDirectoryMustStayInside (0.10s)
+=== RUN   TestInterruptKillsTheTreeAndStopsTheRun
+--- PASS: TestInterruptKillsTheTreeAndStopsTheRun (0.33s)
+=== RUN   TestInterruptBetweenCommandsIsNeverPass
+--- PASS: TestInterruptBetweenCommandsIsNeverPass (0.21s)
+PASS

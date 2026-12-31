@@ -1,0 +1,132 @@
+{
+    "overall":  "PARTIAL",
+    "started":  "2026-12-31T11:29:32.9721706Z",
+    "finished":  "2026-12-31T11:36:48.8074137Z",
+    "machine":  {
+                    "commit":  "de59a021d20d25ed3b794c32cb80f2d077681d57",
+                    "version":  "0.3.0",
+                    "os":  "Microsoft Windows NT 10.0.26300.0",
+                    "arch":  "amd64",
+                    "powershell":  "5.1.26100.10248",
+                    "git":  "git version 2.54.0.windows.1",
+                    "culture":  "it-IT",
+                    "ansi_code_page":  "1252",
+                    "oem_code_page":  "850",
+                    "developer_mode":  "1",
+                    "smart_app_control":  "0"
+                },
+    "checks":  {
+                   "INTEGRITY":  {
+                                     "status":  "PASS",
+                                     "note":  "44 files"
+                                 },
+                   "PREREQUISITES":  {
+                                         "status":  "PASS",
+                                         "note":  "git version 2.54.0.windows.1"
+                                     },
+                   "INSTALL":  {
+                                   "status":  "PASS",
+                                   "note":  "version 0.3.0"
+                               },
+                   "SOURCE":  {
+                                  "status":  "PASS",
+                                  "note":  "de59a021d20d25ed3b794c32cb80f2d077681d57"
+                              },
+                   "NATIVE":  {
+                                  "status":  "PASS",
+                                  "note":  "exit 2, the results are those of each package"
+                              },
+                   "NATIVE cmd/axiom":  {
+                                            "status":  "PASS",
+                                            "note":  "73 passed"
+                                        },
+                   "NATIVE e2e":  {
+                                      "status":  "PASS",
+                                      "note":  "8 passed"
+                                  },
+                   "NATIVE internal/doctor":  {
+                                                  "status":  "PASS",
+                                                  "note":  "4 passed"
+                                              },
+                   "NATIVE internal/domain":  {
+                                                  "status":  "PASS",
+                                                  "note":  "28 passed"
+                                              },
+                   "NATIVE internal/importer":  {
+                                                    "status":  "PASS",
+                                                    "note":  "33 passed"
+                                                },
+                   "NATIVE internal/lifecycle":  {
+                                                     "status":  "PASS",
+                                                     "note":  "77 passed"
+                                                 },
+                   "NATIVE internal/process":  {
+                                                   "status":  "PASS",
+                                                   "note":  "70 passed"
+                                               },
+                   "NATIVE internal/project":  {
+                                                   "status":  "PASS",
+                                                   "note":  "20 passed"
+                                               },
+                   "NATIVE internal/skills":  {
+                                                  "status":  "PASS",
+                                                  "note":  "19 passed"
+                                              },
+                   "NATIVE internal/store":  {
+                                                 "status":  "PASS",
+                                                 "note":  "12 passed"
+                                             },
+                   "NATIVE internal/verify":  {
+                                                  "status":  "PASS",
+                                                  "note":  "9 passed"
+                                              },
+                   "NATIVE templates":  {
+                                            "status":  "PASS",
+                                            "note":  "4 passed"
+                                        },
+                   "LITE":  {
+                                "status":  "PASS",
+                                "note":  "30 passed"
+                            },
+                   "MICRO-SUBDIRECTORY":  {
+                                              "status":  "PASS",
+                                              "note":  "relative and absolute root, the people of the project and not those of the repository"
+                                          },
+                   "MICRO-WORKTREE":  {
+                                          "status":  "PASS",
+                                          "note":  "refused"
+                                      },
+                   "MICRO-FROM-0.2.2":  {
+                                            "status":  "PASS",
+                                            "note":  "refused until somebody of the list approves"
+                                        },
+                   "CLEAN":  {
+                                 "status":  "PASS",
+                                 "note":  "the source is as it was"
+                             },
+                   "UNINSTALL":  {
+                                     "status":  "PASS",
+                                     "note":  "the PATH of the user is as it was"
+                                 },
+                   "NATIVE e2e TestE2EExistingProjects":  {
+                                                              "status":  "NOT_RUN",
+                                                              "note":  "AXIOM_E2E_EXISTING not set"
+                                                          },
+                   "NATIVE internal/project TestDetectReadsNoContentAndRunsNoCode":  {
+                                                                                         "status":  "SKIP",
+                                                                                         "note":  "relies on POSIX permissions (chmod 0) and a POSIX sh hook path"
+                                                                                     },
+                   "LITE skipped: POSIX flock probe":  {
+                                                           "status":  "SKIP",
+                                                           "note":  ""
+                                                       },
+                   "LITE skipped: names of files are UTF-8 there":  {
+                                                                        "status":  "SKIP",
+                                                                        "note":  ""
+                                                                    },
+                   "LITE skipped: file permissions not enforced (root or platform)":  {
+                                                                                          "status":  "SKIP",
+                                                                                          "note":  ""
+                                                                                      }
+               }
+}

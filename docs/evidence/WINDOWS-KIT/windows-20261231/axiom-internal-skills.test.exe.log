@@ -1,0 +1,39 @@
+=== RUN   TestCompileDeterministicAndIdempotent
+--- PASS: TestCompileDeterministicAndIdempotent (0.04s)
+=== RUN   TestCompilePreservesForeignAndCustomized
+--- PASS: TestCompilePreservesForeignAndCustomized (0.52s)
+=== RUN   TestCompileManifestIsInput
+--- PASS: TestCompileManifestIsInput (0.34s)
+=== RUN   TestCompileAdaptersFollowConfig
+--- PASS: TestCompileAdaptersFollowConfig (0.01s)
+=== RUN   TestCompileUpdateBackupAndRollback
+--- PASS: TestCompileUpdateBackupAndRollback (0.06s)
+=== RUN   TestCompileRefusesUnsafeTargets
+--- PASS: TestCompileRefusesUnsafeTargets (0.01s)
+=== RUN   TestBuiltinFamilies
+--- PASS: TestBuiltinFamilies (0.00s)
+=== RUN   TestSelect
+--- PASS: TestSelect (0.01s)
+=== RUN   TestSelectProjectSkills
+--- PASS: TestSelectProjectSkills (0.02s)
+=== RUN   TestProjectStackAndCompiledState
+--- PASS: TestProjectStackAndCompiledState (0.03s)
+=== RUN   TestInheritance
+--- PASS: TestInheritance (0.01s)
+=== RUN   TestRefused
+--- PASS: TestRefused (0.30s)
+=== RUN   TestContractsBeforeExecution
+--- PASS: TestContractsBeforeExecution (0.01s)
+=== RUN   TestAllowedMarkdown
+--- PASS: TestAllowedMarkdown (0.01s)
+=== RUN   TestFinalSectionsComeFirst
+--- PASS: TestFinalSectionsComeFirst (0.01s)
+=== RUN   TestProjectSkillsDescendFromTheBase
+--- PASS: TestProjectSkillsDescendFromTheBase (0.01s)
+=== RUN   TestRequiredSkillsCount
+--- PASS: TestRequiredSkillsCount (0.02s)
+=== RUN   TestDeepRequirementsStayFast
+--- PASS: TestDeepRequirementsStayFast (0.04s)
+=== RUN   TestSourceSafetyAndHash
+--- PASS: TestSourceSafetyAndHash (0.02s)
+PASS

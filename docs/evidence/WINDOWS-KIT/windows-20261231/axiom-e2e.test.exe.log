@@ -1,0 +1,20 @@
+=== RUN   TestE2ENewProject
+--- PASS: TestE2ENewProject (8.38s)
+=== RUN   TestE2EExistingProjects
+    e2e_test.go:454: AXIOM_E2E_EXISTING not set
+--- SKIP: TestE2EExistingProjects (0.00s)
+=== RUN   TestE2ESkillsByStack
+=== RUN   TestE2ESkillsByStack/go
+=== RUN   TestE2ESkillsByStack/without-specialization
+--- PASS: TestE2ESkillsByStack (15.12s)
+    --- PASS: TestE2ESkillsByStack/go (7.22s)
+    --- PASS: TestE2ESkillsByStack/without-specialization (7.90s)
+=== RUN   TestE2EMicroWithoutInit
+--- PASS: TestE2EMicroWithoutInit (5.19s)
+=== RUN   TestE2EFrom022
+--- PASS: TestE2EFrom022 (14.63s)
+=== RUN   TestE2EMicroApprovedBy022
+--- PASS: TestE2EMicroApprovedBy022 (2.46s)
+=== RUN   TestE2ENoWayAround
+--- PASS: TestE2ENoWayAround (4.23s)
+PASS

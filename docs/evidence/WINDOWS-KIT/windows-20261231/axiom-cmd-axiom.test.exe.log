@@ -1,0 +1,491 @@
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/made_by_0.2.2/TODO/changed=false
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/made_by_0.2.2/IN_PROGRESS/changed=true
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint dad4451ea876): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/of_another_plan/REVIEW/changed=false
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/of_another_plan/BLOCKED/changed=true
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint dad4451ea876): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/without_a_name/DONE/changed=false
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/without_a_name/TODO/changed=true
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint dad4451ea876): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/without_a_time/IN_PROGRESS/changed=false
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/without_a_time/REVIEW/changed=true
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint dad4451ea876): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/of_another_identity/BLOCKED/changed=false
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/of_another_identity/DONE/changed=true
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/without_identity/TODO/changed=false
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+=== RUN   TestMicroApprovalWithoutItsRecordIsWorthNothing/without_identity/IN_PROGRESS/changed=true
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint dad4451ea876): get user approval again, then `axiom --micro approve`
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+--- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing (29.92s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/made_by_0.2.2/TODO/changed=false (2.03s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/made_by_0.2.2/IN_PROGRESS/changed=true (2.44s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/of_another_plan/REVIEW/changed=false (2.37s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/of_another_plan/BLOCKED/changed=true (2.48s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/without_a_name/DONE/changed=false (2.55s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/without_a_name/TODO/changed=true (2.23s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/without_a_time/IN_PROGRESS/changed=false (2.23s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/without_a_time/REVIEW/changed=true (2.79s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/of_another_identity/BLOCKED/changed=false (2.57s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/of_another_identity/DONE/changed=true (2.86s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/without_identity/TODO/changed=false (2.52s)
+    --- PASS: TestMicroApprovalWithoutItsRecordIsWorthNothing/without_identity/IN_PROGRESS/changed=true (2.83s)
+=== RUN   TestMicroApprovalWithoutAList
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json) gave it: show the plan to one of them, then `axiom --micro approve`
+--- PASS: TestMicroApprovalWithoutAList (2.04s)
+=== RUN   TestMicroApproverIsInEveryListThatCounts
+=== RUN   TestMicroApproverIsInEveryListThatCounts/both
+=== RUN   TestMicroApproverIsInEveryListThatCounts/only_checked_out
+=== RUN   TestMicroApproverIsInEveryListThatCounts/only_committed
+=== RUN   TestMicroApproverIsInEveryListThatCounts/nobody_in_both
+=== RUN   TestMicroApproverIsInEveryListThatCounts/empty_list_committed
+=== RUN   TestMicroApproverIsInEveryListThatCounts/empty_list_checked_out
+=== RUN   TestMicroApproverIsInEveryListThatCounts/no_list_committed
+=== RUN   TestMicroApproverIsInEveryListThatCounts/no_list_committed,_alias
+=== RUN   TestMicroApproverIsInEveryListThatCounts/no_list_checked_out
+=== RUN   TestMicroApproverIsInEveryListThatCounts/no_list_checked_out,_alias
+=== RUN   TestMicroApproverIsInEveryListThatCounts/missing
+=== RUN   TestMicroApproverIsInEveryListThatCounts/damaged,_the_committed_one_speaks
+=== RUN   TestMicroApproverIsInEveryListThatCounts/damaged,_alias
+=== RUN   TestMicroApproverIsInEveryListThatCounts/damaged_in_both
+=== RUN   TestMicroApproverIsInEveryListThatCounts/damaged,_no_list_committed
+=== RUN   TestMicroApproverIsInEveryListThatCounts/damaged_when_committed
+=== RUN   TestMicroApproverIsInEveryListThatCounts/byte_order_mark
+=== RUN   TestMicroApproverIsInEveryListThatCounts/a_string
+=== RUN   TestMicroApproverIsInEveryListThatCounts/null
+=== RUN   TestMicroApproverIsInEveryListThatCounts/another_field_of_the_wrong_type
+=== RUN   TestMicroApproverIsInEveryListThatCounts/of_something_else
+=== RUN   TestMicroApproverIsInEveryListThatCounts/named_in_a_text
+=== RUN   TestMicroApproverIsInEveryListThatCounts/works_here_says_the_committed_one
+=== RUN   TestMicroApproverIsInEveryListThatCounts/works_here_in_spite_of_the_list
+--- PASS: TestMicroApproverIsInEveryListThatCounts (22.36s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/both (0.87s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/only_checked_out (0.84s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/only_committed (0.82s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/nobody_in_both (0.79s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/empty_list_committed (0.76s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/empty_list_checked_out (0.78s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/no_list_committed (0.78s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/no_list_committed,_alias (0.78s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/no_list_checked_out (0.78s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/no_list_checked_out,_alias (0.79s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/missing (0.78s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/damaged,_the_committed_one_speaks (0.84s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/damaged,_alias (0.81s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/damaged_in_both (0.91s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/damaged,_no_list_committed (2.08s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/damaged_when_committed (1.94s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/byte_order_mark (0.93s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/a_string (0.78s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/null (0.74s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/another_field_of_the_wrong_type (0.76s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/of_something_else (0.83s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/named_in_a_text (1.07s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/works_here_says_the_committed_one (0.90s)
+    --- PASS: TestMicroApproverIsInEveryListThatCounts/works_here_in_spite_of_the_list (1.03s)
+=== RUN   TestMicroApprovalFollowsTheWorkBranch
+ERROR [approval.missing] the approval of this Micro plan does not say which of the people in authorized_people (tasks.json committed on main) gave it: show the plan to one of them, then `axiom --micro approve`
+--- PASS: TestMicroApprovalFollowsTheWorkBranch (1.44s)
+=== RUN   TestMicroInAProjectOfASubdirectory
+--- PASS: TestMicroInAProjectOfASubdirectory (2.83s)
+=== RUN   TestMicroInvalidEditSaysHowToGoOn
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint c8062fd61ac4): get user approval again, then `axiom --micro approve`
+ERROR [milestone.count_mismatch] MICRO: 2 tasks, expected 3
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 6134bd78c00b): get user approval again, then `axiom --micro approve`
+ERROR [milestone.count_mismatch] MICRO: 2 tasks, expected 3
+--- PASS: TestMicroInvalidEditSaysHowToGoOn (1.15s)
+=== RUN   TestDoctorAndHandoffExitCodes
+WARN config: .axiom/config.toml missing: run `axiom init` (verification profiles unavailable)
+WARN tracker: tasks.json missing: `axiom init` or `axiom import`
+ERROR: load tasks.json: open <work>\tmp\TestDoctorAndHandoffExitCodes432880178\001\tasks.json: The system cannot find the file specified.
+WARN config: .axiom/config.toml missing: run `axiom init` (verification profiles unavailable)
+FAIL tracker: baseline.path_escape: requirements source : empty requirements_source
+ERROR: load tasks.json: unexpected EOF
+ERROR: git rev-parse --show-toplevel: exit status 128 (fatal: not a git repository (or any of the parent directories): .git)
+ERROR: git rev-parse --show-toplevel: exit status 128 (fatal: not a git repository (or any of the parent directories): .git)
+--- PASS: TestDoctorAndHandoffExitCodes (0.49s)
+=== RUN   TestDrainHoldsAnyOutput
+--- PASS: TestDrainHoldsAnyOutput (0.00s)
+=== RUN   TestImportExpectRevisionCheckedInDryRun
+ERROR: --expect-revision does not apply: a migration only creates a missing tasks.json
+ERROR: import conflict: revision is 42, expected 41
+ERROR: invalid --expect-revision "abc"
+ERROR: import conflict: revision is 42, expected 41
+ERROR: plan --apply requires --expect-revision (current revision: `axiom status`)
+ERROR: invalid --expect-revision "abc"
+--- PASS: TestImportExpectRevisionCheckedInDryRun (0.19s)
+=== RUN   TestMeasure
+usage: axiom measure start|end [--root DIR] <task-id>... --phase implementation|verification|review [--tokens N (end only)]
+usage: axiom measure start|end [--root DIR] <task-id>... --phase implementation|verification|review [--tokens N (end only)]
+usage: axiom measure start|end [--root DIR] <task-id>... --phase implementation|verification|review [--tokens N (end only)]
+usage: axiom measure start|end [--root DIR] <task-id>... --phase implementation|verification|review [--tokens N (end only)]
+usage: axiom measure start|end [--root DIR] <task-id>... --phase implementation|verification|review [--tokens N (end only)]
+ERROR: unknown task PRJ-002, or listed twice
+ERROR: unknown task PRJ-001, or listed twice
+usage: axiom measure start|end [--root DIR] <task-id>... --phase implementation|verification|review [--tokens N (end only)]
+usage: axiom measure start|end [--root DIR] <task-id>... --phase implementation|verification|review [--tokens N (end only)]
+ERROR: no open start for these tasks and this phase
+ERROR: no open start for these tasks and this phase
+ERROR: no open start for these tasks and this phase
+--- PASS: TestMeasure (0.79s)
+=== RUN   TestMicroWorkRunsOnItsOwnBranch
+ERROR: branch "main" does not belong to the Micro work: claim on "feature/a" or on a secondary branch micro/feature/a/<name> created from it
+ERROR: branch "main" does not belong to the Micro work: claim on "feature/a" or on a secondary branch micro/feature/a/<name> created from it
+ERROR: branch "other" does not belong to the Micro work: claim on "feature/a" or on a secondary branch micro/feature/a/<name> created from it
+ERROR: branch "micro/feature/b/x" does not belong to the Micro work: claim on "feature/a" or on a secondary branch micro/feature/a/<name> created from it
+ERROR: done requires the Micro work's branch "feature/a" (current "main")
+ERROR: branch "release" does not belong to the Micro work: claim on "feature/a" or on a secondary branch micro/feature/a/<name> created from it
+ERROR: done requires the Micro work's branch "feature/a" (current "copy")
+ERROR: detached HEAD: check out the branch the Micro work runs on, then rerun `new`
+--- PASS: TestMicroWorkRunsOnItsOwnBranch (3.48s)
+=== RUN   TestMicroWithoutMacro
+--- PASS: TestMicroWithoutMacro (1.21s)
+=== RUN   TestMicroLifecycleAndMacroUntouched
+ERROR: no Micro work in .axiom/: start one with `axiom --micro new`
+ERROR: new requires --micro (axiom --micro new)
+ERROR: init does not take --micro
+ERROR: Micro work still active (draft 0/0 DONE): complete it or use `axiom --micro new --cancel REASON`
+ERROR: MT-001 is not ready (status TODO; see `axiom ready`)
+ERROR: approve needs microtasks and, per milestone, a DEEP gate validating the result against the request
+ERROR: writes require --expect-revision (current revision: `axiom status`)
+usage: axiom --micro approve [--root DIR] --by USER --summary TEXT --fingerprint PREFIX --expect-revision N
+ERROR: the plan on disk differs from the one the user approved (fingerprint mismatch; give at least the 12 characters printed by `axiom --micro validate`)
+ERROR: the plan on disk differs from the one the user approved (fingerprint mismatch; give at least the 12 characters printed by `axiom --micro validate`)
+usage: axiom submit [--root DIR] <task-id> --claim ID [--head SHA] --evidence AC:ARTIFACT:RESULT ... --expect-revision N
+ERROR: MT-002: evidence .axiom/evidence/mt2.md changed since submit (sha256 mismatch)
+ERROR: MT-002: evidence .axiom/evidence/mt2.md changed since submit (sha256 mismatch)
+ERROR: --expect-revision is required (current revision 1798716655)
+--- PASS: TestMicroLifecycleAndMacroUntouched (2.67s)
+=== RUN   TestMicroPlanChangeNeedsNewApproval
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 0746a305dd6c): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 0746a305dd6c): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 0746a305dd6c): get user approval again, then `axiom --micro approve`
+ERROR: the plan on disk differs from the one the user approved (fingerprint mismatch; give at least the 12 characters printed by `axiom --micro validate`)
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 0746a305dd6c): get user approval again, then `axiom --micro approve`
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint d02b1ff9e466): get user approval again, then `axiom --micro approve`
+ERROR: MT-001: claim does not match the live claim (stale or missing; see `axiom status`)
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint d02b1ff9e466): get user approval again, then `axiom --micro approve`
+--- PASS: TestMicroPlanChangeNeedsNewApproval (1.79s)
+=== RUN   TestWhoWorksOnAMicroPlanCanApproveItAgain
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR: only a person approves a plan, and user works on MT-001, not finished yet
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint e10142309ab8): get user approval again, then `axiom --micro approve`
+ERROR: only a person approves a plan, and user works on MT-001, not finished yet
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint e10142309ab8): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint e10142309ab8): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR: only a person approves a plan, and user works on MT-001, not finished yet
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint e10142309ab8): get user approval again, then `axiom --micro approve`
+ERROR: only a person approves a plan, and user works on MT-001, not finished yet
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint e10142309ab8): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint e10142309ab8): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR: only a person approves a plan, and user works on MT-001, not finished yet
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 2451e044ae2a): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint e10142309ab8): get user approval again, then `axiom --micro approve`
+ERROR: only a person approves a plan, and user works on MT-001, not finished yet
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint e10142309ab8): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint e10142309ab8): get user approval again, then `axiom --micro approve`
+--- PASS: TestWhoWorksOnAMicroPlanCanApproveItAgain (9.07s)
+=== RUN   TestMicroResetGuardsAndStaleAgents
+ERROR: live claims on MT-001: release IN_PROGRESS, block then unblock REVIEW, unblock BLOCKED first
+ERROR: MT-001: claim does not match the live claim (stale or missing; see `axiom status`)
+ERROR: revision is 1798716664, expected 1798716663
+ERROR: revision is 1798716667, expected 1798716663
+ERROR: MT-001: claim does not match the live claim (stale or missing; see `axiom status`)
+--- PASS: TestMicroResetGuardsAndStaleAgents (1.76s)
+=== RUN   TestMicroBrokenOrLostStateIsRecoverable
+ERROR: unreadable .axiom/tasks.json (load tasks.json: invalid character 'b' looking for beginning of object key string): fix it or use `axiom --micro new --cancel REASON`
+ERROR: unreadable .axiom/tasks.json (load tasks.json: json: cannot unmarshal array into Go value of type domain.Tracker): fix it or use `axiom --micro new --cancel REASON`
+ERROR: unreadable .axiom/tasks.json (unsupported schema_version 0 (expected 2)): fix it or use `axiom --micro new --cancel REASON`
+ERROR: unreadable .axiom/tasks.json (unsupported schema_version 0 (expected 2)): fix it or use `axiom --micro new --cancel REASON`
+ERROR: cannot establish the previous revision: .axiom/tasks.json has none and .axiom/events.jsonl line 2 is malformed; fix or remove that line and retry
+ERROR: .axiom/tasks.json is not a regular file: inspect it, remove it and retry; `new` never resets what it cannot read
+--- PASS: TestMicroBrokenOrLostStateIsRecoverable (1.49s)
+=== RUN   TestMicroSymlinksAreNeverWrittenThrough
+ERROR: .axiom/events.jsonl is not a regular file: inspect it, remove it and retry
+ERROR: .axiom must be a real directory, not a symlink
+--- PASS: TestMicroSymlinksAreNeverWrittenThrough (0.75s)
+=== RUN   TestMicroEvidencePaths
+ERROR: evidence artifact "loose.md" not committed at submitted head 5265e6bcfa96
+ERROR: evidence artifact ".axiom/evidence/../request.md" not committed at submitted head 5265e6bcfa96
+ERROR: evidence .axiom/evidence/missing.md is missing or escapes .axiom/evidence/
+ERROR: invalid evidence artifact "/etc/hostname" (relative path inside the repository required)
+ERROR: evidence .axiom/evidence/in.md is missing or escapes .axiom/evidence/
+ERROR: evidence .axiom/evidence/out.md is missing or escapes .axiom/evidence/
+ERROR: evidence .axiom/evidence/x.md is missing or escapes .axiom/evidence/
+--- PASS: TestMicroEvidencePaths (1.85s)
+=== RUN   TestMacroEvidenceRulesUnchanged
+ERROR: evidence artifact ".axiom/evidence/m.md" not committed at submitted head e75ea931520e
+--- PASS: TestMacroEvidenceRulesUnchanged (1.37s)
+=== RUN   TestMicroGateValidatesTheWholeWork
+ERROR: gate MT-002 must depend (directly or transitively) on every other microtask: missing MT-003
+ERROR: branch "micro/main/gate" does not start from the Micro work's branch "main" (tip ad938c71fef9): create it from main or merge main into it
+ERROR: branch "micro/main/gate" does not start from the Micro work's branch "main" (tip ad938c71fef9): create it from main or merge main into it
+--- PASS: TestMicroGateValidatesTheWholeWork (3.13s)
+=== RUN   TestMicroClaimsInRegisteredWorktrees
+ERROR: branch "from-main" does not belong to the Micro work: claim on "feature/w" or on a secondary branch micro/feature/w/<name> created from it
+ERROR: <work>\tmp\TestMicroClaimsInRegisteredWorktrees1828585134\003 is not a worktree of this repository (`git worktree list`)
+ERROR: branch "micro/feature/w/mt-002" does not match the branch "micro/feature/w/mt-001" of worktree <work>\tmp\TestMicroClaimsInRegisteredWorktrees1828585134\002\wt1
+ERROR: branch "no-such-branch" is not a local branch of this repository
+ERROR: --worktree is not supported: claims are recorded from the primary checkout on its current branch
+ERROR: done requires the Micro work's branch "feature/w" (current "from-main")
+--- PASS: TestMicroClaimsInRegisteredWorktrees (3.32s)
+=== RUN   TestMicroConcurrentAgentProcesses
+--- PASS: TestMicroConcurrentAgentProcesses (4.31s)
+=== RUN   TestRetrospectiveStartsWhenAGateCloses
+ERROR: PRJ-002: the retrospective of milestone M1 is due: run the milestone-retrospective skill and `axiom retrospective record` it first
+ERROR [retrospective.incomplete] summary is empty
+ERROR [retrospective.incomplete] bottleneck B1 needs metrics, evidence and a cause (remove it if it is not one)
+ERROR: the plan is not acceptable: 2 validation error(s):
+  [retrospective.incomplete] summary is empty
+  [retrospective.incomplete] bottleneck B1 needs metrics, evidence and a cause (remove it if it is not one)
+usage: axiom retrospective plan --milestone M [--replace] [--root DIR]
+       axiom retrospective check --milestone M [--interim] [--root DIR]
+       axiom retrospective record --milestone M --by NAME [--person] --expect-revision N [--root DIR]
+       axiom retrospective choose --milestone M --change ID (--option O | --new TEXT | --postpone) --by NAME --reason R --expect-revision N [--root DIR]
+       axiom retrospective convene --milestone M --agent NAME --expect-revision N [--root DIR]
+       axiom retrospective vote --milestone M --change ID --agent ID --option O --reason R --expect-revision N [--root DIR]
+       axiom retrospective config [--max-agents X] [--rule plurality|majority|unanimity] --by NAME --expect-revision N [--root DIR]
+       axiom retrospective rollback DECISION --by NAME --reason R --expect-revision N [--root DIR]
+usage: axiom retrospective plan --milestone M [--replace] [--root DIR]
+       axiom retrospective check --milestone M [--interim] [--root DIR]
+       axiom retrospective record --milestone M --by NAME [--person] --expect-revision N [--root DIR]
+       axiom retrospective choose --milestone M --change ID (--option O | --new TEXT | --postpone) --by NAME --reason R --expect-revision N [--root DIR]
+       axiom retrospective convene --milestone M --agent NAME --expect-revision N [--root DIR]
+       axiom retrospective vote --milestone M --change ID --agent ID --option O --reason R --expect-revision N [--root DIR]
+       axiom retrospective config [--max-agents X] [--rule plurality|majority|unanimity] --by NAME --expect-revision N [--root DIR]
+       axiom retrospective rollback DECISION --by NAME --reason R --expect-revision N [--root DIR]
+usage: axiom retrospective plan --milestone M [--replace] [--root DIR]
+       axiom retrospective check --milestone M [--interim] [--root DIR]
+       axiom retrospective record --milestone M --by NAME [--person] --expect-revision N [--root DIR]
+       axiom retrospective choose --milestone M --change ID (--option O | --new TEXT | --postpone) --by NAME --reason R --expect-revision N [--root DIR]
+       axiom retrospective convene --milestone M --agent NAME --expect-revision N [--root DIR]
+       axiom retrospective vote --milestone M --change ID --agent ID --option O --reason R --expect-revision N [--root DIR]
+       axiom retrospective config [--max-agents X] [--rule plurality|majority|unanimity] --by NAME --expect-revision N [--root DIR]
+       axiom retrospective rollback DECISION --by NAME --reason R --expect-revision N [--root DIR]
+usage: axiom retrospective plan --milestone M [--replace] [--root DIR]
+       axiom retrospective check --milestone M [--interim] [--root DIR]
+       axiom retrospective record --milestone M --by NAME [--person] --expect-revision N [--root DIR]
+       axiom retrospective choose --milestone M --change ID (--option O | --new TEXT | --postpone) --by NAME --reason R --expect-revision N [--root DIR]
+       axiom retrospective convene --milestone M --agent NAME --expect-revision N [--root DIR]
+       axiom retrospective vote --milestone M --change ID --agent ID --option O --reason R --expect-revision N [--root DIR]
+       axiom retrospective config [--max-agents X] [--rule plurality|majority|unanimity] --by NAME --expect-revision N [--root DIR]
+       axiom retrospective rollback DECISION --by NAME --reason R --expect-revision N [--root DIR]
+ERROR: invalid retrospective request: no .axiom/retrospectives/M9.json: run `axiom retrospective plan --milestone M9`
+ERROR: unknown task PRJ-009
+--- PASS: TestRetrospectiveStartsWhenAGateCloses (3.39s)
+=== RUN   TestFailedDraftKeepsTheClosure
+WARNING: v1.0 is closed, but the draft of its retrospective failed: mkdir <work>\tmp\TestFailedDraftKeepsTheClosure1065175996\001\.axiom\retrospectives: The system cannot find the path specified.
+ERROR: PRJ-002: the retrospective of milestone v1.0 is due: run the milestone-retrospective skill and `axiom retrospective record` it first
+--- PASS: TestFailedDraftKeepsTheClosure (2.24s)
+=== RUN   TestPlanOfAnEarlierClosureIsRefused
+ERROR [retrospective.outdated] PRJ-001 changed at revision 8, after the draft: run `axiom retrospective plan --milestone M1 --replace` and complete it again
+WARNING: M1 is closed, but the draft of its retrospective failed: invalid retrospective request: .axiom/retrospectives/M1.json was already worked on: use --replace to start again
+ERROR [retrospective.outdated] PRJ-001 changed at revision 8, after the draft: run `axiom retrospective plan --milestone M1 --replace` and complete it again
+ERROR: the plan is not acceptable: 1 validation error(s):
+  [retrospective.outdated] PRJ-001 changed at revision 8, after the draft: run `axiom retrospective plan --milestone M1 --replace` and complete it again
+ERROR: PRJ-002: the retrospective of milestone M1 is due: run the milestone-retrospective skill and `axiom retrospective record` it first
+ERROR: another writer holds the lock or locking failed: The process cannot access the file because another process has locked a portion of the file.
+--- PASS: TestPlanOfAnEarlierClosureIsRefused (4.40s)
+=== RUN   TestDueRetrospectiveHoldsANewMicroPlan
+ERROR: no new plan starts now: the retrospective of milestone M1 is due: run the milestone-retrospective skill and `axiom retrospective record` it first
+ERROR: no new plan starts now: the retrospective of milestone M1 is due: run the milestone-retrospective skill and `axiom retrospective record` it first
+--- PASS: TestDueRetrospectiveHoldsANewMicroPlan (6.34s)
+=== RUN   TestDecisionsFromTheCommandLine
+ERROR [retrospective.incomplete] change CH-1, option proposed: review_recalibration: only DEEP to STANDARD or back, not "DEEP" to "FAST"
+ERROR: criterion "tasks.reopened<=NaN" must be METRIC<=VALUE or METRIC>=VALUE
+ERROR: only a person changes the settings, and dev is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)
+ERROR: only an autopilot run decides with a team: a person chooses (`axiom retrospective choose`)
+ERROR: milestone M1 is outside the scope of run R1 (M2)
+ERROR: CH-2, option proposed: it does not say what it touches (gates, checks, criteria, scope): a person chooses
+ERROR: PRJ-003: the retrospective of milestone M1 proposes CH-2, which has no decision yet: a person chooses (`axiom retrospective choose`), or the team of an autopilot run votes
+ERROR: only a person makes a final choice, and dev is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)
+ERROR: give one of: an option, a new one, postpone
+ERROR: give one of: an option, a new one, postpone
+--- PASS: TestDecisionsFromTheCommandLine (6.01s)
+=== RUN   TestRunFromTheCommandLine
+ERROR: writes require --expect-revision (current revision: `axiom status`)
+ERROR: AUTOPILOT needs a development authorization: a start command is not one (`axiom run authorize`)
+ERROR: dev cannot approve its own authorization
+ERROR: this is not the authorization that was approved (fingerprint mismatch; give at least the 12 characters printed without --fingerprint)
+ERROR: run R1 is active: one run at a time
+ERROR: authorization A1 was revoked by user: enough
+ERROR: dev cannot end its own run: stop it, a person ends it
+usage: axiom run authorize --kind development --agent NAME --milestone M... --mode MODE... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run authorize --kind process --agent NAME --milestone M... --change review_recalibration --class CATEGORY/RISK... --criterion 'METRIC<=VALUE'... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run revoke ID --by NAME --reason R --expect-revision N
+       axiom run start --agent NAME --mode MODE --authorization ID [--process-authorization ID] [--milestone M...] --expect-revision N
+       axiom run stop --by NAME --reason R [--end] --expect-revision N
+       axiom run resume --agent NAME --expect-revision N
+       axiom run status
+modes: SUPERVISED, AUTOPILOT, ADAPTIVE_AUTOPILOT
+usage: axiom run authorize --kind development --agent NAME --milestone M... --mode MODE... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run authorize --kind process --agent NAME --milestone M... --change review_recalibration --class CATEGORY/RISK... --criterion 'METRIC<=VALUE'... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run revoke ID --by NAME --reason R --expect-revision N
+       axiom run start --agent NAME --mode MODE --authorization ID [--process-authorization ID] [--milestone M...] --expect-revision N
+       axiom run stop --by NAME --reason R [--end] --expect-revision N
+       axiom run resume --agent NAME --expect-revision N
+       axiom run status
+modes: SUPERVISED, AUTOPILOT, ADAPTIVE_AUTOPILOT
+usage: axiom run authorize --kind development --agent NAME --milestone M... --mode MODE... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run authorize --kind process --agent NAME --milestone M... --change review_recalibration --class CATEGORY/RISK... --criterion 'METRIC<=VALUE'... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run revoke ID --by NAME --reason R --expect-revision N
+       axiom run start --agent NAME --mode MODE --authorization ID [--process-authorization ID] [--milestone M...] --expect-revision N
+       axiom run stop --by NAME --reason R [--end] --expect-revision N
+       axiom run resume --agent NAME --expect-revision N
+       axiom run status
+modes: SUPERVISED, AUTOPILOT, ADAPTIVE_AUTOPILOT
+usage: axiom run authorize --kind development --agent NAME --milestone M... --mode MODE... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run authorize --kind process --agent NAME --milestone M... --change review_recalibration --class CATEGORY/RISK... --criterion 'METRIC<=VALUE'... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run revoke ID --by NAME --reason R --expect-revision N
+       axiom run start --agent NAME --mode MODE --authorization ID [--process-authorization ID] [--milestone M...] --expect-revision N
+       axiom run stop --by NAME --reason R [--end] --expect-revision N
+       axiom run resume --agent NAME --expect-revision N
+       axiom run status
+modes: SUPERVISED, AUTOPILOT, ADAPTIVE_AUTOPILOT
+ERROR: unknown authorization "A9"
+usage: axiom run authorize --kind development --agent NAME --milestone M... --mode MODE... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run authorize --kind process --agent NAME --milestone M... --change review_recalibration --class CATEGORY/RISK... --criterion 'METRIC<=VALUE'... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run revoke ID --by NAME --reason R --expect-revision N
+       axiom run start --agent NAME --mode MODE --authorization ID [--process-authorization ID] [--milestone M...] --expect-revision N
+       axiom run stop --by NAME --reason R [--end] --expect-revision N
+       axiom run resume --agent NAME --expect-revision N
+       axiom run status
+modes: SUPERVISED, AUTOPILOT, ADAPTIVE_AUTOPILOT
+usage: axiom run authorize --kind development --agent NAME --milestone M... --mode MODE... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run authorize --kind process --agent NAME --milestone M... --change review_recalibration --class CATEGORY/RISK... --criterion 'METRIC<=VALUE'... [--expires TIME] [--by NAME --fingerprint FP --expect-revision N]
+       axiom run revoke ID --by NAME --reason R --expect-revision N
+       axiom run start --agent NAME --mode MODE --authorization ID [--process-authorization ID] [--milestone M...] --expect-revision N
+       axiom run stop --by NAME --reason R [--end] --expect-revision N
+       axiom run resume --agent NAME --expect-revision N
+       axiom run status
+modes: SUPERVISED, AUTOPILOT, ADAPTIVE_AUTOPILOT
+ERROR: run does not take --micro
+--- PASS: TestRunFromTheCommandLine (2.57s)
+=== RUN   TestAnAgentApprovesNoLockAndNoPlan
+ERROR: only a person approves the lock, and agent one is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)
+ERROR: only a person approves a plan, and agent one is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)
+ERROR: only a person approves the lock, and Agent One is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)
+ERROR: only a person approves a plan, and Agent One is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)
+ERROR: only a person approves the lock, and agent  one is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)
+ERROR: only a person approves a plan, and  agent  one  is in process.agents (if that is wrong, the owner removes the name from tasks.json in an explicit commit)
+ERROR: only a person approves the lock, and agent 1 is not in authorized_people of tasks.json (the owner adds a name there in an explicit commit)
+ERROR: only a person approves a plan, and agent 1 is not in authorized_people of tasks.json (the owner adds a name there in an explicit commit)
+--- PASS: TestAnAgentApprovesNoLockAndNoPlan (1.93s)
+=== RUN   TestWhoApprovesAMicroPlan
+ERROR: only a person approves a plan, and bob is not in authorized_people of tasks.json (the owner adds a name there in an explicit commit)
+ERROR: only a person approves a plan, and Coordinator is the coordinator (state_owner)
+ERROR: only a person approves a plan: a name is required
+ERROR [people.invalid] authorized_people belongs to the Macro backlog
+ERROR: only a person approves a plan, and user is not in authorized_people of tasks.json (the owner adds a name there in an explicit commit)
+ERROR: only a person approves a plan, and dev works on MT-001, not finished yet
+ERROR: only a person approves a plan, and bob is not in authorized_people of tasks.json committed on main (the owner adds a name there in an explicit commit)
+ERROR: only a person approves a plan, and bob is not in authorized_people of tasks.json committed on main (the owner adds a name there in an explicit commit)
+ERROR: only a person approves a plan, and bob is not in authorized_people of tasks.json committed on main (the owner adds a name there in an explicit commit)
+ERROR: only a person approves a plan, and bob is not in authorized_people of tasks.json committed on main (the owner adds a name there in an explicit commit)
+ERROR: only a person approves a plan, and bob is not in authorized_people of tasks.json committed on main (the owner adds a name there in an explicit commit)
+ERROR: only a person approves a plan, and bob is not in authorized_people of tasks.json committed on main (the owner adds a name there in an explicit commit)
+ERROR: only a person approves a plan, and user works on X-1, not finished yet
+ERROR: only a person approves a plan, and dev works on MT-001, not finished yet
+ERROR: only a person approves a plan, and coordinator is the coordinator (state_owner)
+ERROR: only a person approves a plan, and dev works on MT-001, not finished yet
+ERROR: only a person approves a plan, and coordinator is the coordinator (state_owner)
+--- PASS: TestWhoApprovesAMicroPlan (3.31s)
+=== RUN   TestSkillsResolveInMicro
+ERROR [resolve.specialization_missing] the plan requires a stack specialization, but no review skill specializes in stack java
+ERROR: --task and --role implement|review|retrospective (Macro) are required
+ERROR: --task and --role implement|review|retrospective (Macro) are required
+ERROR: unknown task MT-009
+ERROR: --task and --role implement|review|retrospective (Macro) are required
+ERROR: only `skills resolve` and `skills lock` take --micro
+--- PASS: TestSkillsResolveInMicro (0.52s)
+=== RUN   TestSkillsExplicitRootInsideAnotherRepository
+--- PASS: TestSkillsExplicitRootInsideAnotherRepository (0.48s)
+=== RUN   TestMicroSkillLock
+ERROR: --apply needs --expect-revision and, in Macro only, --by and --fingerprint
+ERROR: --apply needs --expect-revision and, in Macro only, --by and --fingerprint
+ERROR: the lock is already current
+ERROR [lock.invalid] MT-009: unknown task in execution_policy.skills
+ERROR: invalid state before write: 1 validation error(s):
+  [lock.invalid] MT-009: unknown task in execution_policy.skills
+ERROR: added after the skill lock: MT-002: run `axiom --micro skills lock --apply`, then show the user the new fingerprint
+ERROR: --stack go contradicts the skill lock ("java")
+ERROR: MT-001-AC01 requires unit-test evidence: a PASS with untyped evidence does not prove it
+ERROR: the skills differ from the approved lock (restore them, or run `axiom --micro skills lock --apply` and get the plan approved again): 1 validation error(s):
+  [lock.skill_changed] MT-002: approved with review-generic, now it would use house-review (no review skill specializes in stack java; generic skill used)
+ERROR [lock.skill_changed] MT-002: approved with review-generic, now it would use house-review (no review skill specializes in stack java; generic skill used)
+ERROR [lock.skill_changed] MT-002: approved with review-generic, now it would use house-review (no review skill specializes in stack java; generic skill used)
+ERROR: the skills differ from the approved lock (restore them, or run `axiom --micro skills lock --apply` and get the plan approved again): 1 validation error(s):
+  [lock.skill_changed] MT-002: approved with review-generic, now it would use house-review (no review skill specializes in stack java; generic skill used)
+ERROR: invalid state before write: 1 validation error(s):
+  [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 0bfc062d6d30): get user approval again, then `axiom --micro approve`
+ERROR [baseline.fingerprint_mismatch] Micro request or plan changed since approval (new fingerprint 0bfc062d6d30): get user approval again, then `axiom --micro approve`
+ERROR: --findings: json: unknown field "gravity"
+ERROR: --findings: trailing data after the list
+ERROR: --findings: repeated or misspelled key "severity"
+ERROR: --findings: repeated or misspelled key "Severity"
+ERROR: --findings: finding F1: blocking missing
+--- PASS: TestMicroSkillLock (2.66s)
+=== RUN   TestSkillsResolveIgnoresConfigWithStack
+ERROR: line 1: unknown key "bad"
+--- PASS: TestSkillsResolveIgnoresConfigWithStack (0.45s)
+=== RUN   TestMacroSkillLock
+ERROR: --apply needs --expect-revision and, in Macro only, --by and --fingerprint
+ERROR: only a person approves the lock, and Coordinator is the coordinator (state_owner)
+--- PASS: TestMacroSkillLock (0.47s)
+=== RUN   TestVerifyExitCodes
+NOT_RUN  generic@. not approved: review the commands, then `axiom verify --approve --profile generic@.`
+PASS     generic@. 
+  PASS     git 
+NOT_RUN  generic@. not approved: review the commands, then `axiom verify --approve --profile generic@.`
+FAIL     generic@. 
+  FAIL     git 
+ERROR: invalid input: unknown profile "go@." (declared: generic@.)
+ERROR: git rev-parse --show-toplevel: exit status 128 (fatal: not a git repository (or any of the parent directories): .git)
+--- PASS: TestVerifyExitCodes (0.56s)
+PASS

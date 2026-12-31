@@ -235,7 +235,7 @@ They are known and documented, but will not be worked on.
 
 **Platforms**
 - **macOS** is not natively validated (no machine available) and is not included in the distribution.
-- **Windows** is natively validated at commit `bb7cec5` (`176378e` after the history rewrite, see `docs/evidence/HISTORY-REWRITE-20261210.tsv`); 0.2.1 differs from it only in the `axiom handoff` section titles, translated into English. 0.2.2 changes only which branch Micro reads from Git, the files `init --micro` selects and doctor's handling of a Micro-only project: no platform-specific code (locks, atomic replacement, processes), so it was not revalidated natively; the Windows binaries are cross-built and covered by the same Go tests. The outcome is PARTIAL, accepted: the only SKIP is the POSIX test `TestDetectReadsNoContentAndRunsNoCode`. 0.3.0 was not run natively on Windows either: cross-built, `go vet` for Windows and the same Go tests on Linux.
+- **Windows** amd64: 0.3.0 was run natively on 2026-12-31 at commit `de59a02`. The outcome is PARTIAL, with no failure: skipped are one Go test and three of the Lite tracker that rely on POSIX, and not run is the end-to-end test on an existing project (`docs/evidence/WINDOWS-KIT/evidence-windows-20261231.md`). The native run before it was at `bb7cec5` (`176378e` after the history rewrite, see `docs/evidence/HISTORY-REWRITE-20261210.tsv`), before 0.2.1; 0.2.1 and 0.2.2 were not run natively. Not tried: arm64, Smart App Control turned on, a machine without Developer Mode, `install.ps1 -AddToPath` with 0.3.0.
   - The binary is not signed: Smart App Control may block it.
   - Tests with symlinks require Developer Mode.
 - **Robustness on Windows**

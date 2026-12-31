@@ -1,0 +1,189 @@
+=== RUN   TestTeamVotes
+--- PASS: TestTeamVotes (2.82s)
+=== RUN   TestVotingRules
+--- PASS: TestVotingRules (2.10s)
+=== RUN   TestTeamLimits
+=== RUN   TestTeamLimits/new_milestone
+=== PAUSE TestTeamLimits/new_milestone
+=== RUN   TestTeamLimits/running,_adaptive
+=== PAUSE TestTeamLimits/running,_adaptive
+=== RUN   TestTeamLimits/running,_autopilot
+=== PAUSE TestTeamLimits/running,_autopilot
+=== RUN   TestTeamLimits/class
+=== PAUSE TestTeamLimits/class
+=== RUN   TestTeamLimits/unmet
+=== PAUSE TestTeamLimits/unmet
+=== RUN   TestTeamLimits/unmeasured
+=== PAUSE TestTeamLimits/unmeasured
+=== RUN   TestTeamLimits/unknown_metric
+=== PAUSE TestTeamLimits/unknown_metric
+=== RUN   TestTeamLimits/revoked
+=== PAUSE TestTeamLimits/revoked
+=== RUN   TestTeamLimits/gate
+=== PAUSE TestTeamLimits/gate
+=== RUN   TestTeamLimits/closed
+=== PAUSE TestTeamLimits/closed
+=== RUN   TestTeamLimits/unknown
+=== PAUSE TestTeamLimits/unknown
+=== RUN   TestTeamLimits/twice
+=== PAUSE TestTeamLimits/twice
+=== RUN   TestTeamLimits/started
+=== PAUSE TestTeamLimits/started
+=== RUN   TestTeamLimits/class_of_the_task
+=== PAUSE TestTeamLimits/class_of_the_task
+=== RUN   TestTeamLimits/level
+=== PAUSE TestTeamLimits/level
+=== RUN   TestTeamLimits/scope
+=== PAUSE TestTeamLimits/scope
+=== RUN   TestTeamLimits/undeclared
+=== PAUSE TestTeamLimits/undeclared
+=== RUN   TestTeamLimits/run
+=== CONT  TestTeamLimits/new_milestone
+=== CONT  TestTeamLimits/unknown
+=== CONT  TestTeamLimits/unmet
+=== CONT  TestTeamLimits/closed
+=== CONT  TestTeamLimits/undeclared
+=== CONT  TestTeamLimits/scope
+=== CONT  TestTeamLimits/level
+=== CONT  TestTeamLimits/class_of_the_task
+=== CONT  TestTeamLimits/started
+=== CONT  TestTeamLimits/twice
+=== CONT  TestTeamLimits/unmeasured
+=== CONT  TestTeamLimits/gate
+=== CONT  TestTeamLimits/revoked
+=== CONT  TestTeamLimits/unknown_metric
+=== CONT  TestTeamLimits/running,_autopilot
+=== CONT  TestTeamLimits/class
+=== CONT  TestTeamLimits/running,_adaptive
+--- PASS: TestTeamLimits (3.40s)
+    --- PASS: TestTeamLimits/run (3.40s)
+    --- PASS: TestTeamLimits/new_milestone (5.33s)
+    --- PASS: TestTeamLimits/unknown (5.37s)
+    --- PASS: TestTeamLimits/closed (5.44s)
+    --- PASS: TestTeamLimits/level (5.52s)
+    --- PASS: TestTeamLimits/gate (5.52s)
+    --- PASS: TestTeamLimits/twice (5.53s)
+    --- PASS: TestTeamLimits/class_of_the_task (5.53s)
+    --- PASS: TestTeamLimits/undeclared (5.56s)
+    --- PASS: TestTeamLimits/scope (5.56s)
+    --- PASS: TestTeamLimits/running,_adaptive (5.56s)
+    --- PASS: TestTeamLimits/running,_autopilot (5.58s)
+    --- PASS: TestTeamLimits/unmet (5.62s)
+    --- PASS: TestTeamLimits/class (5.62s)
+    --- PASS: TestTeamLimits/started (5.66s)
+    --- PASS: TestTeamLimits/unknown_metric (5.66s)
+    --- PASS: TestTeamLimits/revoked (5.67s)
+    --- PASS: TestTeamLimits/unmeasured (5.67s)
+=== RUN   TestAPersonChooses
+--- PASS: TestAPersonChooses (2.72s)
+=== RUN   TestAPersonStillTakesPartAfterReopening
+--- PASS: TestAPersonStillTakesPartAfterReopening (4.05s)
+=== RUN   TestAPersonRecords
+--- PASS: TestAPersonRecords (3.71s)
+=== RUN   TestRollbackLimits
+--- PASS: TestRollbackLimits (2.12s)
+=== RUN   TestReopenedGateStillHoldsNewPlans
+--- PASS: TestReopenedGateStillHoldsNewPlans (4.08s)
+=== RUN   TestDecisionsAreValidated
+--- PASS: TestDecisionsAreValidated (2.28s)
+=== RUN   TestRecalibrationIsStrict
+--- PASS: TestRecalibrationIsStrict (0.00s)
+=== RUN   TestWhatATeamLeavesToAPerson
+--- PASS: TestWhatATeamLeavesToAPerson (6.51s)
+=== RUN   TestVotesStayOnRecord
+--- PASS: TestVotesStayOnRecord (3.71s)
+=== RUN   TestEveryTransitionIsJournaled
+--- PASS: TestEveryTransitionIsJournaled (1.52s)
+=== RUN   TestInterruptedWriteLeavesOneStep
+--- PASS: TestInterruptedWriteLeavesOneStep (0.55s)
+=== RUN   TestConcurrentWritersJournalOnce
+--- PASS: TestConcurrentWritersJournalOnce (0.40s)
+=== RUN   TestJournalFailureStopsTheWrite
+--- PASS: TestJournalFailureStopsTheWrite (0.29s)
+=== RUN   TestClaimTransitionsAndRecordsFencingToken
+--- PASS: TestClaimTransitionsAndRecordsFencingToken (0.26s)
+=== RUN   TestClaimRejectsNotReadyAndIllegalTransitions
+--- PASS: TestClaimRejectsNotReadyAndIllegalTransitions (0.53s)
+=== RUN   TestClaimRejectsBranchMismatch
+--- PASS: TestClaimRejectsBranchMismatch (0.20s)
+=== RUN   TestBlockUnblockHistoryPreserved
+--- PASS: TestBlockUnblockHistoryPreserved (0.36s)
+=== RUN   TestReleaseAndReopenHistoryPreserved
+--- PASS: TestReleaseAndReopenHistoryPreserved (0.63s)
+=== RUN   TestGitStateUnchangedByClaim
+--- PASS: TestGitStateUnchangedByClaim (0.34s)
+=== RUN   TestDependentsNotResettableGuard
+--- PASS: TestDependentsNotResettableGuard (0.14s)
+=== RUN   TestClaimRejectsDetachedHead
+--- PASS: TestClaimRejectsDetachedHead (0.23s)
+=== RUN   TestGuardDependentsEndToEnd
+--- PASS: TestGuardDependentsEndToEnd (0.39s)
+=== RUN   TestStaleClaimRejected
+--- PASS: TestStaleClaimRejected (0.65s)
+=== RUN   TestClaimRejectsWorktree
+--- PASS: TestClaimRejectsWorktree (0.16s)
+=== RUN   TestOnlyAuthorizedPeopleDecide
+--- PASS: TestOnlyAuthorizedPeopleDecide (7.31s)
+=== RUN   TestWritesKeepTheListOfPeople
+--- PASS: TestWritesKeepTheListOfPeople (0.56s)
+=== RUN   TestAnyoneRollsBackToStricterReviews
+--- PASS: TestAnyoneRollsBackToStricterReviews (1.51s)
+=== RUN   TestRetrospectiveHoldsTheNextMilestone
+--- PASS: TestRetrospectiveHoldsTheNextMilestone (1.81s)
+=== RUN   TestReopenedGateNeedsANewRetrospective
+--- PASS: TestReopenedGateNeedsANewRetrospective (2.32s)
+=== RUN   TestRetrospectiveIsOptIn
+--- PASS: TestRetrospectiveIsOptIn (1.07s)
+=== RUN   TestRetrospectiveStateIsValidated
+--- PASS: TestRetrospectiveStateIsValidated (1.14s)
+=== RUN   TestDueRetrospectiveHoldsWhatHasNotStarted
+--- PASS: TestDueRetrospectiveHoldsWhatHasNotStarted (0.00s)
+=== RUN   TestSubmitReviewDoneFullCycle
+--- PASS: TestSubmitReviewDoneFullCycle (0.84s)
+=== RUN   TestSubmitRejectsInvalidEvidenceAndHeads
+--- PASS: TestSubmitRejectsInvalidEvidenceAndHeads (2.66s)
+=== RUN   TestReviewRejectsOwnerWrongHeadAndType
+--- PASS: TestReviewRejectsOwnerWrongHeadAndType (0.80s)
+=== RUN   TestDoneRejectsStaleOrInvalidClosure
+--- PASS: TestDoneRejectsStaleOrInvalidClosure (3.55s)
+=== RUN   TestTransitiveReworkAndDependencies
+--- PASS: TestTransitiveReworkAndDependencies (2.28s)
+=== RUN   TestGateRequiresCompleteMilestone
+--- PASS: TestGateRequiresCompleteMilestone (1.90s)
+=== RUN   TestOwnerCannotReviewUnderAVariantOfTheName
+--- PASS: TestOwnerCannotReviewUnderAVariantOfTheName (0.80s)
+=== RUN   TestAuthorizationIsApprovedByAnotherPerson
+--- PASS: TestAuthorizationIsApprovedByAnotherPerson (0.69s)
+=== RUN   TestRunNeedsItsAuthorizations
+--- PASS: TestRunNeedsItsAuthorizations (1.58s)
+=== RUN   TestInvalidAuthorizationHoldsTheRun
+=== RUN   TestInvalidAuthorizationHoldsTheRun/was_revoked_by_owner
+=== RUN   TestInvalidAuthorizationHoldsTheRun/expired_at
+=== RUN   TestInvalidAuthorizationHoldsTheRun/requirements_changed
+--- PASS: TestInvalidAuthorizationHoldsTheRun (3.06s)
+    --- PASS: TestInvalidAuthorizationHoldsTheRun/was_revoked_by_owner (1.17s)
+    --- PASS: TestInvalidAuthorizationHoldsTheRun/expired_at (0.95s)
+    --- PASS: TestInvalidAuthorizationHoldsTheRun/requirements_changed (0.94s)
+=== RUN   TestRunScopeAndRecovery
+--- PASS: TestRunScopeAndRecovery (1.15s)
+=== RUN   TestApproverDoesNotWorkUnderTheRun
+--- PASS: TestApproverDoesNotWorkUnderTheRun (0.61s)
+=== RUN   TestProcessStateIsValidated
+--- PASS: TestProcessStateIsValidated (0.49s)
+=== RUN   TestAgentsDoNotActAsPersons
+--- PASS: TestAgentsDoNotActAsPersons (0.73s)
+=== RUN   TestTypedEvidence
+--- PASS: TestTypedEvidence (0.87s)
+=== RUN   TestStructuredFindings
+--- PASS: TestStructuredFindings (0.62s)
+=== RUN   TestLockDivergenceBlocksWritesUntilApproved
+--- PASS: TestLockDivergenceBlocksWritesUntilApproved (2.90s)
+=== RUN   TestLockIgnoresFinishedTasks
+--- PASS: TestLockIgnoresFinishedTasks (1.15s)
+=== RUN   TestLockBindsEachTaskToItsSkill
+--- PASS: TestLockBindsEachTaskToItsSkill (0.86s)
+=== RUN   TestLockRecovery
+--- PASS: TestLockRecovery (1.37s)
+=== RUN   TestLockRefusals
+--- PASS: TestLockRefusals (1.28s)
+PASS

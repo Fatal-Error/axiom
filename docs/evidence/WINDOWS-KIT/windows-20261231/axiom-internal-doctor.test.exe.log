@@ -1,0 +1,9 @@
+=== RUN   TestDoctorReportsDriftAndPrerequisites
+--- PASS: TestDoctorReportsDriftAndPrerequisites (0.79s)
+=== RUN   TestHandoffFromRealStateWritesNothing
+--- PASS: TestHandoffFromRealStateWritesNothing (0.94s)
+=== RUN   TestDoctorMicroOnlyProject
+--- PASS: TestDoctorMicroOnlyProject (0.30s)
+=== RUN   TestSkillsDrift
+--- PASS: TestSkillsDrift (0.04s)
+PASS

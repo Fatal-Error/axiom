@@ -303,3 +303,10 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - `README.md` describes every function of 0.3.0 and has a map of the documents: a new file in `docs/` or a new command needs its line there, and a new `sh` block its place in `tests/test_guides.py`.
 - `-trimpath` in `tests/native_package.py` closes half of an old follow-up: whether the test binaries are now reproducible was not checked.
 - Open, P3, not authorized: F8, G3, G5 (`review-mt002.md`); H2 (`review-mt003.md`): Python of the Microsoft Store may redirect files under AppData, where the package works. I1 (same file): the package does not turn off `core.fsmonitor`; look there first if Go tests fail while removing their folders.
+
+## 2026-12-31 Native Windows run of 0.3.0
+
+- Done by the owner at `de59a02`, on amd64: PARTIAL, 23 PASS, 0 FAIL, 4 SKIP, 1 NOT_RUN. It answers the "Next" of the section above and the native Windows NOT_RUN of 0.3.0 in the sections before it. Evidence, reasons and what the run does not show: `docs/evidence/WINDOWS-KIT/evidence-windows-20261231.md`.
+- H2 and I1 did not appear; they stay open, P3, with the others listed above.
+- To correct when the package changes next: `tests/windows-kit/LEGGIMI.txt` still says that the Lite tests were never tried on Windows.
+- Nothing is ready. Not authorized: push, release, M4, M5, Gatling cutover, the follow-ups. NOT_RUN for 0.3.0: macOS, arm64, Smart App Control turned on.

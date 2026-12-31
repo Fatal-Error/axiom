@@ -356,7 +356,7 @@ Axiom is a workflow tool, not a security sandbox. Repository instructions guide 
 
 How they were tried:
 - **Linux:** end to end with the installed distribution, on new and existing projects, with concurrent microtasks from separate processes.
-- **Windows:** the last native run was on amd64, before 0.2.1, with one test skipped because it is POSIX-only. 0.2.1, 0.2.2 and 0.3.0 are cross-built and pass the same Go tests on Linux, but were not run on Windows. No arm64 binary has been run, on any system. `tests/windows_kit.py` builds a package to try a commit there.
+- **Windows:** 0.3.0 was run natively on amd64 on 2026-12-31 with no failure: installer, Go and end-to-end tests, upgrade from 0.2.2. Skipped: the tests that rely on POSIX, and the one on an existing project ([evidence](docs/evidence/WINDOWS-KIT/evidence-windows-20261231.md)). Not tried: Smart App Control turned on. No arm64 binary has been run, on any system. `tests/windows_kit.py` builds a package to try a commit there.
 
 Known limitations:
 - macOS isn't validated and isn't in the published archives.

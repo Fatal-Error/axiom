@@ -1,0 +1,43 @@
+Axiom validation kit for Windows, 20261231T112932Z, 436 seconds
+PARTIAL: PASS 23, FAIL 0, SKIP 4, NOT_RUN 1
+
+commit             de59a021d20d25ed3b794c32cb80f2d077681d57
+version            0.3.0
+os                 Microsoft Windows NT 10.0.26300.0
+arch               amd64
+powershell         5.1.26100.10248
+git                git version 2.54.0.windows.1
+culture            it-IT
+ansi_code_page     1252
+oem_code_page      850
+developer_mode     1
+smart_app_control  0
+
+PASS     INTEGRITY  44 files
+PASS     PREREQUISITES  git version 2.54.0.windows.1
+PASS     INSTALL  version 0.3.0
+PASS     SOURCE  de59a021d20d25ed3b794c32cb80f2d077681d57
+PASS     NATIVE  exit 2, the results are those of each package
+PASS     NATIVE cmd/axiom  73 passed
+PASS     NATIVE e2e  8 passed
+PASS     NATIVE internal/doctor  4 passed
+PASS     NATIVE internal/domain  28 passed
+PASS     NATIVE internal/importer  33 passed
+PASS     NATIVE internal/lifecycle  77 passed
+PASS     NATIVE internal/process  70 passed
+PASS     NATIVE internal/project  20 passed
+PASS     NATIVE internal/skills  19 passed
+PASS     NATIVE internal/store  12 passed
+PASS     NATIVE internal/verify  9 passed
+PASS     NATIVE templates  4 passed
+PASS     LITE  30 passed
+PASS     MICRO-SUBDIRECTORY  relative and absolute root, the people of the project and not those of the repository
+PASS     MICRO-WORKTREE  refused
+PASS     MICRO-FROM-0.2.2  refused until somebody of the list approves
+PASS     CLEAN  the source is as it was
+PASS     UNINSTALL  the PATH of the user is as it was
+NOT_RUN  NATIVE e2e TestE2EExistingProjects  AXIOM_E2E_EXISTING not set
+SKIP     NATIVE internal/project TestDetectReadsNoContentAndRunsNoCode  relies on POSIX permissions (chmod 0) and a POSIX sh hook path
+SKIP     LITE skipped: POSIX flock probe  
+SKIP     LITE skipped: names of files are UTF-8 there  
+SKIP     LITE skipped: file permissions not enforced (root or platform)  
