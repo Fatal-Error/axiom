@@ -23,8 +23,11 @@ COME SI LEGGE IL RISULTATO
   FAIL      provato, non funziona
   SKIP      non si può provare su questa macchina
   NOT_RUN   non provato
-L'esito atteso è PARTIAL, non PASS: una prova vale solo per Linux e quella su un
-progetto esistente manca di proposito, perché il progetto non è nel pacchetto.
+L'esito atteso è PARTIAL, non PASS: alcune prove valgono solo per Linux (righe
+SKIP, di Axiom e del vecchio tracker) e quella su un progetto esistente manca di
+proposito, perché il progetto non è nel pacchetto. Contano le righe FAIL: non
+devono essercene. LITE è il vecchio tracker in Python, mai provato su Windows:
+se fallisce solo quello, axiom.exe non c'entra.
 
 COSA FA AL COMPUTER
 Lavora in una cartella sua, %LOCALAPPDATA%\axiom-kit-<data>, che cancella alla

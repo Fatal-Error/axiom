@@ -336,7 +336,7 @@ try {
             else {
                 Invoke-Check 'LITE' {
                     $env:PYTHONDONTWRITEBYTECODE = '1'
-                    $r = Invoke-Tool $python[0] (@($python | Select-Object -Skip 1) + @('scripts/test_tasks.py', '-v')) $repo
+                    $r = Invoke-Tool $python[0] (@($python | Select-Object -Skip 1) + @((Join-Path $kit 'lite.py'), '-v')) $repo
                     Save-Result 'lite.log' $r.Out
                     if ($r.Out -notmatch 'Ran (\d+) tests?') { throw "exit $($r.Exit), no test ran; see lite.log" }
                     $n = [int]$Matches[1]
@@ -417,6 +417,12 @@ $env:HOME = $before.HOME
 
 # --- report ---------------------------------------------------------------------------
 
+# hidden before they become JSON, whose escapes hide a name and whose quotes end no line
+$clean = [ordered]@{}
+foreach ($id in $checks.Keys) { $clean[(Hide-Personal $id)] = [ordered]@{ status = $checks[$id].status; note = Hide-Personal $checks[$id].note } }
+$checks = $clean
+foreach ($key in @($info.Keys)) { if ($info[$key] -is [string]) { $info[$key] = Hide-Personal $info[$key] } }
+
 $count = [ordered]@{ PASS = 0; FAIL = 0; SKIP = 0; NOT_RUN = 0 }
 foreach ($c in $checks.Values) { $count[$c.status]++ }
 $overall, $code = if (-not $prerequisites) { 'PREREQUISITES', 3 } elseif ($count.FAIL) { 'FAIL', 1 } elseif ($count.SKIP + $count.NOT_RUN) { 'PARTIAL', 2 } else { 'PASS', 0 }
@@ -427,7 +433,7 @@ $text += $info.GetEnumerator() | ForEach-Object { '{0,-18} {1}' -f $_.Key, $_.Va
 $text += ''
 $text += $checks.GetEnumerator() | ForEach-Object { '{0,-8} {1}  {2}' -f $_.Value.status, $_.Key, $_.Value.note }
 Save-Result 'REPORT.txt' (($text -join "`n") + "`n")
-Save-Result 'report.json' (([ordered]@{ overall = $overall; started = $started.ToString('o'); finished = $finished.ToString('o'); machine = $info; checks = $checks } | ConvertTo-Json -Depth 5) + "`n")
+Write-Json (Join-Path $results 'report.json') ([ordered]@{ overall = $overall; started = $started.ToString('o'); finished = $finished.ToString('o'); machine = $info; checks = $checks })
 Save-Result 'commands.log' ($log -join "`n")
 try {
     Compress-Archive -Path (Join-Path $results '*') -DestinationPath $zip

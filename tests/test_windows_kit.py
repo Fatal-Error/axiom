@@ -29,6 +29,30 @@ echo '=== RUN   TestGood'; echo '--- PASS: TestGood (0.00s)'
 echo '=== RUN   TestSkipped'; echo '    x_test.go:3: symlinks unavailable'; echo '--- SKIP: TestSkipped (0.00s)'
 """
 
+# What Python does on Windows without Developer Mode: CRLF, no removal of a read-only file or of one in use, no symlinks
+WINDOWS = """import builtins, io, os, re, stat
+opened, unlinked, used = io.open, os.unlink, []
+def windows_open(file, mode="r", buffering=-1, encoding=None, errors=None, newline=None, *a, **k):
+    if newline is None and "b" not in mode and set(mode) & set("wax"):
+        newline = "\\r\\n"
+    return opened(file, mode, buffering, encoding, errors, newline, *a, **k)
+def windows_unlink(path, *, dir_fd=None):
+    info = os.stat(path, dir_fd=dir_fd, follow_symlinks=False)
+    if stat.S_ISREG(info.st_mode) and not info.st_mode & stat.S_IWUSR:
+        raise PermissionError(13, "Access is denied", str(path))
+    if not used and re.fullmatch("[0-9a-f]{38}", os.path.basename(path)):  # an object of Git, once
+        used.append(path)
+        raise PermissionError(13, "in use by another process", str(path))
+    return unlinked(path, dir_fd=dir_fd)
+def windows_symlink(*a, **k):
+    error = OSError(22, "A required privilege is not held by the client")
+    error.winerror = 1314
+    raise error
+io.open = builtins.open = windows_open
+os.unlink = os.remove = windows_unlink
+os.symlink = windows_symlink
+"""
+
 
 def program(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -72,7 +96,7 @@ class Kit(unittest.TestCase):
                 raw = names[exe].read_bytes()
                 self.assertEqual(b"MZ", raw[:2], exe)
                 self.assertNotIn(str(Path.home()).encode(), raw, f"{exe} holds a path of who built it")
-        for name in ("RUN.cmd", "kit.ps1", "LEGGIMI.txt"):
+        for name in ("RUN.cmd", "kit.ps1", "lite.py", "LEGGIMI.txt"):
             raw = names[name].read_bytes()
             self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"), name)
             if name != "LEGGIMI.txt":
@@ -142,6 +166,9 @@ class Kit(unittest.TestCase):
             ignore = kit.parents[1] / ".config" / "git" / "ignore"
             ignore.parent.mkdir(parents=True)
             ignore.write_text("*.json\n")
+            (kit.parents[1] / "windows").mkdir()
+            (kit.parents[1] / "windows" / "sitecustomize.py").write_text(WINDOWS)
+            program(kit.parents[1] / "bin" / "python3", f"#!/bin/sh\nPYTHONPATH='{kit.parents[1]}/windows' exec '{sys.executable}' \"$@\"\n")
         code, checks, texts, kit = self.simulate("whole", path=path, change=config, user="Jos\u00e9", page=850)
         self.assertEqual([], [f"{k}: {v}" for k, v in checks.items() if v["status"] == "FAIL"], self.output)
         self.assertEqual(2, code)
@@ -149,6 +176,7 @@ class Kit(unittest.TestCase):
         for i in ("INTEGRITY", "PREREQUISITES", "INSTALL", "SOURCE", "NATIVE", "NATIVE cmd/axiom", "NATIVE e2e", "NATIVE internal/store", "LITE",
                   "MICRO-SUBDIRECTORY", "MICRO-WORKTREE", "MICRO-FROM-0.2.2", "CLEAN", "UNINSTALL"):
             self.assertEqual("PASS", checks[i]["status"], i)
+        self.assertEqual(("29 passed", "SKIP"), (checks["LITE"]["note"], checks["LITE skipped: symlinks unavailable"]["status"]))
         self.assertIn("--- PASS: TestE2EMicroApprovedBy022", texts["axiom-e2e.test.log"])
         for line in (kit / "SHA256SUMS").read_text().splitlines():
             sha, rel = line.split("  ", 1)
@@ -161,7 +189,8 @@ class Kit(unittest.TestCase):
             (tools / t).symlink_to(shutil.which(t))
         code, checks, texts, _ = self.simulate("failures", path=str(tools), packages={
             "internal/store": FAKE, "internal/domain": FAKE + "echo '--- FAIL: TestBad (0.00s)'; exit 1\n",
-            "internal/skills": "#!/bin/sh\nexit 0\n", "internal/verify": FAKE + "echo panic; exit 2\n"})
+            "internal/skills": "#!/bin/sh\nexit 0\n",
+            "internal/doctor": FAKE + "echo '    x_test.go:4: on ADAPC PATH=/opt/secret'; echo '--- SKIP: TestPath (0.00s)'\n", "internal/verify": FAKE + "echo panic; exit 2\n"})
         self.assertEqual(1, code)
         self.assertEqual(["PASS", "SKIP", "FAIL", "NOT_RUN", "FAIL", "NOT_RUN"], self.statuses(
             checks, "NATIVE internal/store", "NATIVE internal/store TestSkipped", "NATIVE internal/domain", "NATIVE internal/skills", "NATIVE internal/verify", "LITE"))
@@ -171,6 +200,7 @@ class Kit(unittest.TestCase):
         self.assertIn("\nPATH=<path>\n", log)
         self.assertIn("TestBad", checks["NATIVE internal/domain"]["note"])
         self.assertEqual("symlinks unavailable", checks["NATIVE internal/store TestSkipped"]["note"])
+        self.assertEqual("on <computer> PATH=<path>", checks["NATIVE internal/doctor TestPath"]["note"])
 
     def test_no_pass_for_a_wrong_file_a_failed_tracker_and_a_changed_source(self):
         tools = self.tmp / "tools2"
