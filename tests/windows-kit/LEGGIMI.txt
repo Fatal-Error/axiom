@@ -4,7 +4,8 @@ PROVA DI AXIOM SU WINDOWS
    usare una cartella di rete).
 2. Doppio clic su RUN.cmd. Se Windows avvisa che l'autore è sconosciuto:
    "Ulteriori informazioni", poi "Esegui comunque".
-3. Aspetta la fine: qualche minuto. Le righe scorrono, non serve rispondere.
+3. Aspetta la fine: qualche minuto. Non serve rispondere; non
+   cliccare dentro la finestra, perché un clic la mette in pausa.
 4. Accanto a RUN.cmd compare axiom-windows-results-<data>.zip: è il file da
    restituire.
 

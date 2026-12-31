@@ -12,6 +12,7 @@ param()
 Set-StrictMode -Version 3
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+Remove-TypeData System.Array -ErrorAction SilentlyContinue # or ConvertTo-Json of 5.1 may write an array as {value, Count}
 $kit = $PSScriptRoot
 $started = (Get-Date).ToUniversalTime()
 $stamp = $started.ToString('yyyyMMddTHHmmssZ')
@@ -247,6 +248,7 @@ try {
         # nothing of the user's environment enters the tests
         Get-ChildItem Env: | Where-Object { $_.Name -like 'AXIOM_*' -or $_.Name -like 'GIT_*' } | ForEach-Object { Remove-Item -LiteralPath "Env:$($_.Name)" }
         $env:TEMP = $env:TMP = Join-Path $work 'tmp'
+        $env:PYTHON_MANAGER_AUTOMATIC_INSTALL = 'false' # looking for Python must not install it
         $shell = (Get-Process -Id $PID).Path
         $userPath = Get-UserPath
 
@@ -290,6 +292,7 @@ try {
                     $why = '' # `go test -v` prints the reason above the SKIP
                     $failed = New-Object System.Collections.ArrayList
                     foreach ($line in $text -split '\r?\n') {
+                        if ($line -like '=== RUN*') { $why = '' }
                         if ($line -match '^\s*--- (SKIP|FAIL): (\S+)') {
                             if ($Matches[1] -eq 'FAIL') { [void]$failed.Add($Matches[2]); continue }
                             # shortcut: a variable that is not set means a test of something the kit does not hold
