@@ -275,7 +275,7 @@ try {
             Invoke-Check 'NATIVE' {
                 $native = Join-Path $work 'native'
                 Copy-Item -Recurse -LiteralPath (Join-Path $kit "native/windows-$arch") -Destination $native
-                Get-ChildItem -LiteralPath $native -Recurse -File | Unblock-File
+                if ($onWindows) { Get-ChildItem -LiteralPath $native -Recurse -File | Unblock-File } # files of a downloaded zip
                 $env:AXIOM_E2E_BIN = $axiom
                 $env:AXIOM_E2E_OLD_BIN = $old
                 try { $r = Invoke-Tool $shell @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $native 'run-native.ps1'), '-RepoRoot', $repo) $work -Show }
