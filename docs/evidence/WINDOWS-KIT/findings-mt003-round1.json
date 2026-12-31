@@ -1,0 +1,26 @@
+[
+ {
+  "id": "G1",
+  "severity": "P2",
+  "blocking": true,
+  "category": "correctness",
+  "phase": "implementation",
+  "summary": "LITE fails on Windows with a working Axiom: rmtree cannot delete Git's read-only objects, and a symlink test has no guard for the missing privilege"
+ },
+ {
+  "id": "G2",
+  "severity": "P3",
+  "blocking": false,
+  "category": "correctness",
+  "phase": "implementation",
+  "summary": "The PATH filter also runs on report.json and can cut a string: invalid JSON"
+ },
+ {
+  "id": "G3",
+  "severity": "P3",
+  "blocking": false,
+  "category": "documentation",
+  "phase": "implementation",
+  "summary": "LEGGIMI names fewer skipped tests than Windows will show"
+ }
+]

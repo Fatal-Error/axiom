@@ -299,7 +299,7 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 
 - Micro work approved by the owner (MT-001..MT-003), no change to the product. Everything in `docs/evidence/WINDOWS-KIT/`.
 - `python3 tests/windows_kit.py --out DIR`, on a clean checkout and with the published `axiom-0.2.2.zip` in `.build/release/`, makes the package. `PWSH=... python3 tests/test_windows_kit.py` tries it on Linux.
-- Next: the owner runs the package on native Windows and gives back `axiom-windows-results-*.zip`. Expected PARTIAL: one test is POSIX-only, and the package holds no existing project (choice of the owner). Then record the evidence and update README (Project status) and OPERATING-GUIDE section 8.
+- Next: the owner runs the package on native Windows and gives back `axiom-windows-results-*.zip`. Expected PARTIAL: some tests are POSIX-only, and the package holds no existing project (choice of the owner). A FAIL of LITE alone is about the old Python tracker, never run on Windows before. Then record the evidence and update README (Project status) and OPERATING-GUIDE section 8.
 - `README.md` describes every function of 0.3.0 and has a map of the documents: a new file in `docs/` or a new command needs its line there, and a new `sh` block its place in `tests/test_guides.py`.
 - `-trimpath` in `tests/native_package.py` closes half of an old follow-up: whether the test binaries are now reproducible was not checked.
 - Open, P3, not authorized: F8, G3, G5 (`review-mt002.md`).
