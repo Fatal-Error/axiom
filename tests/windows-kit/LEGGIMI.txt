@@ -1,0 +1,35 @@
+PROVA DI AXIOM SU WINDOWS
+
+1. Estrai tutto lo zip in una cartella del disco (non aprirlo e basta, e non
+   usare una cartella di rete).
+2. Doppio clic su RUN.cmd. Se Windows avvisa che l'autore è sconosciuto:
+   "Ulteriori informazioni", poi "Esegui comunque".
+3. Aspetta la fine: qualche minuto. Le righe scorrono, non serve rispondere.
+4. Accanto a RUN.cmd compare axiom-windows-results-<data>.zip: è il file da
+   restituire.
+
+Serve Git per Windows. Non servono i diritti di amministratore, anzi: da una
+finestra di amministratore la prova si ferma. Con Python 3.9 o successivo viene
+provato anche il vecchio tracker; con la "Modalità sviluppatore" di Windows
+attiva vengono provati anche i collegamenti simbolici. Senza, quelle prove
+risultano non eseguite e il resto va avanti.
+
+Lo stesso, da PowerShell:
+  powershell -NoProfile -ExecutionPolicy Bypass -File kit.ps1
+
+COME SI LEGGE IL RISULTATO
+  PASS      provato, funziona
+  FAIL      provato, non funziona
+  SKIP      non si può provare su questa macchina
+  NOT_RUN   non provato
+L'esito atteso è PARTIAL, non PASS: una prova vale solo per Linux e quella su un
+progetto esistente manca di proposito, perché il progetto non è nel pacchetto.
+
+COSA FA AL COMPUTER
+Lavora in una cartella sua, %LOCALAPPDATA%\axiom-kit-<data>, che cancella alla
+fine. Non tocca il PATH, un Axiom già installato né i tuoi progetti, e non usa
+la rete. Nei risultati il nome utente, il nome del computer e le cartelle
+personali sono sostituiti da segnaposto; il PATH non viene scritto.
+
+Se Smart App Control blocca axiom.exe (i file non sono firmati) la prova
+risulta FAIL: restituisci comunque il file, non disattivare la protezione.

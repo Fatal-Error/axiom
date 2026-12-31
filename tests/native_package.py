@@ -54,7 +54,7 @@ def main():
             pkg, pkgdir = line.split(" ", 1)
             rel_dir = Path(pkgdir).resolve().relative_to(Path(src).resolve()).as_posix()
             name = pkg.replace("/", "-") + ".test" + exe
-            subprocess.run([go, "test", "-c", "-o", str(out / "bin" / name), "./" + rel_dir], cwd=src, env=env, check=True)
+            subprocess.run([go, "test", "-c", "-trimpath", "-o", str(out / "bin" / name), "./" + rel_dir], cwd=src, env=env, check=True)
             data = (out / "bin" / name).read_bytes()
             binaries.append({"package": pkg, "dir": rel_dir, "path": "bin/" + name, "sha256": hashlib.sha256(data).hexdigest()})
     version = subprocess.run([go, "env", "GOVERSION"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
