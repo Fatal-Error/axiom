@@ -22,6 +22,8 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-amd64/axiom.exe') -Dest
 """
 FAKE = """#!/bin/sh
 echo "on $COMPUTERNAME as $USERNAME in $HOME"
+echo "host $(uname -n) json $(echo "$USERNAME" | sed "s/'/\\\\u0027/")"
+echo "git $(git var GIT_AUTHOR_IDENT)"
 echo '=== RUN   TestGood'; echo '--- PASS: TestGood (0.00s)'
 echo '=== RUN   TestSkipped'; echo '    x_test.go:3: symlinks unavailable'; echo '--- SKIP: TestSkipped (0.00s)'
 """
@@ -133,7 +135,12 @@ class Kit(unittest.TestCase):
         # neither Go nor the settings of Git of the user count; the name has an accent
         path = os.pathsep.join(d for d in os.environ["PATH"].split(os.pathsep) if not os.access(os.path.join(d, "go"), os.X_OK))
         self.assertIsNone(shutil.which("go", path=path))
-        config = lambda kit: (kit.parents[1] / ".gitconfig").write_text("[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n[core]\n\thooksPath = /nowhere\n")
+
+        def config(kit):
+            (kit.parents[1] / ".gitconfig").write_text("[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n")
+            ignore = kit.parents[1] / ".config" / "git" / "ignore"
+            ignore.parent.mkdir(parents=True)
+            ignore.write_text("*.json\n")
         code, checks, texts, kit = self.simulate("whole", path=path, change=config, user="Jos\u00e9", page=850)
         self.assertEqual([], [f"{k}: {v}" for k, v in checks.items() if v["status"] == "FAIL"], self.output)
         self.assertEqual(2, code)
@@ -149,21 +156,24 @@ class Kit(unittest.TestCase):
     def test_failures_skips_and_missing_python_are_reported(self):
         tools = self.tmp / "tools"
         tools.mkdir()
-        for t in ("git", "sh", "env", "uname"):
+        for t in ("git", "sh", "env", "uname", "sed"):
             (tools / t).symlink_to(shutil.which(t))
-        code, checks, _, _ = self.simulate("failures", path=str(tools), packages={
+        code, checks, texts, _ = self.simulate("failures", path=str(tools), packages={
             "internal/store": FAKE, "internal/domain": FAKE + "echo '--- FAIL: TestBad (0.00s)'; exit 1\n",
             "internal/skills": "#!/bin/sh\nexit 0\n", "internal/verify": FAKE + "echo panic; exit 2\n"})
         self.assertEqual(1, code)
         self.assertEqual(["PASS", "SKIP", "FAIL", "NOT_RUN", "FAIL", "NOT_RUN"], self.statuses(
             checks, "NATIVE internal/store", "NATIVE internal/store TestSkipped", "NATIVE internal/domain", "NATIVE internal/skills", "NATIVE internal/verify", "LITE"))
+        log = texts["0.exe.log"]
+        self.assertIn("host <computer> json <user>\n", log)
+        self.assertIn("git kit <kit@example.invalid>", log)
         self.assertIn("TestBad", checks["NATIVE internal/domain"]["note"])
         self.assertEqual("symlinks unavailable", checks["NATIVE internal/store TestSkipped"]["note"])
 
     def test_no_pass_for_a_wrong_file_a_failed_tracker_and_a_changed_source(self):
         tools = self.tmp / "tools2"
         tools.mkdir()
-        for t in ("git", "sh", "env", "uname"):
+        for t in ("git", "sh", "env", "uname", "sed"):
             (tools / t).symlink_to(shutil.which(t))
         program(tools / "python3", '#!/bin/sh\n[ "$1" = -c ] && { echo 312; exit 0; }\necho "Ran 3 tests in 1s"; exit 1\n')
 

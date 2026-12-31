@@ -51,6 +51,7 @@ function Add-Secret([string]$Value, [string]$Label, [switch]$Word) {
     $forms = @($Value, $Value.Replace('\', '/'), $Value.Replace('\', '\\'))
     $forms += foreach ($f in $forms) {
         foreach ($w in $encodings) { foreach ($r in $encodings) { $r.GetString($w.GetBytes($f)) } }
+        [regex]::Replace($f, '[''&<>]', { param($m) '\u{0:x4}' -f [int]$m.Value[0] }) # 5.1 leaves the accents
         [regex]::Replace($f, '[^\x20-\x7E]|[''&<>]', { param($m) '\u{0:x4}' -f [int]$m.Value[0] })
         [regex]::Replace($f, '[^\x20-\x7E]', { param($m) -join ($utf8.GetBytes($m.Value) | ForEach-Object { '\' + [Convert]::ToString($_, 8) }) })
     }
@@ -208,6 +209,7 @@ Add-Secret $env:USERPROFILE '<home>'
 Add-Secret $env:HOME '<home>'
 Add-Secret $env:COMPUTERNAME '<computer>' -Word
 Add-Secret $env:USERDOMAIN '<computer>' -Word
+Add-Secret ([Net.Dns]::GetHostName()) '<computer>' -Word # COMPUTERNAME stops at 15 characters
 Add-Secret $env:USERNAME '<user>' -Word
 [void]$secrets.Add(@('[A-Z]:[\\/]+Users[\\/]+[^\\/"\r\n:*?<>|]+', '<home>')) # whatever is left: another form of the name, or another user
 
@@ -262,7 +264,9 @@ try {
         # The outcome must not depend on whose machine this is: no settings of the user for Axiom, Git and Python...
         Get-ChildItem Env: | Where-Object { $_.Name -match '^(AXIOM|GIT|PYTHON)' } | ForEach-Object { Remove-Item -LiteralPath "Env:$($_.Name)" }
         $env:GIT_CONFIG_GLOBAL = Join-Path $work 'gitconfig'
-        [IO.File]::WriteAllText($env:GIT_CONFIG_GLOBAL, '', $utf8)
+        # with a name of its own, or Git makes one up from the user and the host, and refuses a host without domain
+        [IO.File]::WriteAllText($env:GIT_CONFIG_GLOBAL, "[user]`n`tname = kit`n`temail = kit@example.invalid`n", $utf8)
+        $env:XDG_CONFIG_HOME = $work # where Git looks for the ignore file of the user
         # ...and a stand-in for Go: the tests give tasks to the Go skill, which looks for the program and never starts it
         New-Item -ItemType Directory -Path (Join-Path $work 'tools') | Out-Null
         Copy-Item -LiteralPath (Join-Path $kit "dist/windows-$arch/axiom.exe") -Destination (Join-Path $work $(if ($onWindows) { 'tools/go.exe' } else { 'tools/go' }))
