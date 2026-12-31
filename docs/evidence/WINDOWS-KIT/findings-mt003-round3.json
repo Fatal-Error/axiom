@@ -1,0 +1,3 @@
+[
+ {"id": "I1", "severity": "P3", "blocking": false, "category": "correctness", "phase": "implementation", "summary": "Suspected: core.fsmonitor=true in the system configuration of Git may keep temporary folders in use; the Git configuration of the kit does not turn it off"}
+]
