@@ -9,7 +9,7 @@ PROVA DI AXIOM SU WINDOWS
 4. Accanto a RUN.cmd compare axiom-windows-results-<data>.zip: è il file da
    restituire.
 
-Serve Git per Windows. Non servono i diritti di amministratore, anzi: da una
+Serve Git per Windows (2.32 o successivo); Go non serve. Non servono i diritti di amministratore, anzi: da una
 finestra di amministratore la prova si ferma. Con Python 3.9 o successivo viene
 provato anche il vecchio tracker; con la "Modalità sviluppatore" di Windows
 attiva vengono provati anche i collegamenti simbolici. Senza, quelle prove
@@ -33,4 +33,8 @@ la rete. Nei risultati il nome utente, il nome del computer e le cartelle
 personali sono sostituiti da segnaposto; il PATH non viene scritto.
 
 Se Smart App Control blocca axiom.exe (i file non sono firmati) la prova
-risulta FAIL: restituisci comunque il file, non disattivare la protezione.
+risulta FAIL: restituisci comunque il file, non disattivare la protezione. Se
+blocca già RUN.cmd non viene creato nessun file: riferisci il messaggio.
+
+Se chiudi la finestra prima della fine non ci sono risultati e la cartella
+axiom-kit-<data> resta dov'è: puoi cancellarla e ripartire da RUN.cmd.

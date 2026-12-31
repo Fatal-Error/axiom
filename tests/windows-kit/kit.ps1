@@ -38,10 +38,23 @@ function Invoke-Check([string]$Id, [scriptblock]$Body) {
 
 function Test-Passed([string]$Id) { return $checks[$Id].status -eq 'PASS' }
 
-# A path as programs may print it: separators either way, or escaped in JSON and Go.
+# The code pages with which a program may have written a name, or this script read it.
+$encodings = @($utf8, [Console]::OutputEncoding, [Text.Encoding]::Default)
+foreach ($page in [Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage, [Globalization.CultureInfo]::CurrentCulture.TextInfo.ANSICodePage) {
+    try { $encodings += [Text.Encoding]::GetEncoding($page) } catch { Write-Verbose "no code page $page" }
+}
+
+# A value as programs may print it: separators either way, escaped in JSON and Go or as
+# Git quotes a name, and what is left of its accents when it is read in another code page.
 function Add-Secret([string]$Value, [string]$Label, [switch]$Word) {
     if ([string]::IsNullOrEmpty($Value)) { return }
-    foreach ($form in @($Value, $Value.Replace('\', '/'), $Value.Replace('\', '\\')) | Select-Object -Unique) {
+    $forms = @($Value, $Value.Replace('\', '/'), $Value.Replace('\', '\\'))
+    $forms += foreach ($f in $forms) {
+        foreach ($w in $encodings) { foreach ($r in $encodings) { $r.GetString($w.GetBytes($f)) } }
+        [regex]::Replace($f, '[^\x20-\x7E]|[''&<>]', { param($m) '\u{0:x4}' -f [int]$m.Value[0] })
+        [regex]::Replace($f, '[^\x20-\x7E]', { param($m) -join ($utf8.GetBytes($m.Value) | ForEach-Object { '\' + [Convert]::ToString($_, 8) }) })
+    }
+    foreach ($form in $forms | Select-Object -Unique) {
         $pattern = [regex]::Escape($form)
         if ($Word) { $pattern = "(?<![A-Za-z0-9])$pattern(?![A-Za-z0-9])" }
         [void]$secrets.Add(@($pattern, $Label))
@@ -184,7 +197,7 @@ $prerequisites = $true
 $info = [ordered]@{}
 New-Item -ItemType Directory -Path $work | Out-Null # fails if it exists: what is removed at the end is ours
 New-Item -ItemType Directory -Path $results, (Join-Path $work 'tmp') | Out-Null
-$before = @{ TEMP = $env:TEMP; TMP = $env:TMP }
+$before = @{ TEMP = $env:TEMP; TMP = $env:TMP; PATH = $env:PATH }
 
 # longest paths first, names last
 Add-Secret $work '<work>'
@@ -196,6 +209,7 @@ Add-Secret $env:HOME '<home>'
 Add-Secret $env:COMPUTERNAME '<computer>' -Word
 Add-Secret $env:USERDOMAIN '<computer>' -Word
 Add-Secret $env:USERNAME '<user>' -Word
+[void]$secrets.Add(@('[A-Z]:[\\/]+Users[\\/]+[^\\/"\r\n:*?<>|]+', '<home>')) # whatever is left: another form of the name, or another user
 
 try {
     foreach ($id in 'INTEGRITY', 'PREREQUISITES', 'INSTALL', 'SOURCE', 'NATIVE') { $checks[$id] = [ordered]@{ status = 'NOT_RUN'; note = 'not reached' } }
@@ -225,7 +239,7 @@ try {
             if ($arch -ne 'amd64' -and $arch -ne 'arm64') { [void]$missing.Add("a 64-bit Windows (this is $arch)") }
             $git = if (Get-Command git -ErrorAction SilentlyContinue) { (Invoke-Tool 'git' @('--version') $work).Out } else { '' }
             if ($git -notmatch '(\d+)\.(\d+)') { [void]$missing.Add('Git for Windows (https://git-scm.com), then open a new window') }
-            elseif ([int]$Matches[1] * 1000 + [int]$Matches[2] -lt 2031) { [void]$missing.Add("Git 2.31 or later (this is $git)") }
+            elseif ([int]$Matches[1] * 1000 + [int]$Matches[2] -lt 2032) { [void]$missing.Add("Git 2.32 or later (this is $git)") }
             if ($onWindows) {
                 $me = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
                 if ($me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { [void]$missing.Add('a window that is not of the administrator') }
@@ -245,8 +259,14 @@ try {
             developer_mode = Get-RegistryValue 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' 'AllowDevelopmentWithoutDevLicense'
             smart_app_control = Get-RegistryValue 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState' }
 
-        # nothing of the user's environment enters the tests
-        Get-ChildItem Env: | Where-Object { $_.Name -like 'AXIOM_*' -or $_.Name -like 'GIT_*' } | ForEach-Object { Remove-Item -LiteralPath "Env:$($_.Name)" }
+        # The outcome must not depend on whose machine this is: no settings of the user for Axiom, Git and Python...
+        Get-ChildItem Env: | Where-Object { $_.Name -match '^(AXIOM|GIT|PYTHON)' } | ForEach-Object { Remove-Item -LiteralPath "Env:$($_.Name)" }
+        $env:GIT_CONFIG_GLOBAL = Join-Path $work 'gitconfig'
+        [IO.File]::WriteAllText($env:GIT_CONFIG_GLOBAL, '', $utf8)
+        # ...and a stand-in for Go: the tests give tasks to the Go skill, which looks for the program and never starts it
+        New-Item -ItemType Directory -Path (Join-Path $work 'tools') | Out-Null
+        Copy-Item -LiteralPath (Join-Path $kit "dist/windows-$arch/axiom.exe") -Destination (Join-Path $work $(if ($onWindows) { 'tools/go.exe' } else { 'tools/go' }))
+        $env:PATH = (Join-Path $work 'tools') + [IO.Path]::PathSeparator + $env:PATH
         $env:TEMP = $env:TMP = Join-Path $work 'tmp'
         $env:PYTHON_MANAGER_AUTOMATIC_INSTALL = 'false' # looking for Python must not install it
         $shell = (Get-Process -Id $PID).Path
@@ -387,6 +407,7 @@ try {
 }
 $env:TEMP = $before.TEMP
 $env:TMP = $before.TMP
+$env:PATH = $before.PATH
 
 # --- report ---------------------------------------------------------------------------
 

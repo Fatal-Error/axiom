@@ -21,6 +21,7 @@ New-Item -ItemType Directory -Path $Prefix | Out-Null
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-amd64/axiom.exe') -Destination (Join-Path $Prefix 'axiom.exe')
 """
 FAKE = """#!/bin/sh
+echo "on $COMPUTERNAME as $USERNAME in $HOME"
 echo '=== RUN   TestGood'; echo '--- PASS: TestGood (0.00s)'
 echo '=== RUN   TestSkipped'; echo '    x_test.go:3: symlinks unavailable'; echo '--- SKIP: TestSkipped (0.00s)'
 """
@@ -76,11 +77,11 @@ class Kit(unittest.TestCase):
 
     # --- the script, run here -------------------------------------------------
 
-    def simulate(self, name, packages=None, change=None, path=None):
+    def simulate(self, name, packages=None, change=None, path=None, user="adatest", page=None):
         """Exit code, checks, results as text, and the kit, in the folder of a simulated user."""
         if not PWSH:
             self.skipTest("PWSH not set: the script was not run")
-        box = self.tmp / name / "adatest"  # the name of the user, in every path
+        box = self.tmp / name / "Users" / user  # the name of the user, in every path
         kit = box / "Desktop" / "kit"
         shutil.copytree(self.kit, kit)
         native, shims = kit / "native" / "windows-amd64", box / "bin"
@@ -106,9 +107,12 @@ class Kit(unittest.TestCase):
         for d in home.values():
             d.mkdir(parents=True, exist_ok=True)
         env = {**{k: str(v) for k, v in home.items()}, "PATH": f"{shims}:{path or os.environ['PATH']}", "LANG": "C.UTF-8",
-               "PROCESSOR_ARCHITECTURE": "AMD64", "USERNAME": "adatest", "COMPUTERNAME": "ADAPC", "USERDOMAIN": "ADAPC",
+               "PROCESSOR_ARCHITECTURE": "AMD64", "USERNAME": user, "COMPUTERNAME": "ADAPC", "USERDOMAIN": "ADAPC",
                "POWERSHELL_TELEMETRY_OPTOUT": "1", "POWERSHELL_UPDATECHECK": "Off", "AXIOM_E2E_EXISTING": "/nowhere"}
-        p = subprocess.run([PWSH, "-NoProfile", "-File", str(kit / "kit.ps1")], cwd=box, env=env, capture_output=True, text=True, timeout=1200)
+        script = ["-File", str(kit / "kit.ps1")]
+        if page:  # the console of Windows is not UTF-8
+            script = ["-Command", f"[Console]::OutputEncoding = [Text.Encoding]::GetEncoding({page}); & './Desktop/kit/kit.ps1'; exit $LASTEXITCODE"]
+        p = subprocess.run([PWSH, "-NoProfile", *script], cwd=box, env=env, capture_output=True, text=True, timeout=1200)
         self.output = p.stdout + p.stderr
         found = list(kit.glob("axiom-windows-results-*.zip"))
         self.assertEqual(1, len(found), self.output)
@@ -116,7 +120,7 @@ class Kit(unittest.TestCase):
             texts = {n: z.read(n).decode("utf-8") for n in z.namelist()}
         found[0].unlink()
         for n, text in texts.items():
-            self.assertNotRegex(text, re.compile("adatest|adapc", re.I), n)
+            self.assertNotRegex(text, re.compile("adatest|adapc|jos.{1,6}d.{1,6}ada", re.I), n)
         self.assertEqual([], list((box / "AppData" / "Local").glob("axiom-kit-*")), "temporary files left")
         report = json.loads(texts["report.json"])
         self.assertIn(report["overall"], texts["REPORT.txt"])
@@ -126,7 +130,11 @@ class Kit(unittest.TestCase):
         return [checks[i]["status"] for i in ids]
 
     def test_a_whole_run(self):
-        code, checks, texts, kit = self.simulate("whole")
+        # neither Go nor the settings of Git of the user count; the name has an accent, a space and an apostrophe
+        path = os.pathsep.join(d for d in os.environ["PATH"].split(os.pathsep) if not os.access(os.path.join(d, "go"), os.X_OK))
+        self.assertIsNone(shutil.which("go", path=path))
+        config = lambda kit: (kit.parents[1] / ".gitconfig").write_text("[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = false\n[core]\n\thooksPath = /nowhere\n")
+        code, checks, texts, kit = self.simulate("whole", path=path, change=config, user="Jos\u00e9 D'Ada", page=850)
         self.assertEqual([], [f"{k}: {v}" for k, v in checks.items() if v["status"] == "FAIL"], self.output)
         self.assertEqual(2, code)
         self.assertEqual("NOT_RUN", checks["NATIVE e2e TestE2EExistingProjects"]["status"])
@@ -145,12 +153,30 @@ class Kit(unittest.TestCase):
             (tools / t).symlink_to(shutil.which(t))
         code, checks, _, _ = self.simulate("failures", path=str(tools), packages={
             "internal/store": FAKE, "internal/domain": FAKE + "echo '--- FAIL: TestBad (0.00s)'; exit 1\n",
-            "internal/skills": "#!/bin/sh\nexit 0\n", "internal/verify": "#!/bin/sh\necho panic; exit 2\n"})
+            "internal/skills": "#!/bin/sh\nexit 0\n", "internal/verify": FAKE + "echo panic; exit 2\n"})
         self.assertEqual(1, code)
         self.assertEqual(["PASS", "SKIP", "FAIL", "NOT_RUN", "FAIL", "NOT_RUN"], self.statuses(
             checks, "NATIVE internal/store", "NATIVE internal/store TestSkipped", "NATIVE internal/domain", "NATIVE internal/skills", "NATIVE internal/verify", "LITE"))
         self.assertIn("TestBad", checks["NATIVE internal/domain"]["note"])
         self.assertEqual("symlinks unavailable", checks["NATIVE internal/store TestSkipped"]["note"])
+
+    def test_no_pass_for_a_wrong_file_a_failed_tracker_and_a_changed_source(self):
+        tools = self.tmp / "tools2"
+        tools.mkdir()
+        for t in ("git", "sh", "env", "uname"):
+            (tools / t).symlink_to(shutil.which(t))
+        program(tools / "python3", '#!/bin/sh\n[ "$1" = -c ] && { echo 312; exit 0; }\necho "Ran 3 tests in 1s"; exit 1\n')
+
+        def change(kit):
+            with open(kit / "dist" / "install.ps1", "a") as f:
+                f.write("[IO.File]::AppendAllText((Join-Path $Prefix 'axiom.exe'), 'x')\n")
+            wk.seal(kit)
+        code, checks, _, _ = self.simulate("untrue", path=str(tools), change=change, packages={"internal/store": FAKE + "echo x >> lock.go\n"})
+        self.assertEqual(1, code)
+        self.assertEqual(["FAIL", "FAIL", "FAIL"], self.statuses(checks, "INSTALL", "LITE", "CLEAN"))
+        self.assertIn("not the one of the distribution", checks["INSTALL"]["note"])
+        self.assertIn("exit 1, 3 tests", checks["LITE"]["note"])
+        self.assertIn("lock.go", checks["CLEAN"]["note"])
 
     def test_a_corrupted_file_stops_the_run(self):
         def corrupt(kit):
