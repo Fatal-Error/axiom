@@ -22,7 +22,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'windows-amd64/axiom.exe') -Dest
 """
 FAKE = """#!/bin/sh
 echo "on $COMPUTERNAME as $USERNAME in $HOME"
-echo "host $(uname -n) json $(echo "$USERNAME" | sed "s/'/\\\\u0027/")"
+echo "host $(uname -n) json $(echo "$USERNAME" | sed "s/'/\\\\\\\\u0027/")"
 echo "git $(git var GIT_AUTHOR_IDENT)"
 echo '=== RUN   TestGood'; echo '--- PASS: TestGood (0.00s)'
 echo '=== RUN   TestSkipped'; echo '    x_test.go:3: symlinks unavailable'; echo '--- SKIP: TestSkipped (0.00s)'
