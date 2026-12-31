@@ -67,7 +67,7 @@ Measured on this repository before M7: 99 committed snapshots of `tasks.json` gi
 
 - Axiom records a declared identity; it cannot prove cryptographically that a person typed an approval. M7 separates approver from agent, requires the fingerprint and keeps an audit trail, but an agent with full shell access that lies about the approver is only detectable, not prevented.
 - Token counts are declared by the agent. Metrics are marked as declared or observed.
-- M7 has no new native Windows run: cross-compilation and `go vet` only, unless the owner runs the native package. macOS stays unverified.
+- M7 was closed without a native Windows run: cross-compilation and `go vet` only. The owner ran 0.3.0 on Windows amd64 on 2026-12-31, with no failure (`docs/evidence/WINDOWS-KIT/evidence-windows-20261231.md`). macOS stays unverified.
 
 ## Not included
 

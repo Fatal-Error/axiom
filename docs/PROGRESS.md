@@ -147,3 +147,4 @@ Next: owner's execution of axiom-windows-validation-20261209-axi012.zip; macOS B
 - 2026-12-31: findings J1-J5 of the M7 gate corrected as a Micro work: record of who approved a Micro plan, both lists of people, Lite in every locale, projects in a subdirectory. 0.3.0 rebuilt locally, not published.
 - 2026-12-31: package to validate a commit on native Windows with a double click, and README with every function of 0.3.0 and a map of the documents. The native run is still to be done.
 - 2026-12-31: 0.3.0 run by the owner on native Windows amd64: PARTIAL, no failure (`docs/evidence/WINDOWS-KIT/evidence-windows-20261231.md`). README and operating guide say so. Not pushed, not published.
+- 2026-12-31: six sentences about the native Windows run corrected (R1-R5 of its review, and LEGGIMI.txt of the package). No code changed.

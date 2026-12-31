@@ -27,8 +27,8 @@ COME SI LEGGE IL RISULTATO
 L'esito atteso è PARTIAL, non PASS: alcune prove valgono solo per Linux (righe
 SKIP, di Axiom e del vecchio tracker) e quella su un progetto esistente manca di
 proposito, perché il progetto non è nel pacchetto. Contano le righe FAIL: non
-devono essercene. LITE è il vecchio tracker in Python, mai provato su Windows:
-se fallisce solo quello, axiom.exe non c'entra.
+devono essercene. LITE è il vecchio tracker in Python, i cui test sono passati su
+Windows il 31/12/2026: se fallisce solo quello, axiom.exe non c'entra.
 
 COSA FA AL COMPUTER
 Lavora in una cartella sua, %LOCALAPPDATA%\axiom-kit-<data>, che cancella alla

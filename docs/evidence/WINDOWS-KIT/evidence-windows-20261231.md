@@ -23,12 +23,14 @@ Run by the owner with the package built from `de59a021d20d25ed3b794c32cb80f2d077
 | `TestE2EExistingProjects` (NOT_RUN) | the package holds no existing project, by the owner's choice |
 | `TestDetectReadsNoContentAndRunsNoCode` (SKIP) | POSIX permissions and shell |
 | Lite, concurrent writer (SKIP) | probe made with POSIX `flock` |
-| Lite, names outside ASCII (SKIP) | names that are not UTF-8 do not exist there |
+| Lite, names outside ASCII (SKIP) | the test is turned off on Windows, where names of files are always Unicode; it also covers accented branches and folders, which exist there (below) |
 | Lite, unreadable live work (SKIP) | removing the read permission has no effect there |
 | `TestVerifySignalKillsTheCommandTree` | not built for Windows (`//go:build !windows`), so not in the counts |
 
 ## What this run does not show
 
 - arm64; Smart App Control turned on; a machine without Developer Mode; `install.ps1 -AddToPath`; an existing project.
+- Lite with accented branches and folders. The Go CLI was tried in folders with an accent, not on a branch with one.
+- The settings of the user and a real Go toolchain: the package runs with a HOME and a Git configuration of its own, and with a stand-in for `go.exe` that the tests look for and never start.
 - H2 (Python of the Microsoft Store) and I1 (`core.fsmonitor`) did not appear, but the results do not say whether the machine has those settings: both stay open.
 - In `commands.log` the accents in the output of `axiom` are wrong (`caff├¿`): PowerShell 5.1 reads UTF-8 with code page 850 when the kit records it. The paths are right, as the checks on them passed.
