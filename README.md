@@ -50,7 +50,7 @@ This page shows each function briefly. The step-by-step guides are [docs/OPERATI
 
 ### Install
 
-Version 0.3.0 is not published yet: [build it from source](#build-from-source). The last [published release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2) is 0.2.2, without skills, retrospectives and runs. With the archive for your system (`.tar.gz` for Linux, `.zip` for Windows, each with its `.sha256`), install per user, with no administrator rights:
+Download 0.3.0 from its [release page](https://github.com/Fatal-Error/axiom/releases/tag/v0.3.0), or [build it from source](#build-from-source). With the archive for your system (`.tar.gz` for Linux, `.zip` for Windows, each with its `.sha256`), install per user, with no administrator rights:
 
 ```sh
 sha256sum -c axiom-0.3.0.tar.gz.sha256
@@ -351,8 +351,8 @@ Axiom is a workflow tool, not a security sandbox. Repository instructions guide 
 
 | Version | State |
 | --- | --- |
-| 0.2.2 | last [published release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2): Macro, Micro, init, import, verify, doctor, handoff, installers |
-| 0.3.0 | complete in this repository, not published: adds skills, retrospectives, autonomous runs, `authorized_people` and the record of Micro approvals (milestone M7) |
+| 0.2.2 | [previous release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2): Macro, Micro, init, import, verify, doctor, handoff, installers |
+| 0.3.0 | last [published release](https://github.com/Fatal-Error/axiom/releases/tag/v0.3.0): adds skills, retrospectives, autonomous runs, `authorized_people` and the record of Micro approvals (milestone M7) |
 
 How they were tried:
 - **Linux:** end to end with the installed distribution, on new and existing projects, with concurrent microtasks from separate processes.

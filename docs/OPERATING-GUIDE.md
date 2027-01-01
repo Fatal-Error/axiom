@@ -14,7 +14,7 @@ The `axiom-0.3.0` distribution contains:
 - the `linux-{amd64,arm64}/axiom` and `windows-{amd64,arm64}/axiom.exe` binaries;
 - `SHA256SUMS`, `VERSION`, `install.sh`, `install.ps1`.
 
-Version 0.3.0 is not published yet: build it from source (below), or take the archives from whoever built them. The last [published release](https://github.com/Fatal-Error/axiom/releases/tag/v0.2.2) is 0.2.2, without skills, retrospectives and runs. `axiom-0.3.0.tar.gz` (Linux) and `axiom-0.3.0.zip` (Windows) have the same content, each with its `.sha256`. Verify the archive before extracting.
+Download it from the [release page](https://github.com/Fatal-Error/axiom/releases/tag/v0.3.0), or build it from source (below). `axiom-0.3.0.tar.gz` (Linux) and `axiom-0.3.0.zip` (Windows) have the same content, each with its `.sha256`. Verify the archive before extracting.
 
 **Linux** (per user, without root):
 ```sh

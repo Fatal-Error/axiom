@@ -311,3 +311,10 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 - R1-R5 (`review-windows-20261231.md`, wording of the documents) and the old sentence about Lite in `tests/windows-kit/LEGGIMI.txt`: corrected the same day by a Micro work. What R1 found is still true: Lite with accented branches and folders was not tried on Windows. The zip of the package in the owner's archive keeps the old LEGGIMI.txt.
 - Nothing is ready. Not authorized: push, release, M4, M5, Gatling cutover, the follow-ups. NOT_RUN for 0.3.0: macOS, arm64, and on Windows what the evidence file lists under "What this run does not show".
 - Open, P3, not authorized: S1 (`review-windows-wording.md`): the package replaces the global Git configuration of the user, not the one of the system; the evidence file does not say it.
+
+## 2027-01-01 Release 0.3.0
+
+- The owner approved push of `main`, tag `v0.3.0` and GitHub release (Micro plan `5ecb26707f65`, `docs/evidence/RELEASE-0.3.0/request.md`). This supersedes "not authorized: push, release" above for 0.3.0 only.
+- The commit tagged `v0.3.0` is the candidate: this section is completed after the publication. If it is not, compare `git ls-remote origin` and the release page with the request before doing anything.
+- Published commits and tags are never rewritten. D004 (license) is still open.
+- Not authorized: any other push or release, M4, M5, Gatling cutover, the P3 follow-ups.
