@@ -1,0 +1,5 @@
+[
+ {"id": "U1", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "A project created with 0.3.0 cannot be read by 0.2.2: true with a Macro backlog, too broad for one adopted with init --micro"},
+ {"id": "U2", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "Notes and guide do not say to update everybody before committing what init --apply changes: the new instructions use commands that 0.2.2 does not have"},
+ {"id": "U3", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "The refusals of Axiom Lite hold for the Lite of this version: older copies of scripts/tasks.py do not check; a reopened retrospective is refused too"}
+]

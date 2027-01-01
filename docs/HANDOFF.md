@@ -315,6 +315,8 @@ docs/evidence/M1-CORE/followups.md — F1–F8 (nil guards, code mislabel, DEEP 
 ## 2027-01-01 Release 0.3.0
 
 - The owner approved push of `main`, tag `v0.3.0` and GitHub release (Micro plan `5ecb26707f65`, `docs/evidence/RELEASE-0.3.0/request.md`). This supersedes "not authorized: push, release" above for 0.3.0 only.
-- The commit tagged `v0.3.0` is the candidate: this section is completed after the publication. If it is not, compare `git ls-remote origin` and the release page with the request before doing anything.
+- Published on 2027-01-01: `origin/main` and the tag `v0.3.0` on `ec8b530`, release with four files, the latest. Commits, hashes, recipe and what went differently from the plan: `docs/evidence/RELEASE-0.3.0/evidence.md`.
+- Open, P3, not authorized: U2 in the operating guide (update everybody before committing what `init --apply` changes), U1 and U3 in the skills guide (`docs/evidence/RELEASE-0.3.0/findings-mt001-round2.json`). The published notes already say U1 and U2.
+- In zsh, write `${H}:refs/...`, not `$H:refs/...`, and never filter the output of a push without `pipefail`.
 - Published commits and tags are never rewritten. D004 (license) is still open.
 - Not authorized: any other push or release, M4, M5, Gatling cutover, the P3 follow-ups.

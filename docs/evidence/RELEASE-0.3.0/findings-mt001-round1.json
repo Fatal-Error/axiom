@@ -1,0 +1,7 @@
+[
+ {"id": "T1", "severity": "P2", "blocking": true, "category": "documentation", "phase": "documentation", "summary": "Guide, skills guide and notes say 0.2.2 still reads a project without the listed features, but review findings, category and risk of a task also lock it out"},
+ {"id": "T2", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "The notes do not say that a project created with 0.3.0 cannot be read by 0.2.2 from the start"},
+ {"id": "T3", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "The notes do not say that the process journal is created without being asked and must be committed"},
+ {"id": "T4", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "The notes do not say that the Windows run was partial, with four tests skipped"},
+ {"id": "T5", "severity": "P3", "blocking": false, "category": "documentation", "phase": "documentation", "summary": "The notes do not give the Go version and the targets needed to reproduce the binaries"}
+]
