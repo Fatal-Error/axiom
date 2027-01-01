@@ -332,7 +332,7 @@ There is no automatic update.
 1. Install the new distribution over the old one, using the same prefix.
 2. In each project, run `axiom init --plan`, then `axiom init --apply`. This refreshes the managed files you haven't customized and puts proposals for the others in `.axiom/proposals/`.
 
-A project made by 0.2.2 keeps working as before: skill locks, retrospectives and runs stay off until you ask for them. The only new file is `.axiom/journal.jsonl`, created by the first write to the backlog. What changes and in which order to proceed: [operating guide, section 7](docs/OPERATING-GUIDE.md#7-updating-existing-installations-and-projects).
+A project made by 0.2.2 keeps working as before: skill locks, retrospectives and runs stay off until you ask for them. The only new file is `.axiom/journal.jsonl`, created by the first write to the backlog. Once the backlog has a field that is new in 0.3.0, such as `authorized_people` or the findings of a review, 0.2.2 cannot read it any more: update everybody who works on the project first. What changes and in which order to proceed: [operating guide, section 7](docs/OPERATING-GUIDE.md#7-updating-existing-installations-and-projects).
 
 Projects created with Axiom Lite (`scripts/tasks.py`) keep their `tasks.json`, whose format is compatible. Adopt them with `axiom init` as above.
 

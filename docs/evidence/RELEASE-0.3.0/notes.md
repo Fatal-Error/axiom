@@ -1,4 +1,4 @@
-Axiom 0.3.0 adds skills, retrospectives and autonomous runs, and keeps the decisions of a person under the names you list. A project made by 0.2.2 works as before: what is new stays off until you ask for it.
+Axiom 0.3.0 adds skills, retrospectives and autonomous runs, and keeps the decisions of a person under the names you list. A project made by 0.2.2 works as before: what is new stays off until you ask for it, apart from a journal of the process, `.axiom/journal.jsonl`, to be committed with `tasks.json`.
 
 ### What is new
 
@@ -15,7 +15,9 @@ Guides: [operating guide](https://github.com/Fatal-Error/axiom/blob/v0.3.0/docs/
 
 Install over the old version with the same prefix, then in each project run `axiom init --plan` and `axiom init --apply`.
 
-- **No way back for a project that uses the new features.** 0.2.2 cannot read a backlog with `authorized_people`, a skill lock, retrospectives, runs or typed evidence.
+- **No way back once the new fields are used.** 0.2.2 refuses to read a backlog, or a Micro plan, with any of them: `authorized_people` (even empty), a skill lock, `retrospective`, runs, the type of a criterion or of evidence, review findings (`review --findings`), `category` or `risk` of a task, the record of who approved a Micro plan. Update everybody who works on a project before using them.
+- **A project created with 0.3.0 cannot be read by 0.2.2**, from the start.
+- The first write to the backlog creates `.axiom/journal.jsonl`: commit it with `tasks.json`.
 - After you add `authorized_people`, finish or approve again the open Micro work, and stop using 0.2.2 on it.
 
 Details: section 7 of the operating guide.
@@ -43,12 +45,12 @@ Each archive contains the binaries for linux/windows on amd64/arm64, `SHA256SUMS
 - `axiom-0.3.0.tar.gz`: `@TAR@`
 - `axiom-0.3.0.zip`: `@ZIP@`
 
-The binaries are reproducible from this tag with `scripts/dist.py --version 0.3.0` (compare with `SHA256SUMS`).
+The binaries are reproducible from this tag with Go 1.27.4 and `python3 scripts/dist.py --version 0.3.0 --targets linux/amd64,linux/arm64,windows/amd64,windows/arm64` (compare with `SHA256SUMS`).
 
 ### How it was tried, and known limitations
 
 - **Linux amd64:** all the tests, and end to end with the installed archive, upgrade from 0.2.2 included.
-- **Windows amd64:** the same `axiom.exe` was run natively on 2026-12-31 with no failure. Not tried there: `install.ps1 -AddToPath` with this version, a machine without Developer Mode, Smart App Control turned on, an existing project.
+- **Windows amd64:** the same `axiom.exe` was run natively on 2026-12-31, with no failure and a partial outcome: one Go test and three of the old Python tracker were skipped ([evidence](https://github.com/Fatal-Error/axiom/blob/v0.3.0/docs/evidence/WINDOWS-KIT/evidence-windows-20261231.md)). Not tried there: `install.ps1 -AddToPath` with this version, a machine without Developer Mode, Smart App Control turned on, an existing project.
 - **arm64:** built, never run, on any system.
 - The binaries are not signed: on Windows, Smart App Control may block them.
 - macOS is not included and not validated.
